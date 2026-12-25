@@ -34,6 +34,7 @@ Mỗi `Assignment.type` bắt buộc phải thỏa mãn `ASSIGNMENT_VALIDATION_R
 | `repetition` | Spaced Repetition | `vocabCards` không rỗng **hoặc** `keywords` không rỗng **hoặc** có `passage` |
 
 **Lưu ý tương thích legacy:**
+- `rewrite_vocab` có `questions` là bài viết theo nhiệm vụ (câu, hoặc bài luận khi có `essay`); không có là bài đoạn văn với từ khóa. Server tự chấm câu; bài luận chỉ có điểm hoàn thành, điểm của giáo viên nằm ở `Submission.details.writing.marks`. Bài có `essay.speak` là bài nói tự do (`lessonKind` = `free_speaking`, không trộn với bài viết): không lưu giọng, chỉ lưu chữ máy nghe được và số giây nói; điểm hoàn thành tính theo số giây. Quy tắc chung hai phía được thử bằng `writing-cases.json`.
 - Bài Nghe chép có thể kèm câu hỏi nghe hiểu ở `Assignment.questions` (`kind` `choice` hoặc `gap`, `accept[]`, `plays`). Điểm bài nộp vẫn là điểm nghe chép; điểm nghe hiểu do server chấm lại và lưu ở `details.comprehension`, không lấy từ client.
 - Câu Nghe chép có thể cắt từ video YouTube (`videoId`, `startTime`/`endTime` tính bằng giây trong video). Video chỉ được nhúng bằng trình phát chính thức, không tải về.
 - Sổ lỗi nghe không có bảng riêng: tính lại từ `dictationResults` đã lưu (`src/lib/listening-errors.ts`); tiến độ "đã sửa" lưu ở trình duyệt học viên.

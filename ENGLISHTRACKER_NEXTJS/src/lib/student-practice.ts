@@ -1,0 +1,37 @@
+import { getAssignments, getCurrentUser, getSubmissionsByStudent, safeLocalStorageGet, safeLocalStorageSet } from './local-store';
+import { collectMistakes, type Mistake, type MistakeLog } from './mistakes';
+
+/** How far back the listening book looks. */
+export const PRACTICE_DAYS = 30;
+export const practiceSince = () => Date.now() - PRACTICE_DAYS * 86_400_000;
+
+export function currentStudentName(): string {
+  const session = getCurrentUser();
+  return session?.role === 'student' ? session.displayName || session.username : safeLocalStorageGet('et_current_student') || '';
+}
+
+/** What a learner has practised is kept on the device, one record per learner. */
+export function readPracticeLog<T extends Record<string, unknown>>(book: string, name: string): T {
+  try {
+    const parsed = JSON.parse(safeLocalStorageGet(`${book}:${name}`) || '{}');
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : ({} as T);
+  } catch {
+    return {} as T;
+  }
+}
+
+export function savePracticeLog(book: string, name: string, log: Record<string, unknown>): void {
+  safeLocalStorageSet(`${book}:${name}`, JSON.stringify(log));
+}
+
+const MISTAKE_BOOK = 'et_mistakes_done';
+
+/** What the learner on this device still has to redo. */
+export function getMistakes(name = currentStudentName()): Mistake[] {
+  if (!name) return [];
+  return collectMistakes(getSubmissionsByStudent(name), getAssignments(), { done: readPracticeLog<MistakeLog>(MISTAKE_BOOK, name) });
+}
+
+export function rememberFixed(name: string, item: Pick<Mistake, 'key' | 'attempt'>): void {
+  savePracticeLog(MISTAKE_BOOK, name, { ...readPracticeLog<MistakeLog>(MISTAKE_BOOK, name), [item.key]: item.attempt });
+}

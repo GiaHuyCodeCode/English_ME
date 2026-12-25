@@ -145,7 +145,6 @@ interface DictationBlockProps {
   handleSpeak: (text: string, rate?: number, audioUrl?: string, onEnd?: () => void) => void;
   isSubmitted: boolean;
   isRequirementWorkflow?: boolean;
-  isRepetitionWorkflow?: boolean;
   hudStats?: DictationHudStats | null;
   isTimerPaused?: boolean;
   onSpeakModeChange?: (mode: 'before' | 'after') => void;
@@ -176,6 +175,7 @@ interface DictationBlockProps {
   ghostOpponent?: VocabularySceneGhostOpponent;
   isSubmitting?: boolean;
   autoSubmitBanner?: ReactNode;
+  coinSummary?: ReactNode;
   onFinishedStateChange?: (payload: {
     isFinished: boolean;
     score?: number;
@@ -193,7 +193,6 @@ export function DictationBlock({
   handleSpeak,
   isSubmitted,
   isRequirementWorkflow = false,
-  isRepetitionWorkflow = false,
   hudStats,
   isTimerPaused = false,
   onSpeakModeChange,
@@ -212,6 +211,7 @@ export function DictationBlock({
   ghostOpponent,
   isSubmitting = false,
   autoSubmitBanner,
+  coinSummary,
   onFinishedStateChange,
 }: DictationBlockProps) {
   const [currentIdx, setCurrentIdx] = useState(0);
@@ -1533,6 +1533,7 @@ export function DictationBlock({
         onEquip={equipAura}
         onSpeak={(card) => handleSpeak(card.word, 1, card.audioUrl)}
         onReplay={best && profile.arena ? () => setHighlight((n) => n + 1) : undefined}
+        coinSummary={coinSummary}
         pendingSave={!ordered && !isSubmitted && (
           <div className="space-y-3">
             {autoSubmitBanner}
@@ -1670,7 +1671,6 @@ export function DictationBlock({
           isSubmitted={isSubmitted}
           isTimerPaused={isTimerPaused}
           isRequirementWorkflow={isRequirementWorkflow}
-          isRepetitionWorkflow={isRepetitionWorkflow}
           speakMode={speakMode}
           onSpeakModeChange={onSpeakModeChange}
           battleMode={battleMode}

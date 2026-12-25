@@ -3,7 +3,7 @@ import { Star } from 'lucide-react';
 import { calculateStars, nextStarScore } from '@/lib/quest-map';
 
 /** The one place a finished lesson shows its score: number, verdict, stars, what is missing, then the next step. */
-export function StageScore({ score, passThreshold = 70, children }: { score: number; passThreshold?: number; children?: ReactNode }) {
+export function StageScore({ score, passThreshold = 70, label, children }: { score: number; passThreshold?: number; /** What the number means, when it is not a mark for quality. */ label?: string; children?: ReactNode }) {
   const passed = score >= passThreshold;
   const stars = calculateStars(score, passThreshold);
   const nextStar = nextStarScore(score, passThreshold);
@@ -12,6 +12,7 @@ export function StageScore({ score, passThreshold = 70, children }: { score: num
       <div role="status" className="tower-result-verdict">
         <p className="tower-result-score">{score}<span>/100</span></p>
         <div>
+          {label && <p className="text-sm">{label}</p>}
           <h2 className="text-lg font-bold">{passed ? 'Đạt mốc qua ải' : 'Chưa đạt mốc qua ải'}</h2>
           <div className="tower-result-stars" aria-label={stars + ' trên 3 sao'} role="img">
             {[1, 2, 3].map((star) => (

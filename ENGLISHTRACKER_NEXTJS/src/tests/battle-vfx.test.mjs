@@ -202,16 +202,25 @@ test("the hero's domain is painted behind the fighters, not on the effects canva
   }
 });
 
-test('VocabularyScene replaces bossHud with domainHud and restores bossHud on settle (including HP 0/8 stage clear & replay)', async () => {
+test('VocabularyScene uses minimal outer hudStrip (no bossHud/domainHud/progress/heroNameplate/bossMoveName) and clears ultiDef on settle', async () => {
   const { readFileSync } = await import('node:fs');
   const dir = new URL('../components/exercises/vocabulary-blocks/', import.meta.url);
   const scene = readFileSync(new URL('VocabularyScene.tsx', dir), 'utf8');
   const css = readFileSync(new URL('VocabularyScene.module.css', dir), 'utf8');
   assert.match(scene, /resolveDomainHud/);
   assert.match(scene, /setSettledExchangeKey\(exchangeKey\)/);
-  assert.match(scene, /castTitle && !domainHud/);
-  assert.match(css, /background:\s*#0b1120e6;/);
-  assert.match(css, /\.domainHud/);
+  assert.match(scene, /styles\.battleStage/);
+  assert.match(scene, /styles\.hudStrip/);
+  assert.doesNotMatch(scene, /styles\.bossHud/);
+  assert.doesNotMatch(scene, /styles\.domainHud/);
+  assert.doesNotMatch(scene, /styles\.progress/);
+  assert.doesNotMatch(scene, /styles\.heroNameplate/);
+  assert.doesNotMatch(scene, /styles\.bossMoveName/);
+  assert.match(scene, /styles\.ultiTitle/);
+  assert.match(css, /\.hudStrip/);
+  assert.match(css, /:global\(\.light\)\s*\.hudStrip/);
+  assert.doesNotMatch(css, /\.bossHud\b/);
+  assert.doesNotMatch(css, /\.domainHud\b/);
 
   const warrior = combat.getWarriorDef('water_breather');
   const palette = heroPalettes.HERO_PALETTE[warrior.id];

@@ -11,16 +11,15 @@ import {
   Assignment,
 } from '@/lib/local-store';
 import { parseCustomDate, toLocalDateString } from '@/lib/utils';
+import { lessonKind } from '@/lib/writing-grade';
 import { ArrowLeft, CheckCircle2, Clock, BookOpen, AlertCircle, Loader2 } from 'lucide-react';
-import {
-  VocabForm,
-  QuizForm,
-  RewriteVocabForm,
-  DictationForm,
-  VocabularyForm,
-  ShadowingForm,
-  GrammarPdfForm,
-} from '@/components/forms/AssignmentForms';
+import { VocabForm } from '@/components/forms/VocabForm';
+import { QuizForm } from '@/components/forms/QuizForm';
+import { RewriteVocabForm } from '@/components/forms/RewriteVocabForm';
+import { VocabularyForm } from '@/components/forms/VocabularyForm';
+import { GrammarForm } from '@/components/forms/GrammarForm';
+import { GrammarPdfForm } from '@/components/forms/GrammarPdfForm';
+import { LessonForm } from '@/components/forms/LessonForm';
 import TeacherLockScreen from '@/components/TeacherLockScreen';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -106,7 +105,6 @@ export default function EditAssignmentPage() {
 
       if (assignment?.type === 'dictation' && createShadowing) {
         const shadowingSentences = assignmentData.sentences || assignment.sentences || [];
-        const shadowingPassage = JSON.stringify(shadowingSentences);
         let shadowingTitle = assignmentData.title;
         if (shadowingTitle.startsWith('D')) {
           shadowingTitle = 'S' + shadowingTitle.substring(1);
@@ -122,7 +120,7 @@ export default function EditAssignmentPage() {
           isHidden,
           isScheduled,
           sentences: shadowingSentences,
-          passage: shadowingPassage,
+          passage: assignmentData.passage,
           sourceDictationId: assignmentId,
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
         } as any);
@@ -268,11 +266,12 @@ export default function EditAssignmentPage() {
       {/* Form */}
       <Card padding="lg">
         {assignment.type === 'vocab_context' && <VocabForm onSave={handleSave} isSaving={isSaving} initialData={assignment} />}
-        {assignment.type === 'multiple_choice' && <QuizForm onSave={handleSave} isSaving={isSaving} initialData={assignment} />}
+        {lessonKind(assignment) === 'grammar_lesson' && <GrammarForm onSave={handleSave} isSaving={isSaving} initialData={assignment} />}
+        {lessonKind(assignment) === 'multiple_choice' && <QuizForm onSave={handleSave} isSaving={isSaving} initialData={assignment} onReadingChange={(reading) => setSkill(reading ? 'Reading' : 'Grammar')} />}
         {assignment.type === 'rewrite_vocab' && <RewriteVocabForm onSave={handleSave} isSaving={isSaving} initialData={assignment} />}
-        {assignment.type === 'dictation' && <DictationForm onSave={handleSave} isSaving={isSaving} initialData={assignment} />}
+        {assignment.type === 'dictation' && <LessonForm key="dictation" kind="dictation" onSave={handleSave} isSaving={isSaving} initialData={assignment} />}
         {assignment.type === 'vocabulary' && <VocabularyForm onSave={handleSave} isSaving={isSaving} initialData={assignment} />}
-        {assignment.type === 'shadowing' && <ShadowingForm onSave={handleSave} isSaving={isSaving} initialData={assignment} />}
+        {assignment.type === 'shadowing' && <LessonForm key="shadowing" kind="shadowing" onSave={handleSave} isSaving={isSaving} initialData={assignment} />}
         {assignment.type === 'grammar' && <GrammarPdfForm onSave={handleSave} isSaving={isSaving} initialData={assignment} />}
       </Card>
 

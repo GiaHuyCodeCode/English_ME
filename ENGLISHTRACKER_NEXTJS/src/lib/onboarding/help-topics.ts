@@ -13,8 +13,8 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       {
         heading: 'Thưởng trận từ vựng (Quest & Practice)',
         items: [
-          'Làm bài được giao lần đầu (Quest): nhận 20 xu cơ bản + 1,5 xu mỗi câu trả lời đúng (làm tròn), cộng thưởng chuỗi đúng liên tiếp: 5 từ (+5 xu), 10 từ (+10 xu), 15 từ (+15 xu), 20 từ (+25 xu).',
-          'Luyện lại cùng bài trong ngày (Practice): lượt 1 nhận 40%, lượt 2 nhận 25%, lượt 3 nhận 10% mức xu chuẩn; từ lượt 4 trở đi trong ngày không nhận thêm xu.',
+          'Làm bài được giao lần đầu (Quest): mặc định nhận 60 xu cơ bản + 5 xu mỗi câu trả lời đúng (thầy cô có thể chỉnh), cộng thưởng chuỗi đúng liên tiếp: 5 từ (+5 xu), 10 từ (+10 xu), 15 từ (+15 xu), 20 từ (+25 xu).',
+          'Luyện lại cùng bài trong ngày (Practice): mặc định lượt 1 nhận 80%, lượt 2 nhận 50%, lượt 3 nhận 25% mức xu chuẩn; từ lượt 4 trở đi trong ngày không nhận thêm xu.',
         ],
       },
       {

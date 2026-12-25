@@ -16,13 +16,18 @@ import { formatDurationCompact } from '@/lib/copy';
 import { VocabContextExercise } from '@/components/exercises/VocabContextExercise';
 import { MultipleChoiceExercise } from '@/components/exercises/MultipleChoiceExercise';
 import { RewriteVocabExercise } from '@/components/exercises/RewriteVocabExercise';
+import { WritingReview } from '@/components/exercises/WritingReview';
+import { hasEssay, isWritingTasks } from '@/lib/writing-grade';
+import { isEssayAnswer } from '@/lib/writing-marks';
 import { StageScore } from '@/components/game/StageScore';
 import { ReviewSplit } from '@/components/review/ReviewSplit';
 import { ShadowingReview } from '@/components/review/ShadowingReview';
 import { VocabReview } from '@/components/review/VocabReview';
 import { getPracticeHref } from '@/lib/quest-map';
 import { DictationSentenceReview } from '@/components/exercises/DictationSentenceReview';
+import { LessonWords } from '@/components/review/LessonWords';
 import { parseSentences } from '@/lib/lesson-audio';
+import { readLessonInfo } from '@/lib/lesson-json';
 import { YoutubeEmbed } from '@/components/exercises/YoutubeEmbed';
 import { savedComprehension } from '@/lib/listening-questions';
 import type { DictationSentence } from '@/lib/types';
@@ -147,6 +152,8 @@ export default function StudentReviewPage() {
     );
   }
 
+  const writingTasks = assignment.type === 'rewrite_vocab' && isWritingTasks(assignment, submission);
+
   const getQuestionMap = () => {
     if (assignment.type === 'multiple_choice' && assignment.questions) {
       return assignment.questions.map((q, idx) => {
@@ -175,6 +182,16 @@ export default function StudentReviewPage() {
           onClick: () => jumpToQuestion(`ctx-word-${k.word.toLowerCase()}`),
         };
       });
+    }
+
+    if (writingTasks) {
+      return (submission.quizAnswers ?? []).map((a, idx) => ({
+        id: `writing-${idx}`,
+        label: `${idx + 1}`,
+        isCorrect: a.isCorrect,
+        title: isEssayAnswer(a) ? `Bài ${idx + 1}: hoàn thành ${a.accuracy ?? 0}%` : `Câu ${idx + 1}: ${a.isCorrect ? 'Đúng' : 'Chưa đúng'}`,
+        onClick: () => jumpToQuestion(`writing-${idx}`),
+      }));
     }
 
     if (assignment.type === 'rewrite_vocab' && assignment.keywords) {
@@ -233,7 +250,7 @@ export default function StudentReviewPage() {
                 submission.durationMs ? formatDurationCompact(submission.durationMs) : '',
               ].filter(Boolean).join(' · ')}
             </p>
-            <StageScore score={Math.round(submission.score)}>
+            <StageScore score={Math.round(submission.score)} label={hasEssay(assignment) ? 'Điểm hoàn thành' : undefined}>
               <Link href={getPracticeHref(assignment)} className="tower-back">
                 <RotateCcw size={16} aria-hidden="true" /> Luyện lại
               </Link>
@@ -277,7 +294,7 @@ export default function StudentReviewPage() {
         <div className={cn('space-y-6', showSidebarMap ? 'lg:col-span-9' : 'lg:col-span-12')}>
           {submission.feedback && (
             <Card className="border-warning/40 bg-warning/8 space-y-1.5">
-              <p className="text-xs font-semibold text-warning">Nhận xét từ giáo viên</p>
+              <p className="text-xs font-semibold text-warning">{assignment.type === 'multiple_choice' ? 'Nhận xét bài làm' : 'Nhận xét từ giáo viên'}</p>
               <p className="text-sm text-foreground whitespace-pre-line leading-relaxed">{submission.feedback}</p>
             </Card>
           )}
@@ -300,6 +317,7 @@ export default function StudentReviewPage() {
           {assignment.type === 'multiple_choice' && assignment.questions && (
             <MultipleChoiceExercise
               questions={assignment.questions}
+              passage={assignment.passage || undefined}
               onSubmit={() => {}}
               isSubmitting={false}
               result={submission.quizAnswers}
@@ -309,7 +327,18 @@ export default function StudentReviewPage() {
             />
           )}
 
-          {assignment.type === 'rewrite_vocab' && assignment.keywords && (
+          {writingTasks && (
+            <Card padding="lg">
+              <WritingReview
+                questions={assignment.questions ?? []}
+                answers={submission.quizAnswers}
+                details={submission.details}
+                hideTyped={!Number(submission.durationMs)}
+              />
+            </Card>
+          )}
+
+          {assignment.type === 'rewrite_vocab' && !writingTasks && assignment.keywords && (
             <Card padding="lg">
               <RewriteVocabExercise
                 passage={assignment.passage || 'Viết đoạn văn sử dụng các từ khóa bên dưới.'}
@@ -347,13 +376,16 @@ export default function StudentReviewPage() {
               </div>
               {dictationSentences[0]?.videoId && <YoutubeEmbed videoId={dictationSentences[0].videoId} />}
               <DictationSentenceReview sentences={dictationSentences} results={submission.dictationResults} />
+              <LessonWords info={readLessonInfo(assignment.passage)} />
             </ReviewSplit>
           )}
 
           {assignment.type === 'shadowing' && dictationSentences.length > 0 && (
             <ReviewSplit aside={ranking}>
               <h2 className="text-lg font-bold text-foreground">Từng câu đã đọc</h2>
+              {dictationSentences[0]?.videoId && <YoutubeEmbed videoId={dictationSentences[0].videoId} />}
               <ShadowingReview sentences={dictationSentences} resultFor={(s) => spoken.find((r) => String(r.word || r.sentenceId) === String(s.id))} />
+              <LessonWords info={readLessonInfo(assignment.passage)} />
             </ReviewSplit>
           )}
 

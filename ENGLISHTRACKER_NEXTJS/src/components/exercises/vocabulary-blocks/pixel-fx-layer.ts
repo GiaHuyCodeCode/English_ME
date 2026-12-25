@@ -4,6 +4,8 @@ import { createFrame, clearFrame, createFx, composite, chibiSilhouetteProxy, act
 import { PFX, STRUCK_BY } from './pixel-fx-catalog';
 import { PFX_COST_MS } from './pixel-fx-cost';
 import { PFX_CONTACT, type FxContact } from './pixel-fx-contact';
+import { PFX_MUZZLE, type FxMuzzle } from './pixel-fx-muzzle';
+import { beamFinisherCues } from './hero-identity/long-range';
 import { HERO_TECHNIQUE_FX } from './hero-battle-fx';
 import { HERO_IDENTITY, heroKitAt, schoolOf, type FxCue } from './hero-identity/index';
 import { heroUltiAt } from './hero-identity/ulti-evolution';
@@ -347,6 +349,17 @@ function standsOnFloor(mod: FxModule) {
 const CONTACT_OF = new Map<FxModule, FxContact>(
   Object.entries(PFX_CONTACT).map(([name, contact]) => [PFX[name as keyof typeof PFX], contact as FxContact]),
 );
+const MUZZLE_OF = new Map<FxModule, FxMuzzle>(
+  Object.entries(PFX_MUZZLE).map(([name, muzzle]) => [PFX[name as keyof typeof PFX], muzzle as FxMuzzle]),
+);
+/** The hit of a stretched effect keeps its form from this far before its point of contact, art px. */
+const HIT_ROOM = 20;
+/** From this far, art px, the hero has stepped back to fire. */
+const FAR_THROW = 90;
+/** Longest throw an effect is told to cover, art px: from one side of the widest arena to the other. */
+const MAX_THROW = 480;
+/** Things in flight drawn on the spot (they loop): fired from afar they cross the arena instead of burning on the target. */
+const FLOWN: ReadonlySet<FxModule> = new Set([PFX.fireball, PFX.iceLance, PFX.energyDisc, PFX.laserBolt, PFX.rocket, PFX.homingMissile]);
 /** Half a fighter's body, in art px: a forward effect breaks up just past it instead of running on behind the target. */
 const BODY_HALF = 22;
 /** Closest a forward effect starts from its target: at arm's length a beam still needs room for its muzzle and its hit. */
@@ -377,17 +390,31 @@ export function cueStrikes(cue: FxCue): boolean {
 }
 
 /**
- * Lines the point where an effect strikes up with its target. x: where its origin goes, art px. A forward effect longer
+ * Lines the point where an effect strikes up with its target. x: where its origin goes, art px. A ranged effect shorter than
+ * the throw is stretched from the hand to the target (see pixel-fx-muzzle); a forward one longer
  * than the throw is shortened; one that is told the distance gets it; both stop at the target's body.
  */
 export function aimAt(mod: FxModule, hand: number, target: number, dir: number): { x: number; extra: Record<string, unknown> } {
   const c = CONTACT_OF.get(mod);
+  const muzzle = MUZZLE_OF.get(mod);
+  if (muzzle) {
+    // Drawn for a target closer than this one: the hand stays on the hero, the hit on the target, the shaft grows.
+    const to = muzzle.to ?? c?.strike ?? 0;
+    const throwLen = dir * (target - hand);
+    // Longer than the picture up to its usual point of contact: it leaves the hand, and grows if it would still fall short.
+    if (throwLen > (c?.strike ?? to) - muzzle.from) {
+      const more = Math.max(0, Math.round(throwLen - (to - muzzle.from)));
+      const extra: Record<string, unknown> = { stretch: [muzzle.grip, to - (muzzle.room ?? HIT_ROOM), more] };
+      if (c?.forward) extra.stopAt = [Math.round(target + dir * BODY_HALF), dir];
+      return { x: hand - dir * muzzle.from, extra };
+    }
+  }
   if (!c) return { x: target, extra: {} };
   if (!c.forward) return { x: target - dir * c.strike, extra: {} };
   const extra: Record<string, unknown> = { stopAt: [Math.round(target + dir * BODY_HALF), dir] };
   const dist = Math.max(MIN_THROW, dir * (target - hand));
   if (c.reach) {
-    extra.reach = Math.max(MIN_THROW, Math.min(210, dist + c.reach - c.strike));
+    extra.reach = Math.max(MIN_THROW, Math.min(MAX_THROW, dist + c.reach - c.strike));
     return { x: target - dir * dist, extra };
   }
   if (dist >= c.strike) return { x: target - dir * c.strike, extra };
@@ -401,7 +428,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
   const halfRateMs = opts.halfRateMs ?? HALF_RATE_MS;
   let comboBudgetMs = opts.comboBudgetMs ?? opts.budgetMs ?? ULTI_COMBO_BUDGET_MS;
   let staggerMaxMs = opts.staggerMaxMs ?? 0;
-  let heroMark = opts.heroMark ?? true;
+  let heroMark = opts.heroMark ?? false;
   // Cinematic: an ultimate's effects that did not fit yet, retried every frame until they fit or have waited long enough.
   const waiting: { mod: FxModule; at: PixelSpawn; extra: Record<string, unknown>; since: number; cost: number; role: FxRole; maxWaitMs: number }[] = [];
   // Combo effects (a blow's technique cues) the budget had no room for in an ultimate, and that were not played at all.
@@ -607,6 +634,12 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
     // A sky does the same: hung on the hero, it stopped short of the far side of the arena.
     const where = isCover(mod) || isSky(mod) ? 'screen' : (cue.at ?? 'boss');
     let motion = cue.motion ?? (cue.travel ? 'travel' : undefined);
+    const thrown = (dir * (at.x - hx)) / s;
+    // A bow or a beam does not fly across as a whole: it stays in the hand and its shot goes (aimAt stretches it).
+    const muzzle = MUZZLE_OF.get(mod);
+    const stretched = muzzle !== undefined && cue.layer !== 'back' && thrown > (CONTACT_OF.get(mod)?.strike ?? muzzle.to ?? 0) - muzzle.from;
+    if (stretched && (motion === 'travel' || motion === 'arc')) motion = 'static';
+    if (!motion && !still && cue.layer !== 'back' && (where === 'boss' || where === 'floor') && FLOWN.has(mod) && thrown > FAR_THROW) motion = 'travel';
     const isHorizTravel = motion === 'travel' || motion === 'arc';
     const isDrop = motion === 'drop';
     const resolveCuePalette = (pal: FxCue['palette']): string[] | undefined => {
@@ -720,12 +753,16 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
     let targetX = at.x;
     let handX = hx;
     // Whatever strikes is aimed at the target, wherever the cue anchors it; auras, summons and weather stay put.
-    if (where !== 'screen' && (where !== 'sky' || contact?.forward) && cue.layer !== 'back' && (where === 'boss' || where === 'floor' || isHorizTravel || contact?.forward)) {
+    if (where !== 'screen' && (where !== 'sky' || contact?.forward) && cue.layer !== 'back' && (where === 'boss' || where === 'floor' || isHorizTravel || contact?.forward || stretched)) {
       const aim = aimAt(mod, hx / s, at.x / s, effDir);
       targetX = aim.x * s;
       Object.assign(extra, { ...aim.extra, ...extra });
       if (!isHorizTravel) {
         x = targetX;
+        if (stretched) {
+          dx = 0;
+          if (where === 'hero') y = at.y;
+        }
         if (contact?.forward) {
           dx = 0;
           if (sky) [sky, y, dropFromY] = [false, at.y, undefined]; // it brings its own flight
@@ -735,7 +772,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
     const palette = resolveCuePalette(cue.palette);
     if (at.sparks && cue.palette !== 'own' && 'sparks' in (mod.meta?.options ?? {})) extra.sparks ??= at.sparks;
     // Signature moves that fly on their own learn how far the boss is, in art px, without overshooting off-screen.
-    if ('reach' in (mod.meta?.options ?? {})) extra.reach ??= Math.max(MIN_THROW, Math.min(210, Math.abs(at.x - hx) / s + 12));
+    if ('reach' in (mod.meta?.options ?? {})) extra.reach ??= Math.max(MIN_THROW, Math.min(MAX_THROW, Math.abs(at.x - hx) / s + 12));
     spawn(mod, {
       x: isHorizTravel ? targetX : x,
       y: isHorizTravel ? at.y : y,
@@ -840,7 +877,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
       admittedCue = false;
       try {
         const kit = heroKitAt(warriorId, at.ultiForm ?? 1);
-        const cues = kit && (finisher ? kit.finisher.cues : kit.techniques.find((t) => t.move === move)?.cues);
+        const cues = kit && (finisher ? beamFinisherCues(warriorId, kit.finisher.cues) : kit.techniques.find((t) => t.move === move)?.cues);
         if (cues) {
           const activeCues = cues.filter(
             (cue) => !(at.suppressTransitions && isTransitionMod(cue.fx, PFX[cue.fx])) && (heroMark || !PFX[cue.fx]?.meta?.tags?.includes('mark')),

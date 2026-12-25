@@ -13,6 +13,7 @@ import { HeroArtCard } from './HeroArtCard';
 import { FormCrest } from './FormMark';
 import { formOf } from '@/lib/gacha/forms';
 import { readyToUpgrade } from '@/lib/gacha/mastery';
+import { CHEST_SORT_HINT, sortHeroCards } from '@/lib/gacha/chest-sort';
 
 type Filter = 0 | 1 | 2 | 3 | 4;
 
@@ -27,6 +28,10 @@ export function HeroChest({ cards, factMode, onChanged, focusHero }: { cards: re
     for (const card of cards) c[card.star] += 1;
     return c;
   }, [cards]);
+  const shown = useMemo(
+    () => sortHeroCards(cards.filter((c) => filter === 0 || c.star === filter)),
+    [cards, filter],
+  );
 
   if (cards.length === 0) {
     return (
@@ -37,7 +42,6 @@ export function HeroChest({ cards, factMode, onChanged, focusHero }: { cards: re
       />
     );
   }
-  const shown = cards.filter((c) => filter === 0 || c.star === filter).sort((a, b) => b.star - a.star || b.mp - a.mp);
   return (
     <section className="space-y-4" aria-label="Rương hero">
       <div className="flex flex-wrap items-start gap-2 rounded-lg border border-border bg-rail px-3.5 py-2.5 text-xs text-secondary-foreground">
@@ -68,6 +72,7 @@ export function HeroChest({ cards, factMode, onChanged, focusHero }: { cards: re
           </button>
         ))}
       </div>
+      <p className="text-xs text-muted-foreground">{CHEST_SORT_HINT}</p>
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {shown.map((card) => {
           const hero = heroEntry(card.heroId);

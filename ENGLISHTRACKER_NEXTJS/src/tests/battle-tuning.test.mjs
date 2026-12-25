@@ -63,8 +63,8 @@ test('the shared tuning store only changes on a real change', () => {
 });
 
 test('the logo switch hides only the mark: every blow of every hero still shows its technique', () => {
-  assert.equal(DEFAULT_BATTLE_TUNING.heroMark, true);
-  assert.equal(normalizeBattleTuning({ heroMark: false }).heroMark, false);
+  assert.equal(DEFAULT_BATTLE_TUNING.heroMark, false);
+  assert.equal(normalizeBattleTuning({ heroMark: true }).heroMark, true);
   const at = { x: 280, y: 90, floorY: 140, scale: 2, seed: 5, hx: 80, hy: 90 };
   const isMark = (cue) => PFX[cue.fx].meta.tags.includes('mark');
   const played = (heroMark, id, form, move) => {

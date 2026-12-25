@@ -6,7 +6,16 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input, Select, Textarea, Field } from '@/components/ui/input';
 import { DEFAULT_PLAYS, lessonPlays } from '@/lib/listening-questions';
+import { fixedKind } from '@/lib/lesson-json';
+import { FIXED_OPTIONS } from '@/lib/quiz-json';
 import type { QuizQuestion } from '@/lib/types';
+
+/** Changing the kind clears the answer: the options are no longer the same. */
+const changeKind = (q: QuizQuestion, kind: string): Partial<QuizQuestion> => {
+  if (kind === 'gap') return { kind, answer: '' };
+  const options = FIXED_OPTIONS[kind] ?? (fixedKind(q) || q.options.length < 2 ? ['', '', ''] : q.options);
+  return { kind: 'choice', options: [...options], answer: '' };
+};
 
 const blank = (id: number, plays: number): QuizQuestion => ({ id, kind: 'choice', question: '', options: ['', '', ''], answer: '', explanation: '', plays });
 
@@ -21,7 +30,7 @@ export function ComprehensionEditor({ questions, onChange }: { questions: QuizQu
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-foreground">Câu hỏi nghe hiểu (tùy chọn)</h3>
-          <p className="text-xs text-muted-foreground">Học viên nghe cả đoạn rồi trả lời trước khi nghe chép. Cần có giọng đọc AI cho cả bài.</p>
+          <p className="text-xs text-muted-foreground">Học viên nghe cả đoạn rồi trả lời trước khi nghe chép. Bài dùng giọng AI thì cần tạo giọng đọc cho cả bài.</p>
         </div>
         {questions.length > 0 && (
           <label className="space-y-1 text-xs font-medium">
@@ -29,6 +38,7 @@ export function ComprehensionEditor({ questions, onChange }: { questions: QuizQu
             <Select value={String(plays)} onChange={(e) => setPlays(Number(e.target.value))} className="h-9">
               <option value="1">1 lần</option>
               <option value="2">2 lần</option>
+              {plays > 2 && <option value={plays}>{plays} lần</option>}
               <option value="0">Không giới hạn</option>
             </Select>
           </label>
@@ -37,16 +47,19 @@ export function ComprehensionEditor({ questions, onChange }: { questions: QuizQu
 
       {questions.map((q, idx) => {
         const gap = q.kind === 'gap';
+        const fixed = fixedKind(q);
         return (
           <Card key={idx} variant="muted" padding="sm" className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <Badge variant="success">Hỏi {idx + 1}</Badge>
               <div className="flex items-center gap-2">
-                <Select aria-label={`Dạng câu hỏi ${idx + 1}`} value={q.kind ?? 'choice'} onChange={(e) => set(idx, { kind: e.target.value as 'choice' | 'gap', answer: '' })} className="h-9 text-xs">
+                <Select aria-label={`Dạng câu hỏi ${idx + 1}`} value={fixed ?? q.kind ?? 'choice'} onChange={(e) => set(idx, changeKind(q, e.target.value))} className="min-h-11 text-xs">
                   <option value="choice">Trắc nghiệm</option>
+                  <option value="tfng">True / False / Not Given</option>
+                  <option value="ynng">Yes / No / Not Given</option>
                   <option value="gap">Điền một từ hoặc số</option>
                 </Select>
-                <Button variant="ghost" size="icon-sm" aria-label={`Xóa câu hỏi ${idx + 1}`} onClick={() => onChange(questions.filter((_, i) => i !== idx).map((x, i) => ({ ...x, id: i + 1 })))}>
+                <Button variant="ghost" size="icon-sm" aria-label={`Xóa câu hỏi ${idx + 1}`} onClick={() => onChange(questions.filter((_, i) => i !== idx))}>
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
               </div>
@@ -62,6 +75,15 @@ export function ComprehensionEditor({ questions, onChange }: { questions: QuizQu
                 <Field label="Đáp án khác cũng đúng" hint="Cách nhau bằng dấu phẩy, VD: 15, £15">
                   <Input value={(q.accept ?? []).join(', ')} onChange={(e) => set(idx, { accept: e.target.value.split(',').map((x) => x.trim()).filter(Boolean) })} className="h-9 text-sm" />
                 </Field>
+              </div>
+            ) : fixed ? (
+              <div role="radiogroup" aria-label={`Đáp án đúng của câu hỏi ${idx + 1}`} className="flex flex-wrap gap-x-5">
+                {q.options.map((opt) => (
+                  <label key={opt} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+                    <input type="radio" name={`answer-${idx}`} checked={q.answer === opt} onChange={() => set(idx, { answer: opt })} className="h-4 w-4 accent-primary" />
+                    {opt}
+                  </label>
+                ))}
               </div>
             ) : (
               <div className="space-y-2">
@@ -96,7 +118,7 @@ export function ComprehensionEditor({ questions, onChange }: { questions: QuizQu
         );
       })}
 
-      <Button variant="secondary" size="sm" onClick={() => onChange([...questions, blank(questions.length + 1, questions.length ? plays : DEFAULT_PLAYS)])}>
+      <Button variant="secondary" size="sm" onClick={() => onChange([...questions, blank(Math.max(0, ...questions.map((q) => Number(q.id) || 0)) + 1, questions.length ? plays : DEFAULT_PLAYS)])}>
         <Plus className="h-4 w-4" /> Thêm câu hỏi nghe hiểu
       </Button>
     </div>

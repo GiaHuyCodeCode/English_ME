@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ChevronsUp, Gift, Laugh, Play, Square, Zap } from 'lucide-react';
+import { ChevronsUp, Crosshair, Flame, Gift, Laugh, Orbit, Play, Smile, Sparkles, Square, Star, Zap, ZapOff } from 'lucide-react';
+import type { FaceEmotion } from '@/lib/hero-3d/accessories/face';
 import { heroUltiAt } from '@/components/exercises/vocabulary-blocks/hero-identity/ulti-evolution';
 import { HERO_CATALOG, type HeroCatalogEntry } from '@/lib/gacha/catalog';
 import { nextStarTarget, readyToUpgrade } from '@/lib/gacha/mastery';
@@ -19,6 +20,16 @@ import { FormCrest } from './FormMark';
 import { formOf } from '@/lib/gacha/forms';
 
 const BY_ID = new Map(HERO_CATALOG.map((h) => [h.id as string, h]));
+
+const EMOTION_OPTIONS: ReadonlyArray<{ id: FaceEmotion; label: string; Icon: typeof Smile }> = [
+  { id: 'idle', label: 'Tự nhiên', Icon: Smile },
+  { id: 'focus', label: 'Tập trung', Icon: Crosshair },
+  { id: 'battle', label: 'Tung chiêu', Icon: Flame },
+  { id: 'pain', label: 'Bị đánh', Icon: ZapOff },
+  { id: 'dazed', label: 'Choáng', Icon: Orbit },
+  { id: 'joy', label: 'Cười', Icon: Laugh },
+  { id: 'hype', label: 'Hào hứng', Icon: Sparkles },
+];
 
 export function heroEntry(id: string): HeroCatalogEntry | undefined {
   return BY_ID.get(id);
@@ -39,6 +50,7 @@ export function HeroCard({ card, onGift, className }: Props) {
   const [upgradeError, setUpgradeError] = useState('');
   const [ceremony, setCeremony] = useState<{ from: number; to: number } | null>(null);
   const [mode, setMode] = useState<'dance' | 'ulti' | 'cheer'>('dance');
+  const [emotion, setEmotion] = useState<FaceEmotion>('idle');
   const playing = mode === 'ulti';
   const posing = mode === 'cheer';
   const top = formOf(card.star).n;
@@ -51,6 +63,8 @@ export function HeroCard({ card, onGift, className }: Props) {
   const form = formOf(shown);
   const [main, sub] = FACTION_COLORS[hero.school];
   const [edgeMain, edgeSub] = frameColors(hero.school, hero.legendary);
+  // Avoid dark-on-dark active pills (e.g. bankai #111111 on #12162a card surface).
+  const activeAccent = main.toLowerCase() === '#111111' ? sub : main;
   const ultiName = heroUltiAt(hero.id, shown)?.name ?? hero.name;
 
   const progressLabel = next
@@ -78,6 +92,7 @@ export function HeroCard({ card, onGift, className }: Props) {
           heroId={hero.id}
           form={shown}
           mode={mode}
+          emotion={emotion}
           floor={sub}
           label={playing ? `${hero.name} tung ${ultiName}` : posing ? `${hero.name} xoay vũ khí, tạo dáng và cười` : `${hero.name} đang nhảy`}
           className="absolute inset-0 h-full w-full"
@@ -122,9 +137,38 @@ export function HeroCard({ card, onGift, className }: Props) {
           onClick={() => setMode(posing ? 'dance' : 'cheer')}
           className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-white/25 bg-white/10 px-3 text-sm font-bold text-white transition-colors hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
-          {posing ? <Square size={16} fill="currentColor" aria-hidden="true" /> : <Laugh size={18} strokeWidth={2} aria-hidden="true" />}
+          {posing ? <Square size={16} fill="currentColor" aria-hidden="true" /> : <Star size={18} strokeWidth={2} aria-hidden="true" />}
           {posing ? 'Dừng, cho hero nhảy tiếp' : 'Tạo dáng'}
         </button>
+
+        <div
+          role="group"
+          aria-label={`Biểu cảm ${hero.name}`}
+          className="flex flex-wrap gap-1.5"
+        >
+          {EMOTION_OPTIONS.map(({ id, label, Icon }) => {
+            const active = emotion === id;
+            const chipLabel = id === 'idle' && mode !== 'dance' ? 'Tự động' : label;
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setEmotion(id)}
+                className={cn(
+                  'inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white',
+                  active
+                    ? 'border-white/55'
+                    : 'border-white/20 bg-white/5 text-white/80 hover:border-white/35 hover:bg-white/15 hover:text-white'
+                )}
+                style={active ? { background: activeAccent, color: onAccent(activeAccent) } : undefined}
+              >
+                <Icon size={13} strokeWidth={1.75} aria-hidden="true" />
+                {chipLabel}
+              </button>
+            );
+          })}
+        </div>
 
         <FormLadder heroId={hero.id} star={card.star} selected={shown} onSelect={setShown} />
 

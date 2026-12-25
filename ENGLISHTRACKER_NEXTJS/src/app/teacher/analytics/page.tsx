@@ -24,6 +24,7 @@ import { BAR_CURSOR, CHART_TOOLTIP } from '@/lib/chart-tooltip';
 import { useTeacherData } from '@/components/teacher/useTeacherData';
 import { TeacherHeader } from '@/components/teacher/TeacherShell';
 import TeacherLockScreen from '@/components/TeacherLockScreen';
+import { ClassMistakes } from '@/components/teacher/ClassMistakes';
 import { ClassListeningErrors } from '@/components/teacher/ClassListeningErrors';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 
@@ -93,6 +94,7 @@ export default function TeacherAnalyticsPage() {
       Reading: [] as number[],
       Listening: [] as number[],
       Writing: [] as number[],
+      Speaking: [] as number[],
     };
     const allScores: number[] = [];
 
@@ -103,6 +105,7 @@ export default function TeacherAnalyticsPage() {
       else if (skill === 'Reading') scores.Reading.push(s.score);
       else if (skill === 'Listening') scores.Listening.push(s.score);
       else if (skill === 'Writing') scores.Writing.push(s.score);
+      else if (skill === 'Speaking') scores.Speaking.push(s.score);
       allScores.push(s.score);
     });
 
@@ -126,6 +129,7 @@ export default function TeacherAnalyticsPage() {
       Reading: average(scores.Reading),
       Listening: average(scores.Listening),
       Writing: average(scores.Writing),
+      Speaking: average(scores.Speaking),
       Score: average(allScores),
     };
   });
@@ -154,13 +158,14 @@ export default function TeacherAnalyticsPage() {
 
   const insights: { type: 'up' | 'down' | 'flat'; text: string }[] = [];
   if (classTrendData.length >= 2) {
-    const skills = ['Vocab', 'Grammar', 'Reading', 'Listening', 'Writing'] as const;
+    const skills = ['Vocab', 'Grammar', 'Reading', 'Listening', 'Writing', 'Speaking'] as const;
     const skillNames: Record<string, string> = {
       Vocab: 'Từ vựng',
       Grammar: 'Ngữ pháp',
       Reading: 'Đọc hiểu',
       Listening: 'Nghe chép',
       Writing: 'Viết',
+      Speaking: 'Nói',
     };
     skills.forEach((skill) => {
       let start: number | null = null;
@@ -263,6 +268,7 @@ export default function TeacherAnalyticsPage() {
                 <Line type="monotone" dataKey="Reading" name="Đọc hiểu" stroke="#FBBF24" strokeWidth={2} dot={{ r: 2 }} connectNulls />
                 <Line type="monotone" dataKey="Listening" name="Nghe chép" stroke="#38BDF8" strokeWidth={2} dot={{ r: 2 }} connectNulls />
                 <Line type="monotone" dataKey="Writing" name="Viết" stroke="#F87171" strokeWidth={2} dot={{ r: 2 }} connectNulls />
+                <Line type="monotone" dataKey="Speaking" name="Nói" stroke="#A78BFA" strokeWidth={2} dot={{ r: 2 }} connectNulls />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -300,7 +306,7 @@ export default function TeacherAnalyticsPage() {
         <Card>
           <CardHeader>
             <div>
-              <CardTitle>Năng lực trung bình 5 kỹ năng</CardTitle>
+              <CardTitle>Năng lực trung bình 6 kỹ năng</CardTitle>
               <CardDescription>Tổng hợp toàn bộ lịch sử làm bài của lớp.</CardDescription>
             </div>
           </CardHeader>
@@ -316,6 +322,7 @@ export default function TeacherAnalyticsPage() {
                   { subject: 'Đọc hiểu', A: getOverallSkillAverage('Reading'), fullMark: 100 },
                   { subject: 'Nghe chép', A: getOverallSkillAverage('Listening'), fullMark: 100 },
                   { subject: 'Viết', A: getOverallSkillAverage('Writing'), fullMark: 100 },
+                  { subject: 'Nói', A: getOverallSkillAverage('Speaking'), fullMark: 100 },
                 ]}
               >
                 <PolarGrid stroke="#232B3B" />
@@ -331,6 +338,7 @@ export default function TeacherAnalyticsPage() {
         </Card>
       </div>
 
+      <ClassMistakes assignments={assignments} submissions={submissions} />
       <ClassListeningErrors assignments={assignments} submissions={submissions} />
     </div>
   );

@@ -3,13 +3,14 @@
 import { Volume2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { SentenceNotes } from '@/components/exercises/SentenceNotes';
 import { DeviceVoiceNotice } from '@/components/exercises/DeviceVoiceNotice';
 import { useSentenceAudio } from '@/hooks/useSentenceAudio';
 import { alignDictation, type DictationOp } from '@/lib/dictation-scoring';
 import type { DictationResult, DictationSentence } from '@/lib/types';
 
 /** Marks use a symbol as well as a colour: strike-through = typed wrongly, brackets = left out, plus = not in the sentence. */
-function MarkedWord({ op }: { op: DictationOp }) {
+export function MarkedWord({ op }: { op: DictationOp }) {
   if (op.type === 'correct') return <span>{op.target}</span>;
   if (op.type === 'missing')
     return (
@@ -77,7 +78,7 @@ export function DictationSentenceReview({
                       ))
                     : s.text}
                 </p>
-                {s.translation && <p className="text-xs text-muted-foreground">{s.translation}</p>}
+                <SentenceNotes sentence={s} />
                 {typed && Number(r?.replayCount) > 0 && (
                   <p className="text-xs text-muted-foreground">Nghe lại {r?.replayCount} lần</p>
                 )}

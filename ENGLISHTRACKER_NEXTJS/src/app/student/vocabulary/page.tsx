@@ -174,13 +174,11 @@ function StudentVocabularyPageContent() {
                     </Button>
                   </div>
                 )}
-                {result && <CoinsEarned reward={result.reward} answers={result.answers} />}
                 <VocabularyExercise
                   key={session.id}
                   vocabCards={session.cards}
                   reviewSession={session}
                   initialMode={session.mode}
-                  hideTabs
                   isPracticeOnly={!session.ranked}
                   isSubmitting={saving}
                   onSubmit={(_, __, ___, review) => void save(review?.answers, review?.milestonesMs)}
@@ -188,6 +186,7 @@ function StudentVocabularyPageContent() {
                   score={result?.score}
                   durationMs={result?.durationMs}
                   onRetry={() => setSession(null)}
+                  coinSummary={result && <CoinsEarned reward={result.reward} answers={result.answers} />}
                 />
               </>
             ) : showRaceUi ? (

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { toonMat } from './materials';
 import { HERO_PALETTE, heroPaletteFor } from '@/components/exercises/vocabulary-blocks/hero-palettes';
+import { HERO_IDENTITY } from '@/components/exercises/vocabulary-blocks/hero-identity/index';
 import type { HeroMove, WarriorArchetypeId } from '@/components/exercises/vocabulary-blocks/combat-engine';
 import { HERO_ARCS } from '../hero-arcs';
 export type ChibiCombatPose = 'idle' | 'dash' | 'flip' | 'backdash' | 'land' | 'windup' | 'attack' | 'hit' | 'stunned' | 'defeated';
@@ -36,6 +37,9 @@ import {
   createSharedHero3DSkeleton,
   type EyeStyle,
   type FacialExpression,
+  type FaceEmotion,
+  type FaceTemper,
+  type SchoolEyeAccent,
   type Hero3DSkeleton,
   bindLimbGear,
 } from './skeleton';
@@ -257,6 +261,21 @@ const CANON_FACE_DEFAULTS: Partial<Record<WarriorArchetypeId, { expr?: FacialExp
   insect_shifter: { expr: 'normal', eye: 'sharp' },
 };
 
+/** Stoic / deadpan / composed heroes who keep restrained brows & subtle smiles. */
+const STOIC_HEROES = new Set<WarriorArchetypeId>([
+  'caped_puncher', 'mist_breath', 'water_breather', 'sky_scout', 'void_reaper',
+  'eternal_elf', 'auto_memory_doll', 'yorha_blade', 'cyborg_eighteen',
+  'scarf_sentinel', 'electro_archon', 'purple_mage', 'king_of_knights',
+]);
+
+function schoolEyeAccentFor(id: WarriorArchetypeId): SchoolEyeAccent {
+  const school = HERO_IDENTITY[id]?.school;
+  if (school === 'stage') return 'idol';
+  if (school === 'machina') return 'cyber';
+  if (school === 'devil' || school === 'exorcist' || school === 'berserker') return 'cursed';
+  return 'none';
+}
+
 /**
  * Assembles any of the 100 heroes at Evolution Tier 1..4 on the shared 3D skeleton.
  */
@@ -276,9 +295,19 @@ export function assembleHero3D(id: WarriorArchetypeId, tier: EvolutionTier = 3):
   const hairHighlight = ov?.hairHighlight ?? arcLook?.hairLight ?? look.hairLight;
   const headgear = (ov?.headgear ?? arcLook?.headgear ?? look.headgear) as Headgear3DId;
   const faceDef = CANON_FACE_DEFAULTS[id];
-  const expression: FacialExpression =
-    ov?.expression ?? (tier === 4 ? (faceDef?.expr === 'menace' ? 'menace' : 'awakened') : tier >= 2 ? (faceDef?.expr ?? 'fierce') : (faceDef?.expr ?? 'normal'));
-  const eyeStyle: EyeStyle = ov?.eyeStyle ?? faceDef?.eye ?? (tier >= 3 ? 'sharp' : 'standard');
+  const laughKind = laughOf(id);
+  const temper: FaceTemper =
+    STOIC_HEROES.has(id) || faceDef?.expr === 'blank'
+      ? 'stoic'
+      : laughKind === 'villain' || laughKind === 'smirk' || faceDef?.expr === 'menace' || faceDef?.expr === 'smirk'
+        ? 'cocky'
+        : look.feminine || laughKind === 'soft'
+          ? 'cute'
+          : 'heroic';
+  const schoolAccent = schoolEyeAccentFor(id);
+  // Never force 'fierce' or 'awakened' when evolving Tier 1 -> 4; preserve character charm & aura.
+  const expression: FacialExpression = ov?.expression ?? faceDef?.expr ?? 'normal';
+  const eyeStyle: EyeStyle = ov?.eyeStyle ?? faceDef?.eye ?? (tier >= 3 && !look.feminine ? 'sharp' : 'standard');
   const backEffect: BackEffect3DId | undefined =
     ov?.backEffect ?? (tier >= 4 ? 'aura-ring' : undefined);
   const slashColor = ov?.slashColor ?? pal?.[1] ?? forge?.palette?.[2] ?? look.bladeLight ?? look.aura;
@@ -300,6 +329,10 @@ export function assembleHero3D(id: WarriorArchetypeId, tier: EvolutionTier = 3):
     paletteHot: pal?.[2],
     paletteDark: pal?.[0],
     feminine: look.feminine,
+    tier,
+    temper,
+    schoolAccent,
+    auraColor: pal?.[2] ?? look.aura,
   });
 
   rig.hairSocket.add(
@@ -435,6 +468,8 @@ export interface DrawHero3DOptions {
   livingJoints?: LivingJoints;
   /** Hero Living Rhythm: closes eyes during blink frames. */
   blink?: boolean;
+  /** Optional explicit face emotion override for interactive preview/gallery. */
+  emotion?: FaceEmotion;
   /** Every other hit of a flurry: punch with the other hand. */
   /** Off the floor for this swing. */
   air?: boolean;
@@ -620,6 +655,7 @@ function render3DDirect(
     dance: opts.danceJoints,
     livingJoints: opts.livingJoints,
     blink: opts.blink,
+    emotion: opts.emotion,
     alt: opts.alt,
     air: opts.air,
     hurt: opts.hurtFrame ? { style: hurtStyleOf((WARRIOR_WEAPON as Record<string, string>)[opts.warriorId]), frame: opts.hurtFrame } : undefined,
@@ -812,6 +848,10 @@ export function drawHero3DToCanvas(
   // Sprite canvases are redrawn in place; transparent pixels must erase the previous pose.
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
 
+  // Never cache explicit preview emotions into shared combat/idle sprite slots.
+  if (opts.emotion) {
+    return render3DDirect(ctx, opts);
+  }
   if (opts.cheerFrame) return opts.useBake === false ? render3DDirect(ctx, opts) : drawBodyFrame(ctx, { ...opts, hurtFrame: null, gatherFrame: null, duelFrame: null });
   if (opts.duelFrame && !opts.bossFrame && !opts.hurtFrame) return drawBodyFrame(ctx, { ...opts, gatherFrame: null });
   const hurtFrame = opts.hurtFrame ?? (opts.bossId ? null : hurtStill(opts.pose));
@@ -830,7 +870,7 @@ export function drawHero3DToCanvas(
   if (opts.bossId || hurtFrame) return drawBodyFrame(ctx, { ...opts, hurtFrame });
 
   // The plain standing pose (asked for at time 0) is one picture too: every exchange ends on it.
-  const isStanding = opts.time === 0 && !opts.frame && !opts.livingJoints && !opts.danceJoints && !opts.blink && !opts.noWeapon && !opts.held && !opts.withPixelFx && !opts.hiRes;
+  const isStanding = opts.time === 0 && !opts.frame && !opts.livingJoints && !opts.danceJoints && !opts.blink && !opts.emotion && !opts.noWeapon && !opts.held && !opts.withPixelFx && !opts.hiRes;
   const isCombatAnimated = Boolean(opts.move || opts.pose !== 'idle' || opts.glowEyes) || isStanding;
   const useBake = opts.useBake !== false && typeof document !== 'undefined' && isCombatAnimated;
 

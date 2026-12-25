@@ -2342,6 +2342,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
           pxLayer.current?.ultimate(spec.warriorId, ultiProgress(frame.progress, finBeat.start), {
             x: frame.bossCenter[0], y: frame.bossCenter[1], floorY: height * (frame.keyboardOpen ? 0.9 : 0.87),
             scale: s.pxScale, seed: s.seed + 7, palette: heroRamp(spec.colors, spec.warriorId), still: true, ultiForm: spec.paletteTier,
+            hx: frame.hero ? frame.hero.rect.x + frame.hero.rect.w * 0.7 : undefined, hy: frame.hero ? frame.hero.rect.y + frame.hero.rect.h * 0.5 : undefined,
           }, frame.nowMs, true);
         }
         return;

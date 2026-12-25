@@ -1,3 +1,4 @@
+import { DEFEAT_FALL_MS, DEFEAT_MS } from './boss-defeat';
 import { DEFAULT_BOSS_ORDER, type BossArchetypeId } from './boss-stages';
 import { NEW_ATTACKS, NEW_WARRIORS, type NewWarriorId } from '../../../lib/warrior-expansion';
 import { HERO_IDENTITY, heroKitAt, type HeroKit, heroTempo } from './hero-identity/index';
@@ -1305,6 +1306,15 @@ export function ultiPoseShare(turnAway: boolean, isStageClear: boolean): number 
   return turnAway ? ULTI_POSE : isStageClear ? 0.18 : 0.1;
 }
 
+/** One phase of an ultimate: where in the combo (0..1) it starts, how long it must play and when its blow is spent, ms. */
+export interface UltiEffectSpan { at: number; lenMs: number; spentMs: number }
+
+/**
+ * Time an ultimate keeps for the boss after its very last blow: a cleared boss falls and comes apart on screen, any
+ * other is seen going down before the exchange hands over.
+ */
+export const ultiFallMs = (isStageClear: boolean): number => (isStageClear ? DEFEAT_FALL_MS + DEFEAT_MS : 380);
+
 export interface HeroExchangeParams {
   combo: ComboScript;
   keyboardOpen: boolean;
@@ -1317,7 +1327,7 @@ export interface HeroExchangeParams {
   isStageClear?: boolean;
   /** Shortest ultimate that still plays all of the hero's effects (see ulti-tail.ts); never cut by the cap or the pose. */
   effectsFloor?: (comboShare: number, finisherStart: number) => number;
-  effectSpans?: (finisherStart: number) => { at: number; lenMs: number }[];
+  effectSpans?: (finisherStart: number) => UltiEffectSpan[];
   /** Where each phase of the ultimate starts in the combo and how long it must play (ulti-tail.ts). */
   /** On-screen speed of the exchange (rhythm bonus < 1 shortens it); an ultimate never goes below its effects' floor. */
   speed?: number;
@@ -1344,6 +1354,43 @@ export function comboSpanMs(t: HeroExchangeTiming, fallbackMs: number): number {
  * wind-up, the run in to the boss, the run back and the closing pose keep the time they have at normal pacing.
  */
 export function heroExchangeTiming(params: HeroExchangeParams): HeroExchangeTiming {
+  const timing = effectsTiming(params);
+  if (!params.isUlti || !params.effectSpans) return timing;
+  // The boss only goes down once the whole ultimate is spent, so the closing pose lasts until it has.
+  const missing = Math.round(ultiReleaseMs(timing, params, params.effectSpans) + ultiFallMs(!!params.isStageClear) - timing.totalMs);
+  if (missing <= 0) return timing;
+  const { knots, segmentsMs } = timing.segmentsMs && timing.knots ? { knots: timing.knots, segmentsMs: timing.segmentsMs } : evenParts(params, timing.totalMs);
+  const [charge, approach, strike, retreat, pose] = segmentsMs;
+  return { totalMs: timing.totalMs + missing, segmentsMs: [charge, approach, strike, retreat, pose + missing], knots };
+}
+
+/** The five parts of an ultimate played at one pace. */
+function evenParts(params: HeroExchangeParams, totalMs: number): Required<Pick<HeroExchangeTiming, 'segmentsMs' | 'knots'>> {
+  const knots = ultiKnots(params);
+  return { knots, segmentsMs: [1, 2, 3, 4, 5].map((i) => (knots[i] - knots[i - 1]) * totalMs) as unknown as [number, number, number, number, number] };
+}
+
+function ultiKnots(params: HeroExchangeParams): readonly number[] {
+  const tl = buildComboTimeline(params.combo);
+  const poseShare = ultiPoseShare(params.turnAway !== false, !!params.isStageClear);
+  const comboShare = 1 - ULTI_CHARGE - poseShare;
+  return [0, ULTI_CHARGE, ULTI_CHARGE + tl.approachEnd * comboShare, ULTI_CHARGE + tl.strikeEnd * comboShare, 1 - poseShare, 1];
+}
+
+/** When, ms into the exchange, the last blow of an ultimate is spent and the boss may fall. */
+export function ultiReleaseMs(
+  timing: HeroExchangeTiming,
+  params: Pick<HeroExchangeParams, 'combo' | 'turnAway' | 'isStageClear'>,
+  effectSpans: (finisherStart: number) => UltiEffectSpan[],
+): number {
+  const tl = buildComboTimeline(params.combo);
+  const comboShare = 1 - ULTI_CHARGE - ultiPoseShare(params.turnAway !== false, !!params.isStageClear);
+  const at = (combo: number) => ultiElapsedAt(ULTI_CHARGE + combo * comboShare, timing);
+  return Math.max(at(tl.hitAt.at(-1) ?? 1), ...effectSpans(tl.beats.at(-1)?.start ?? 0.5).map((s) => at(s.at) + s.spentMs));
+}
+
+/** The exchange's length and split before any time is kept for the boss's fall. */
+function effectsTiming(params: HeroExchangeParams): HeroExchangeTiming {
   const pacing = params.pacing ?? DEFAULT_PACING;
   const beamTrips = params.combo.beats.filter((_, i, beats) => travelsToBeam(beats, i)).length;
   const base = meleeDurationMs({ isUlti: params.isUlti, keyboardOpen: params.keyboardOpen, beats: Math.round(comboWeight(params.combo)) }) + beamTrips * BEAM_TRAVEL_MS;
@@ -1392,7 +1439,7 @@ export function heroExchangeTiming(params: HeroExchangeParams): HeroExchangeTimi
   } else if (floorMs > fixed + strike) {
     parts.pose += floorMs - (fixed + strike);
   }
-  const knots = [0, ULTI_CHARGE, ULTI_CHARGE + tl.approachEnd * comboShare, ULTI_CHARGE + tl.strikeEnd * comboShare, 1 - poseShare, 1] as const;
+  const knots = ultiKnots(params);
   return {
     totalMs: Math.round(parts.charge + parts.approach + strike + parts.retreat + parts.pose),
     segmentsMs: [parts.charge, parts.approach, strike, parts.retreat, parts.pose].map(Math.round) as unknown as [number, number, number, number, number],
@@ -1424,6 +1471,17 @@ export function ultiProgressAt(elapsedMs: number, timing: HeroExchangeTiming): n
   return 1;
 }
 
+/** The inverse of ultiProgressAt: how far into the exchange, ms, it reaches this progress. */
+export function ultiElapsedAt(progress: number, { totalMs, segmentsMs, knots }: HeroExchangeTiming): number {
+  if (!segmentsMs || !knots) return clamp01(progress) * totalMs;
+  let from = 0;
+  for (let i = 0; i < segmentsMs.length; i++) {
+    if (progress <= knots[i + 1]) return from + (segmentsMs[i] * (progress - knots[i])) / (knots[i + 1] - knots[i]);
+    from += segmentsMs[i];
+  }
+  return totalMs;
+}
+
 /** Keep the current word through the boss exit and warrior reveal. */
 export function heroSequenceDurationMs(params: {
   combo: ComboScript;
@@ -1440,7 +1498,7 @@ export function heroSequenceDurationMs(params: {
   /** See heroExchangeDurationMs: false when this ultimate skips the turned-away pose. */
   turnAway?: boolean;
   effectsFloor?: (comboShare: number, finisherStart: number) => number;
-  effectSpans?: (finisherStart: number) => { at: number; lenMs: number }[];
+  effectSpans?: (finisherStart: number) => UltiEffectSpan[];
   /** An ultimate that leaves the boss on the floor: with `pacing.bossGetUp` the word waits until it is up again. */
   bossGetUpMs?: number;
 }): number {

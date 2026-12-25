@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
-import { VocabKeyword, VocabAnswerResult, isFuzzyMatch, Submission, getStudentColors, getCurrentUser, safeLocalStorageGet } from '@/lib/local-store';
-import { markAssignmentDraft } from '@/lib/draft-store';
+import { useState } from 'react';
+import { VocabKeyword, VocabAnswerResult, Submission, getStudentColors } from '@/lib/local-store';
+import { useDraftMark } from '@/hooks/useDraftMark';
+import { gradeContext, passageParts } from '@/lib/writing-grade';
 import { BookOpen, CheckCircle2, XCircle, Lightbulb, Send, Eye, Check } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -44,28 +45,21 @@ export function VocabContextExercise({
   const [answers, setAnswers] = useState<Record<string, string>>(
     Object.fromEntries(keywords.map((k) => [k.word, '']))
   );
-  const [step, setStep] = useState<'filling' | 'reviewing' | 'finished'>(result ? 'finished' : 'filling');
+  const [localStep, setStep] = useState<'filling' | 'reviewing'>('filling');
   const [overrides, setOverrides] = useState<Set<string>>(new Set());
 
-  const isSubmitted = step === 'finished';
-  const draftMarkedRef = useRef(false);
-  const markDraftIfNeeded = () => {
-    if (draftMarkedRef.current || isPracticeOnly || isSubmitted || !assignmentId) return;
-    const user = getCurrentUser();
-    const resolved = studentName || (user?.role === 'student' ? user.displayName || user.username : safeLocalStorageGet('et_current_student'));
-    if (resolved) {
-      draftMarkedRef.current = true;
-      markAssignmentDraft(assignmentId, resolved);
-    }
-  };
-  const parts = passage.split(/(\[[^\]]+\])/g);
+  // Finished only once a result exists: when sending fails, the answers and the button stay.
+  const isSubmitted = Boolean(result);
+  const step = isSubmitted ? 'finished' : localStep;
+  const markDraftIfNeeded = useDraftMark({ assignmentId, studentName, disabled: isPracticeOnly || isSubmitted });
+  const parts = passageParts(passage, keywords);
 
   const getResult = (word: string) =>
     result?.find((r) => r.word.toLowerCase() === word.toLowerCase());
 
-  const handleCheck = () => {
-    setStep('reviewing');
-  };
+  const getPreview = (word: string) => preview.vocabAnswers.find((a) => a.word === word);
+
+  const handleCheck = () => setStep('reviewing');
 
   const handleOverride = (word: string) => {
     setOverrides((prev) => {
@@ -76,32 +70,20 @@ export function VocabContextExercise({
     });
   };
 
-  const hasSubmittedRef = useRef<boolean>(false);
-
-  useEffect(() => {
-    if (!result) {
-      hasSubmittedRef.current = false;
-    }
-  }, [result]);
-
   const handleSubmit = () => {
-    if (hasSubmittedRef.current || isSubmitting) return;
-    hasSubmittedRef.current = true;
+    if (isSubmitting) return;
     onSubmit(
       keywords.map((k) => ({ word: k.word, studentAnswer: answers[k.word] || '' })),
       Array.from(overrides)
     );
-    setStep('finished');
   };
 
   const filledCount = Object.values(answers).filter((v) => v.trim()).length;
-  const previewCorrectCount = keywords.filter(
-    (k) => overrides.has(k.word) || isFuzzyMatch(answers[k.word] || '', k.answer)
-  ).length;
-  const previewScore = keywords.length > 0 ? Math.round((previewCorrectCount / keywords.length) * 100) : 0;
+  const preview = gradeContext(keywords, answers, overrides);
+  const previewCorrectCount = preview.vocabAnswers.filter((a) => a.isCorrect).length;
 
   const correctCount = isSubmitted ? (result?.filter((r) => r.isCorrect).length ?? 0) : previewCorrectCount;
-  const displayScore = isSubmitted ? score : previewScore;
+  const displayScore = isSubmitted ? score : preview.score;
   const verdict = displayScore !== undefined ? getScoreVerdict(displayScore) : null;
 
   return (
@@ -153,12 +135,12 @@ export function VocabContextExercise({
         </div>
         <p className="break-words px-4 py-4 text-base leading-9 text-foreground sm:px-5">
           {parts.map((part, i) => {
-            const match = part.match(/^\[(.+)\]$/);
-            if (!match) return <span key={i} className="text-secondary-foreground">{part}</span>;
+            const matchKeyword = part.keyword;
+            if (!matchKeyword) return <span key={i} className="text-secondary-foreground">{part.text}</span>;
 
-            const word = match[1];
+            // Answers are kept under the keyword's own spelling: the passage may start a sentence with [Happy].
+            const word = matchKeyword.word;
             const wordResult = getResult(word);
-            const matchKeyword = keywords.find((k) => k.word.toLowerCase() === word.toLowerCase());
 
             const failedPeers =
               allSubmissions
@@ -183,12 +165,13 @@ export function VocabContextExercise({
 
             const wordIsCorrect = isSubmitted
               ? wordResult?.isCorrect
-              : overrides.has(word) || isFuzzyMatch(answers[word] || '', matchKeyword?.answer || '');
+              : getPreview(word)?.isCorrect;
+            const canMarkSelf = !isSubmitted && Boolean(answers[word]?.trim()) && (overrides.has(word) || !wordIsCorrect);
 
             return (
               <span key={i} id={`ctx-word-${word.toLowerCase()}`} className="mx-1 my-1 inline-flex max-w-full flex-wrap items-center gap-1.5 align-middle">
                 <span className="inline-flex max-w-full items-center rounded-sm border border-primary/35 bg-primary/15 px-2.5 py-0.5 text-sm font-semibold leading-snug text-primary">
-                  {word}
+                  {part.text}
                 </span>
 
                 {step === 'filling' ? (
@@ -209,7 +192,7 @@ export function VocabContextExercise({
                 ) : hideStudentAnswer ? (
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-sm text-xs font-medium border bg-success/15 text-success border-success/30">
                     <CheckCircle2 className="h-3 w-3" />
-                    <strong>{matchKeyword?.answer}</strong>
+                    <strong>{matchKeyword.answer}</strong>
                   </span>
                 ) : (
                   <span
@@ -228,26 +211,21 @@ export function VocabContextExercise({
                     <span>{isSubmitted ? wordResult?.studentAnswer || '(trống)' : answers[word] || '(trống)'}</span>
 
                     {!wordIsCorrect && (
-                      <span className="text-muted-foreground ml-1 inline-flex items-center gap-1.5 flex-wrap">
-                        → <strong className="text-success">{isSubmitted ? wordResult?.correctAnswer : matchKeyword?.answer}</strong>
-
-                        {!isSubmitted && (
-                          <Button
-                            size="sm"
-                            variant={overrides.has(word) ? 'success' : 'secondary'}
-                            onClick={() => handleOverride(word)}
-                            className="h-7 px-2 text-xs ml-1"
-                            title={
-                              overrides.has(word)
-                                ? 'Nhấn để bỏ tự chấm'
-                                : 'Nghĩa tương đương? Nhấn để tự công nhận đáp án đúng'
-                            }
-                          >
-                            <Check className="h-3 w-3" />
-                            {overrides.has(word) ? 'Đã tự nhận đúng' : 'Chấm đúng'}
-                          </Button>
-                        )}
+                      <span className="text-muted-foreground">
+                        → <strong className="text-success">{[isSubmitted ? wordResult?.correctAnswer : matchKeyword.answer, ...(matchKeyword.accept ?? [])].join(' / ')}</strong>
                       </span>
+                    )}
+                    {canMarkSelf && (
+                      <Button
+                        size="sm"
+                        variant={overrides.has(word) ? 'success' : 'secondary'}
+                        aria-pressed={overrides.has(word)}
+                        onClick={() => handleOverride(word)}
+                        className="ml-1 min-h-11 px-3 text-xs"
+                      >
+                        <Check className="h-3 w-3" />
+                        {overrides.has(word) ? 'Đã tự nhận đúng' : 'Chấm đúng'}
+                      </Button>
                     )}
                   </span>
                 )}
@@ -332,11 +310,10 @@ export function VocabContextExercise({
             <div className="flex items-start gap-3">
               <Lightbulb className="h-4 w-4 text-warning shrink-0 mt-0.5" />
               <div className="space-y-1 text-xs">
-                <p className="font-semibold text-foreground">Quá trình tự chấm thủ công (Self-grading)</p>
+                <p className="font-semibold text-foreground">Tự chấm lại</p>
                 <p className="text-secondary-foreground leading-relaxed">
-                  Hệ thống tự động có thể chưa nhận diện hết từ đồng nghĩa tiếng Việt. Vui lòng rà soát các từ bị đánh dấu sai; nếu nghĩa của bạn{' '}
-                  <strong className="text-foreground">đã đúng hoặc sát nghĩa</strong>, nhấn{' '}
-                  <strong className="text-foreground">Chấm đúng</strong> ngay bên cạnh trước khi nộp bài.
+                  Máy có thể chưa biết hết từ đồng nghĩa. Nếu nghĩa bạn viết đúng hoặc sát nghĩa, nhấn{' '}
+                  <strong className="text-foreground">Chấm đúng</strong> bên cạnh từ đó trước khi nộp. Từ bỏ trống không tự chấm được.
                 </p>
               </div>
             </div>

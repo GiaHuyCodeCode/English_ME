@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { extractVideoId, parseTimedScript } from '../lib/youtube-script.ts';
+import { extractVideoId } from '../lib/youtube-script.ts';
 import { sentenceClip, wholeClip } from '../lib/lesson-audio.ts';
 import { dropStaleClips } from '../lib/tts/script.ts';
 
@@ -12,32 +12,19 @@ test('video ids come from every common link shape and nothing else', () => {
     assert.equal(extractVideoId(u), null, u);
 });
 
-test('timed lines become sentences that end where the next begins', () => {
-  const { sentences, warnings } = parseTimedScript('0:05 Good morning.\n0:08.5 A: How can I help?\n[0:12] B: Two tickets, please.\n1:02:30 - Thanks.', 'dQw4w9WgXcQ');
-  assert.deepEqual(warnings, []);
-  assert.deepEqual(sentences.map((s) => [s.text, s.startTime, s.endTime, s.speaker]), [
-    ['Good morning.', 5, 8.5, undefined], ['How can I help?', 8.5, 12, 'A'], ['Two tickets, please.', 12, 27, 'B'], ['Thanks.', 3750, 3756, undefined]]);
-  assert.equal(sentences[0].videoId, 'dQw4w9WgXcQ');
-  assert.deepEqual(sentences.map((s) => s.id), [1, 2, 3, 4]);
-});
-
-test('bad lines are reported and the rest still make a lesson', () => {
-  const { sentences, warnings } = parseTimedScript('hello there\n0:10 One.\n0:10 Same time.\n0:05 Going back.\n0:20\n0:75 Bad seconds.\n\n0:30 Two.', 'dQw4w9WgXcQ');
-  assert.deepEqual(sentences.map((s) => s.text), ['One.', 'Two.']);
-  assert.equal(warnings.length, 5);
-  assert.equal(parseTimedScript('', 'dQw4w9WgXcQ').sentences.length, 0);
-});
+const clip = (id, startTime, endTime) => ({ id, text: `Line ${id}.`, startTime, endTime, videoId: 'dQw4w9WgXcQ' });
 
 test('a youtube sentence is a clip of the video and a whole lesson plays straight through', () => {
-  const { sentences } = parseTimedScript('0:05 One.\n0:08 Two.\n0:11 Three.', 'dQw4w9WgXcQ');
+  const sentences = [clip(1, 5, 8), clip(2, 8, 11), clip(3, 11, 17)];
   assert.deepEqual(sentenceClip(sentences[0]), { url: 'youtube:dQw4w9WgXcQ', start: 5, end: 8, videoId: 'dQw4w9WgXcQ' });
   assert.deepEqual(wholeClip(sentences), { url: 'youtube:dQw4w9WgXcQ', start: 5, end: 17, videoId: 'dQw4w9WgXcQ' });
   assert.equal(sentenceClip({ ...sentences[0], videoId: 'bad' }), null);
-  assert.equal(wholeClip([sentences[0], sentences[2]]), null, 'a removed sentence breaks the straight play');
+  assert.deepEqual(wholeClip([sentences[0], sentences[2]]), { url: 'youtube:dQw4w9WgXcQ', start: 5, end: 17, videoId: 'dQw4w9WgXcQ' }, 'pauses in a video are fine');
+  assert.equal(wholeClip([sentences[2], sentences[0]]), null, 'reordered sentences are not');
 });
 
 test('saving keeps a valid video clip and drops a broken one', () => {
-  const { sentences } = parseTimedScript('0:05 One.', 'dQw4w9WgXcQ');
+  const sentences = [clip(1, 5, 11)];
   assert.deepEqual(dropStaleClips(sentences), sentences);
   const [broken] = dropStaleClips([{ ...sentences[0], endTime: 5 }]);
   assert.equal(broken.videoId, undefined);

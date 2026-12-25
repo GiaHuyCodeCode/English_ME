@@ -27,7 +27,9 @@ test('sentences are read from an array, JSON and doubly encoded JSON', () => {
   assert.deepEqual(parseSentences(list), list);
   assert.deepEqual(parseSentences(JSON.stringify(list)), list);
   assert.deepEqual(parseSentences(JSON.stringify(JSON.stringify(list))), list);
-  for (const bad of [null, undefined, '', '{', '{}', 5]) assert.deepEqual(parseSentences(bad), []);
+  assert.deepEqual(parseSentences({ sentences: list }), list);
+  assert.deepEqual(parseSentences(JSON.stringify({ sentences: list })), list);
+  for (const bad of [null, undefined, '', '{', '{}', '{"schemaVersion":2}', 5]) assert.deepEqual(parseSentences(bad), []);
 });
 
 function setup({ play = async () => {}, load = async (u) => `blob:${u}` } = {}) {

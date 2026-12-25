@@ -4,7 +4,7 @@ import { ServerWakeLoader } from '@/components/brand/ServerWakeLoader';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, Coins, Crown, Dumbbell, FolderOpen, LogOut, PackageOpen, ScrollText, Swords, Trophy, X, Zap } from 'lucide-react';
+import { CheckCircle2, Crown, Dumbbell, FolderOpen, LogOut, PackageOpen, ScrollText, Swords, Trophy, X, Zap } from 'lucide-react';
 import { StudentCharacterPicker } from '@/components/auth/StudentCharacterPicker';
 import { PixelCharacter } from '@/components/pixel/PixelCharacter';
 import { ClassRanking } from '@/components/ranking/ClassRanking';
@@ -15,6 +15,7 @@ import { gachaEnabled } from '@/lib/gacha/rollout';
 import { GachaFeedToast } from '@/components/gacha/GachaFeedToast';
 import { PixelChest } from '@/components/gacha/PixelChest';
 import { ChestGuideDialog } from '@/components/gacha/ChestGuideDialog';
+import { CoinTips } from '@/components/gacha/CoinTips';
 import { getGachaState, getHeroGate, subscribeGacha } from '@/lib/gacha/store';
 import { HelpButton } from '@/components/onboarding/HelpButton';
 import { LobbyTour } from '@/components/onboarding/LobbyTour';
@@ -477,12 +478,7 @@ export function QuestLobby() {
           )}
         </div>
         <div className={styles.tools}>
-          {gachaEnabled() && (
-            <span className={styles.coinPill} aria-label={`${wallet.coins} xu`}>
-              <Coins size={16} aria-hidden="true" />
-              {wallet.coins.toLocaleString('vi-VN')}
-            </span>
-          )}
+          {gachaEnabled() && <CoinTips coins={wallet.coins} className={styles.coinPill} />}
           <PlayStyleToggle className={styles.hudButton} />
           {gachaEnabled() && <ChestGuideDialog context="lobby" />}
           {gachaEnabled() && <GachaFeedToast currentStudentName={(getCurrentUser()?.displayName ?? getCurrentUser()?.username ?? "")} />}

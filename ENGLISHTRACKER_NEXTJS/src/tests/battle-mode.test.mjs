@@ -93,6 +93,8 @@ test('simple moves to the next word after 600 ms', () => {
   assert.equal(SIMPLE_ADVANCE_MS, 600);
 });
 
+const { ultiEffectSpans, ultiEffectsFloor } = await import('../components/exercises/vocabulary-blocks/ulti-tail.ts');
+
 const ultiParams = () => ({
   combo: buildHeroSkillSpec({ form: 3, skillId: 'slash', streak: 6, warriorId: 'thunder_ronin', isStageClear: true, seed: 7 }).combo,
   keyboardOpen: false,
@@ -107,16 +109,21 @@ test('exchangeHoldFor: simple keeps the word for 600 ms whatever the exchange wo
   assert.equal(exchangeHoldFor(BATTLE_PROFILES.simple, { ...ultiParams(), isUlti: false, isStageClear: false }), 600);
 });
 
+// What the scene itself plays: the exchange stretched until the ultimate's effects are over and the boss is down.
+const played = (pacing) => heroSequenceDurationMs({
+  ...ultiParams(), pacing, effectsFloor: ultiEffectsFloor('thunder_ronin'), effectSpans: ultiEffectSpans('thunder_ronin'),
+});
+
 test('exchangeHoldFor: normal is the exchange\'s own length', () => {
-  assert.equal(exchangeHoldFor(BATTLE_PROFILES.normal, ultiParams()), heroSequenceDurationMs({ ...ultiParams(), pacing: NORMAL_PACING }));
+  assert.equal(exchangeHoldFor(BATTLE_PROFILES.normal, ultiParams()), played(NORMAL_PACING));
 });
 
 test('exchangeHoldFor: cinematic adds the cut-away time on top of normal', () => {
-  const cine = heroSequenceDurationMs({ ...ultiParams(), pacing: CINEMATIC_PACING });
+  const cine = played(CINEMATIC_PACING);
   assert.equal(exchangeHoldFor(BATTLE_PROFILES.cinematic, { ...ultiParams(), cutawayMs: 1650 }), cine + 1650);
   assert.equal(exchangeHoldFor(BATTLE_PROFILES.cinematic, ultiParams()), cine);
   // a profile without cut-aways ignores any that are asked for
-  assert.equal(exchangeHoldFor(BATTLE_PROFILES.normal, { ...ultiParams(), cutawayMs: 1650 }), heroSequenceDurationMs({ ...ultiParams(), pacing: NORMAL_PACING }));
+  assert.equal(exchangeHoldFor(BATTLE_PROFILES.normal, { ...ultiParams(), cutawayMs: 1650 }), played(NORMAL_PACING));
 });
 
 test('a slow verdict in cinematic drops to normal for the session and says so', () => {

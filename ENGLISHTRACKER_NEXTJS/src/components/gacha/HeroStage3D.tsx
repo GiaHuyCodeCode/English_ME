@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { drawHero3DToCanvas } from '@/lib/hero-3d/registry';
+import type { FaceEmotion } from '@/lib/hero-3d/accessories/face';
 import { CHEER_SHOW_MS, cheerMomentAt } from '@/lib/hero-3d/hero-cheer-3d';
 import { choreoJoints, choreographyFor } from '@/lib/hero-3d/choreography';
 import { heroUltiAt } from '@/components/exercises/vocabulary-blocks/hero-identity/ulti-evolution';
@@ -64,6 +65,8 @@ interface Props {
   form: number;
   /** "dance": the hero dances to a beat. "ulti": it plays its ultimate on a target, over and over. "cheer": weapon play, a pose, its laugh. */
   mode: 'dance' | 'ulti' | 'cheer';
+  /** Optional explicit face emotion preview (overrides automatic act emotion when not 'idle'). */
+  emotion?: FaceEmotion;
   label: string;
   /** Colour of the disc the hero stands on. */
   floor: string;
@@ -71,7 +74,7 @@ interface Props {
 }
 
 /** The live 3D hero of the detail card. With reduced motion the dance and the cheer are a still pose; the ultimate still plays because it is asked for. */
-export function HeroStage3D({ heroId, form, mode, label, floor, className }: Props) {
+export function HeroStage3D({ heroId, form, mode, emotion, label, floor, className }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -110,9 +113,12 @@ export function HeroStage3D({ heroId, form, mode, label, floor, className }: Pro
     };
     const drawHero = (x: number, floorY: number, h: number) => ctx.drawImage(off, x - (h * 2) / 3, floorY - h * FEET, (h * 4) / 3, h);
 
+    const previewEmotion = emotion && emotion !== 'idle' ? emotion : undefined;
+
     const dance = (sec: number) => {
       drawHero3DToCanvas(heroCtx, {
         warriorId: heroId, form, pose: 'idle', time: sec, useBake: false, hiRes: true, noWeapon: !calm,
+        emotion: previewEmotion,
         danceJoints: calm ? undefined : choreoJoints(choreo, sec % SONG_SEC, SHOW_BPM),
       });
       disc(120, 69, floor, 0.55);
@@ -124,7 +130,10 @@ export function HeroStage3D({ heroId, form, mode, label, floor, className }: Pro
     const cheer = (sec: number) => {
       // Reduced motion: the pose itself, held.
       const ms = calm ? CHEER_SHOW_MS * 0.4 : (sec * 1000) % CHEER_SHOW_MS;
-      drawHero3DToCanvas(heroCtx, { warriorId: heroId, form, pose: 'idle', cheerFrame: cheerMomentAt(ms, CHEER_SHOW_MS), useBake: false, hiRes: true });
+      drawHero3DToCanvas(heroCtx, {
+        warriorId: heroId, form, pose: 'idle', cheerFrame: cheerMomentAt(ms, CHEER_SHOW_MS),
+        emotion: previewEmotion, useBake: false, hiRes: true,
+      });
       disc(120, 69, floor, 0.55);
       disc(120, 60, floor, 0.9);
       disc(120, 25, '#000000', 0.45);
@@ -148,7 +157,7 @@ export function HeroStage3D({ heroId, form, mode, label, floor, className }: Pro
       const jolt = strikeAt(t, hits);
       drawHero3DToCanvas(heroCtx, {
         warriorId: heroId, form, pose, frame: Math.floor(sec * 11), move: pose === 'idle' ? null : 'finisher', moveT, time: sec,
-        glowEyes: pose !== 'idle', useBake: false, hiRes: true,
+        glowEyes: pose !== 'idle', emotion: previewEmotion, useBake: false, hiRes: true,
       });
       ctx.save();
       if (!calm && jolt > 0.4) ctx.translate(Math.sin(sec * 90) * jolt * 1.4, 0);
@@ -189,7 +198,7 @@ export function HeroStage3D({ heroId, form, mode, label, floor, className }: Pro
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [heroId, form, mode, floor]);
+  }, [heroId, form, mode, emotion, floor]);
 
   return <canvas ref={ref} width={W} height={H} role="img" aria-label={label} className={className} />;
 }

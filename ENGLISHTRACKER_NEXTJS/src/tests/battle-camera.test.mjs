@@ -51,7 +51,7 @@ test('positions are measured with the camera out of the way, and the HUD stays o
   assert.match(scene, /still: cameraStill/);
   assert.match(read('useDuelLoop.ts'), /const measure = \(\) => \(ref\.current\.still/);
   const at = (s) => scene.indexOf(s);
-  for (const hud of ['className={styles.bossHud}', 'className={styles.heartsHud}', 'className={styles.progress}']) assert.ok(at(hud) > 0 && at(hud) < at('ref={worldRef}'));
+  for (const hud of ['className={styles.hudStrip}', 'className={styles.heartsHud}', 'className={styles.bossHpTrack}']) assert.ok(at(hud) > 0 && at(hud) < at('ref={worldRef}'));
   for (const inside of ['className={styles.backdrop}', 'className={styles.momentVeil}', 'className={styles.actors}']) assert.ok(at('ref={worldRef}') < at(inside));
 });
 

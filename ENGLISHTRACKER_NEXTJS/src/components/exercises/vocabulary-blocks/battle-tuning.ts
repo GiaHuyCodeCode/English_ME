@@ -67,7 +67,7 @@ export type BattleTuningField = NumberField | SwitchField | SelectField;
 export const DEFAULT_BATTLE_TUNING: Readonly<BattleTuning> = {
   heroArtStyle: 'roblox3d',
   heroMain: false,
-  heroMark: true,
+  heroMark: false,
   normalComboStretch: 1,
   normalUltiStretch: 1.25,
   normalUltiMaxSec: 6.5,

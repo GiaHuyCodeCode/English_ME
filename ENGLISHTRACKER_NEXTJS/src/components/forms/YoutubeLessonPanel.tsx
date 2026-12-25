@@ -1,42 +1,35 @@
 'use client';
 
-import { useId, useState } from 'react';
 import { Minus, Plus, Volume2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Field, Input, Textarea } from '@/components/ui/input';
+import { Field, Input } from '@/components/ui/input';
 import { YoutubeEmbed } from '@/components/exercises/YoutubeEmbed';
 import { DeviceVoiceNotice } from '@/components/exercises/DeviceVoiceNotice';
 import { useSentenceAudio } from '@/hooks/useSentenceAudio';
-import { extractVideoId, parseTimedScript } from '@/lib/youtube-script';
+import { extractVideoId } from '@/lib/youtube-script';
 import type { DictationSentence } from '@/lib/types';
 
 const STEP = 0.5;
 const round = (n: number) => Math.round(n * 100) / 100;
 
-/** Builds a lesson from a YouTube video: link, subtitle lines with start times, then fine-tuning each sentence by ear. */
+/** The lesson's YouTube link, and fine-tuning each sentence's times by ear. */
 export function YoutubeLessonPanel({
+  link,
+  onLinkChange,
   sentences,
   onChange,
 }: {
+  link: string;
+  onLinkChange: (link: string) => void;
   sentences: DictationSentence[];
   onChange: (update: (prev: DictationSentence[]) => DictationSentence[]) => void;
 }) {
-  const id = useId();
-  const [link, setLink] = useState(() => (sentences[0]?.videoId ? `https://youtu.be/${sentences[0].videoId}` : ''));
-  const [script, setScript] = useState('');
-  const [warnings, setWarnings] = useState<string[]>([]);
   const { play, stop, isPlaying, source, blocked } = useSentenceAudio();
   const videoId = extractVideoId(link);
   const linked = sentences.filter((s) => s.videoId);
 
-  const build = () => {
-    if (!videoId) return;
-    const result = parseTimedScript(script, videoId);
-    setWarnings(result.warnings);
-    if (result.sentences.length > 0) onChange(() => result.sentences);
-  };
   const edit = (index: number, patch: Partial<DictationSentence>) =>
     onChange((prev) => prev.map((s, i) => (i === index ? { ...s, ...patch } : s)));
   const nudge = (index: number, field: 'startTime' | 'endTime', by: number) => {
@@ -55,28 +48,10 @@ export function YoutubeLessonPanel({
       </div>
 
       <Field label="Link video YouTube" hint={link && !videoId ? 'Link chưa đúng. Dán link dạng youtube.com/watch?v=… hoặc youtu.be/…' : undefined}>
-        <Input value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://www.youtube.com/watch?v=..." />
+        <Input value={link} onChange={(e) => onLinkChange(e.target.value)} placeholder="https://www.youtube.com/watch?v=..." />
       </Field>
 
       {videoId && <YoutubeEmbed videoId={videoId} />}
-
-      <div className="space-y-2">
-        <label htmlFor={`${id}-script`} className="text-xs font-medium text-foreground">
-          Phụ đề có mốc thời gian (mỗi dòng một câu)
-        </label>
-        <Textarea id={`${id}-script`} value={script} onChange={(e) => setScript(e.target.value)} rows={6} placeholder={'0:05 Good morning, Riverside Sports Centre.\n0:09 B: Hello, I\'d like to book two tickets.'} className="font-mono text-xs" />
-        <p className="text-xs text-muted-foreground">
-          Mốc là lúc câu bắt đầu trong video (VD 0:05 hoặc 1:02:30). Phụ đề tự động của YouTube hay sai, nên hãy nghe và sửa lại từng câu trước khi lưu.
-        </p>
-        <Button variant="secondary" size="sm" onClick={build} disabled={!videoId || !script.trim()}>
-          Tạo câu từ phụ đề
-        </Button>
-        {warnings.length > 0 && (
-          <ul role="status" className="list-disc space-y-0.5 pl-5 text-xs text-warning">
-            {warnings.map((w) => <li key={w}>{w}</li>)}
-          </ul>
-        )}
-      </div>
 
       {linked.length > 0 && (
         <div className="space-y-2">

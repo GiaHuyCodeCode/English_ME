@@ -83,7 +83,7 @@ export function collectListeningErrors(
     if (options.sinceMs !== undefined && at < options.sinceMs) continue;
     const assignment = byId.get(sub.assignmentId);
     if (!assignment || assignment.type !== 'dictation' || !sub.dictationResults?.length) continue;
-    const sentences = parseList(assignment);
+    const sentences = lessonSentences(assignment);
     for (const r of sub.dictationResults) {
       if (!r.studentText) continue;
       const sentence = sentences.find((s) => String(s.id) === String(r.sentenceId));
@@ -96,13 +96,16 @@ export function collectListeningErrors(
   return events;
 }
 
-function parseList(a: Assignment): DictationSentence[] {
-  let raw: unknown = a.sentences?.length ? a.sentences : a.passage;
-  for (let i = 0; i < 2 && typeof raw === 'string'; i++) {
-    try { raw = JSON.parse(raw); } catch { return []; }
+/** Older rows hold a list as JSON text. */
+export function jsonList<T>(raw: unknown): T[] {
+  let value = raw;
+  for (let i = 0; i < 2 && typeof value === 'string'; i++) {
+    try { value = JSON.parse(value); } catch { return []; }
   }
-  return Array.isArray(raw) ? (raw as DictationSentence[]) : [];
+  return Array.isArray(value) ? value : [];
 }
+
+export const lessonSentences = (a: Assignment) => jsonList<DictationSentence>(a.sentences?.length ? a.sentences : a.passage);
 
 export function countByKind(events: ListeningError[]): { kind: ErrorKind; count: number }[] {
   return ERROR_KINDS.map((kind) => ({ kind, count: events.filter((e) => e.kind === kind).length })).sort((a, b) => b.count - a.count);

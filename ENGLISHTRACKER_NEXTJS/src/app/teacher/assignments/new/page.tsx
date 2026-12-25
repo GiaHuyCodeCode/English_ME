@@ -15,17 +15,17 @@ import {
   Headphones,
   Clock,
   Mic,
+  MessageCircle,
+  NotebookText,
   Loader2,
 } from 'lucide-react';
-import {
-  VocabForm,
-  QuizForm,
-  RewriteVocabForm,
-  DictationForm,
-  VocabularyForm,
-  ShadowingForm,
-  GrammarPdfForm,
-} from '@/components/forms/AssignmentForms';
+import { VocabForm } from '@/components/forms/VocabForm';
+import { QuizForm } from '@/components/forms/QuizForm';
+import { RewriteVocabForm } from '@/components/forms/RewriteVocabForm';
+import { VocabularyForm } from '@/components/forms/VocabularyForm';
+import { GrammarForm } from '@/components/forms/GrammarForm';
+import { GrammarPdfForm } from '@/components/forms/GrammarPdfForm';
+import { LessonForm } from '@/components/forms/LessonForm';
 import { FilePdf } from '@/components/ui/FilePdf';
 import TeacherLockScreen from '@/components/TeacherLockScreen';
 import { Card } from '@/components/ui/card';
@@ -34,16 +34,19 @@ import { Input, Select, Field } from '@/components/ui/input';
 import { Dialog } from '@/components/ui/dialog';
 
 import type { ComponentType } from 'react';
+import type { AssignmentType } from '@/lib/types';
 
-type Tab = 'vocab_context' | 'multiple_choice' | 'rewrite_vocab' | 'dictation' | 'vocabulary' | 'shadowing' | 'grammar';
+type Tab = 'vocab_context' | 'multiple_choice' | 'rewrite_vocab' | 'free_speaking' | 'dictation' | 'vocabulary' | 'shadowing' | 'grammar_lesson' | 'grammar';
 
 const TYPE_OPTIONS: { key: Tab; icon: ComponentType<{ className?: string }>; label: string; desc: string }[] = [
   { key: 'vocabulary', icon: FileJson, label: 'Học từ vựng', desc: 'Flashcard, Quiz, Chính tả' },
   { key: 'vocab_context', icon: BookOpen, label: 'Điền ngữ cảnh (C)', desc: 'Mã C[STT]' },
   { key: 'multiple_choice', icon: ListChecks, label: 'Trắc nghiệm (G)', desc: 'Mã G[STT]' },
-  { key: 'rewrite_vocab', icon: PenTool, label: 'Viết lại câu (W)', desc: 'Mã W[STT]' },
+  { key: 'rewrite_vocab', icon: PenTool, label: 'Luyện viết (W)', desc: 'Mã W[STT]' },
+  { key: 'free_speaking', icon: MessageCircle, label: 'Nói tự do (S)', desc: 'Mã S[STT]' },
   { key: 'dictation', icon: Headphones, label: 'Nghe chép (D)', desc: 'Mã D[STT]' },
   { key: 'shadowing', icon: Mic, label: 'Shadowing (S)', desc: 'Mã S[STT]' },
+  { key: 'grammar_lesson', icon: NotebookText, label: 'Ngữ pháp (G)', desc: 'Quy tắc và bài tập' },
   { key: 'grammar', icon: FilePdf, label: 'Tài liệu PDF (G)', desc: 'Mã G[STT]' },
 ];
 
@@ -66,13 +69,13 @@ export default function NewAssignmentPage() {
   useEffect(() => {
     if (tab === 'vocab_context' || tab === 'vocabulary') {
       setSkill('Vocab');
-    } else if (tab === 'multiple_choice' || tab === 'grammar') {
+    } else if (tab === 'multiple_choice' || tab === 'grammar_lesson' || tab === 'grammar') {
       setSkill('Grammar');
     } else if (tab === 'dictation') {
       setSkill('Listening');
     } else if (tab === 'rewrite_vocab') {
       setSkill('Writing');
-    } else if (tab === 'shadowing') {
+    } else if (tab === 'shadowing' || tab === 'free_speaking') {
       setSkill('Speaking');
     }
   }, [tab]);
@@ -93,7 +96,7 @@ export default function NewAssignmentPage() {
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const handleSave = async (data: any, type: Tab) => {
+  const handleSave = async (data: any, type: AssignmentType) => {
     setIsSaving(true);
     setSaveError(null);
     try {
@@ -188,7 +191,7 @@ export default function NewAssignmentPage() {
       )}
 
       {/* Assignment Type Selector */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2.5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
         {TYPE_OPTIONS.map(({ key, icon: Icon, label, desc }) => {
           const active = tab === key;
           return (
@@ -271,11 +274,13 @@ export default function NewAssignmentPage() {
       {/* Main Form */}
       <Card padding="lg">
         {tab === 'vocab_context' && <VocabForm onSave={(d) => handleSave(d, 'vocab_context')} isSaving={isSaving} />}
-        {tab === 'multiple_choice' && <QuizForm onSave={(d) => handleSave(d, 'multiple_choice')} isSaving={isSaving} />}
+        {tab === 'multiple_choice' && <QuizForm onSave={(d) => handleSave(d, 'multiple_choice')} isSaving={isSaving} onReadingChange={(reading) => setSkill(reading ? 'Reading' : 'Grammar')} />}
         {tab === 'rewrite_vocab' && <RewriteVocabForm onSave={(d) => handleSave(d, 'rewrite_vocab')} isSaving={isSaving} />}
-        {tab === 'dictation' && <DictationForm onSave={(d) => handleSave(d, 'dictation')} isSaving={isSaving} />}
+        {tab === 'free_speaking' && <RewriteVocabForm speaking onSave={(d) => handleSave(d, 'rewrite_vocab')} isSaving={isSaving} />}
+        {tab === 'dictation' && <LessonForm key="dictation" kind="dictation" onSave={(d) => handleSave(d, 'dictation')} isSaving={isSaving} />}
         {tab === 'vocabulary' && <VocabularyForm onSave={(d) => handleSave(d, 'vocabulary')} isSaving={isSaving} />}
-        {tab === 'shadowing' && <ShadowingForm onSave={(d) => handleSave(d, 'shadowing')} isSaving={isSaving} />}
+        {tab === 'shadowing' && <LessonForm key="shadowing" kind="shadowing" onSave={(d) => handleSave(d, 'shadowing')} isSaving={isSaving} />}
+        {tab === 'grammar_lesson' && <GrammarForm onSave={(d) => handleSave(d, 'multiple_choice')} isSaving={isSaving} />}
         {tab === 'grammar' && <GrammarPdfForm onSave={(d) => handleSave(d, 'grammar')} isSaving={isSaving} />}
       </Card>
 

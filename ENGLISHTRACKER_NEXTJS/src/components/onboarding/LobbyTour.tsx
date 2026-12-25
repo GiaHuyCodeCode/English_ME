@@ -37,7 +37,7 @@ const TOUR_STEPS: readonly TourStep[] = [
   {
     selector: '[data-tour="station-lessons"]',
     title: 'Thư viện bài học & Tự luyện',
-    body: 'Kho đầy đủ 8 dạng bài (Nghe chép, Shadowing, Từ vựng, Ngữ cảnh, Trắc nghiệm, Viết lại câu, Tài liệu PDF…) và Kho từ vựng để bạn tự luyện thêm bất cứ lúc nào.',
+    body: 'Kho đầy đủ 8 dạng bài (Nghe chép, Shadowing, Từ vựng, Ngữ cảnh, Trắc nghiệm, Luyện viết, Tài liệu PDF…) và Kho từ vựng để bạn tự luyện thêm bất cứ lúc nào.',
   },
   {
     selector: '[data-tour="help-button"]',

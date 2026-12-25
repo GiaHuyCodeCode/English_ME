@@ -103,7 +103,7 @@ class GachaControllerTest {
         mvc.perform(get("/api/v1/gacha/state")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.shop[?(@.scopeType=='ANIME')]").isEmpty())
                 .andExpect(jsonPath("$.shop[?(@.scopeType=='SCHOOL')]").value(org.hamcrest.Matchers.hasSize(24)));
-        config.update(new GachaConfig(Set.of(work), "BI", null));
+        config.update(new GachaConfig(Set.of(work), "BI", null, null));
         mvc.perform(get("/api/v1/gacha/state")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.shop[?(@.scopeType=='ANIME')].scopeId").value(work));
     }

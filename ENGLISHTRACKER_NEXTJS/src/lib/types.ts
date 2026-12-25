@@ -1,6 +1,27 @@
 export interface VocabKeyword {
   word: string;
   answer: string;
+  /** Other meanings that count as correct. */
+  accept?: string[];
+}
+
+/** An essay or free speaking task of a writing lesson. A machine only checks its length, given words or time; the teacher marks it. */
+export interface WritingEssay {
+  exam?: 'IELTS' | 'TOEIC';
+  /** task1, task2, part1, part2, part3 (IELTS); picture, email, essay, read, describe, respond, opinion (TOEIC). */
+  part?: string;
+  image?: string;
+  words?: string[];
+  /** 0 means no minimum. */
+  minWords?: number;
+  /** 0 means no countdown. */
+  minutes?: number;
+  /** Set on a speaking task only: the most seconds to speak. */
+  speak?: number;
+  /** Seconds to prepare before speaking; 0 means none. */
+  prepare?: number;
+  outline?: string[];
+  model?: string;
 }
 
 export interface QuizQuestion {
@@ -12,12 +33,27 @@ export interface QuizQuestion {
   knowledgeArea?: string;
   hint?: string;
   translation?: string;
-  /** Listening comprehension: pick an option (`choice`, default) or type one word or number (`gap`). */
-  kind?: 'choice' | 'gap';
-  /** Other correct answers for a `gap` question, such as `15` for `fifteen`. */
+  /** Pick an option (`choice`, default) or type one word or number (`gap`). Grammar lessons also have a sentence to rewrite correctly (`fix`) and words to put in order (`order`). */
+  kind?: 'choice' | 'gap' | 'fix' | 'order';
+  /** Other correct answers for a question without options, such as `15` for `fifteen`. */
   accept?: string[];
   /** Times a learner may hear the passage before the questions: 1, 2, or 0 for no limit. Same on every question of a lesson. */
   plays?: number;
+  /** The sentence of the lesson that holds the answer. */
+  sentenceId?: string;
+  /** The sentence of a reading passage that proves the answer, copied word for word. */
+  evidence?: string;
+  /** Set on an essay task of a writing lesson; `question` is then the prompt. */
+  essay?: WritingEssay;
+}
+
+/** One rule of a grammar lesson. `text` and `form` may have several lines. */
+export interface GrammarRule {
+  title: string;
+  text?: string;
+  form?: string;
+  examples?: { en: string; vi?: string }[];
+  mistake?: { wrong: string; right: string };
 }
 
 export interface DictationSentence {
@@ -38,6 +74,25 @@ export interface DictationSentence {
   sayAs?: string;
   /** What the clip was made from; when it no longer matches, the clip is out of date. */
   clipKey?: string;
+  /** Thought groups, the parts to say in one breath. */
+  chunks?: string[];
+  /** Words that carry the stress. */
+  stress?: string[];
+  /** Pronunciation advice in Vietnamese. */
+  tip?: string;
+}
+
+/** Lesson-wide details of a listening or speaking lesson, saved as JSON in `Assignment.passage`. */
+export interface LessonInfo {
+  schemaVersion: number;
+  id?: string;
+  level?: string;
+  topic?: string;
+  objective?: string;
+  plays?: number;
+  shadowing?: { rates?: number[]; repeat?: number; pauseRatio?: number };
+  vocabulary?: { word: string; ipa?: string; vi?: string; sentenceId?: string }[];
+  patterns?: { pattern: string; vi?: string; examples?: string[] }[];
 }
 
 export interface DictationResult {
@@ -65,6 +120,9 @@ export type AssignmentType =
   | 'shadowing'
   | 'repetition'
   | 'grammar';
+
+/** What a lesson is to a person: free speaking is stored as `rewrite_vocab` but never called writing. */
+export type LessonKind = AssignmentType | 'free_speaking' | 'grammar_lesson';
 
 export interface Assignment {
   id: string;
@@ -106,6 +164,12 @@ export interface QuizAnswerResult {
   correctAnswer: string;
   explanation: string;
   knowledgeArea?: string;
+  /** Writing: the task as it was given, and 0 to 100 (first try of a sentence, completion of an essay). */
+  question?: string;
+  accuracy?: number;
+  /** Only on essays. */
+  wordCount?: number;
+  seconds?: number;
 }
 
 export interface RewriteAnswerResult {

@@ -1,11 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useState, useRef, useCallback } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import {
   Volume2,
   CheckCircle2,
-  X,
   Headphones,
   RotateCcw,
   AlertCircle,
@@ -30,22 +29,27 @@ import {
 } from '@/lib/local-store';
 import { clearAssignmentDraft, markAssignmentDraft } from '@/lib/draft-store';
 import { isAssignmentVisibleToStudent } from '@/lib/quest-map';
-import { cn } from '@/lib/utils';
+import { cn, generateUUID } from '@/lib/utils';
+import { createSubmitKey } from '@/lib/submit-key';
 import { shouldEnableAutoSubmit } from '@/lib/auto-submit';
 import { useAutoSubmitCountdown } from '@/hooks/useAutoSubmitCountdown';
 import { AutoSubmitCountdownBanner } from '@/components/ui/AutoSubmitCountdownBanner';
 import { PostSubmitLeaderboardPanel } from '@/components/ui/PostSubmitLeaderboardPanel';
 import { RaceTrackLeaderboard } from '@/components/ui/RaceTrackLeaderboard';
+import { PracticeNotice } from '@/components/ui/PracticeNotice';
 import { ExerciseTimer } from '@/components/ui/ExerciseTimer';
 import { alignDictation, buildDictationHint, describeErrors } from '@/lib/dictation-scoring';
 import { parseSentences, wholeClip } from '@/lib/lesson-audio';
+import { readLessonInfo } from '@/lib/lesson-json';
+import type { LessonInfo } from '@/lib/types';
 import { useSentenceAudio } from '@/hooks/useSentenceAudio';
 import { YoutubeEmbed } from '@/components/exercises/YoutubeEmbed';
 import { ComprehensionStage } from '@/components/exercises/ComprehensionStage';
-import { lessonPlays, savedComprehension, usableQuestions } from '@/lib/listening-questions';
+import { gradeComprehension, lessonPlays, usableQuestions } from '@/lib/listening-questions';
 import { ReviewSplit } from '@/components/review/ReviewSplit';
+import { LessonWords } from '@/components/review/LessonWords';
 import { DictationSentenceReview } from '@/components/exercises/DictationSentenceReview';
-import { DeviceVoiceNotice } from '@/components/exercises/DeviceVoiceNotice';
+import { AudioBlockedNotice, DeviceVoiceNotice } from '@/components/exercises/DeviceVoiceNotice';
 import { KeyboardShortcutGuide } from '@/components/ui/KeyboardShortcutGuide';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -69,6 +73,7 @@ function averageScore(firstTries: (FirstTry | undefined)[], count: number): numb
 }
 
 function ResultScreen({
+  info,
   sentences,
   results,
   comprehension,
@@ -77,6 +82,7 @@ function ResultScreen({
   currentStudentName,
   onOpenLeaderboard,
 }: {
+  info: LessonInfo;
   sentences: DictationSentence[];
   results: DictationResult[];
   comprehension?: { correct: number; total: number } | null;
@@ -109,6 +115,7 @@ function ResultScreen({
         </p>
       </div>
       <DictationSentenceReview sentences={sentences} results={results} />
+      <LessonWords info={info} />
     </ReviewSplit>
   );
 }
@@ -125,6 +132,7 @@ function DictationExercisePageContent() {
   const router = useRouter();
   const params = useParams();
   const assignmentId = params?.id as string;
+  const isPractice = useSearchParams().get('practice') === 'true';
 
   const [assignment, setAssignment] = useState<Assignment | null>(null);
   const [notFound, setNotFound] = useState(false);
@@ -153,6 +161,7 @@ function DictationExercisePageContent() {
   const startTimeRef = useRef<number>(Date.now());
   const isMounted = useRef(true);
   const hasSubmittedRef = useRef(false);
+  const [submitKey] = useState(() => createSubmitKey(generateUUID));
 
   useEffect(() => {
     isMounted.current = true;
@@ -199,6 +208,7 @@ function DictationExercisePageContent() {
     };
   }, [assignmentId]);
 
+  const info = useMemo(() => readLessonInfo(assignment?.passage), [assignment]);
   // Lessons with comprehension questions start with a whole-passage listen; it needs the lesson's own audio file.
   const questions = useMemo(() => usableQuestions(assignment?.questions), [assignment]);
   const needsComp = questions.length > 0 && compAnswers === null && !showDone && wholeClip(sentences) !== null;
@@ -257,6 +267,10 @@ function DictationExercisePageContent() {
   const handleSubmitAll = useCallback(async () => {
     if (hasSubmittedRef.current || isSubmitting || sentences.length === 0) return;
     hasSubmittedRef.current = true;
+    if (isPractice) {
+      setShowDone(true);
+      return;
+    }
     setIsSubmitting(true);
     setSubmitError(null);
     try {
@@ -267,12 +281,11 @@ function DictationExercisePageContent() {
         durationMs: Date.now() - startTimeRef.current,
         details: { scoringVersion: 2 },
         quizAnswers: compAnswers ? questions.map((q) => ({ questionId: q.id, studentAnswer: compAnswers[q.id] ?? '' })) : undefined,
+        idempotencyKey: submitKey.keyFor([results, compAnswers]),
       });
+      submitKey.reset();
       if (!isMounted.current) return;
-      if (studentName) {
-        const isPractice = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('practice') === 'true';
-        if (!isPractice) clearAssignmentDraft(assignmentId, studentName);
-      }
+      if (studentName) clearAssignmentDraft(assignmentId, studentName);
       setSavedSubmission(sub);
       setShowDone(true);
       setShowLeaderboardModal(true);
@@ -292,7 +305,7 @@ function DictationExercisePageContent() {
     } finally {
       if (isMounted.current) setIsSubmitting(false);
     }
-  }, [assignmentId, compAnswers, isSubmitting, questions, results, router, sentences.length, studentName]);
+  }, [assignmentId, compAnswers, isPractice, isSubmitting, questions, results, router, sentences.length, studentName, submitKey]);
 
   const isAllSentencesDone = sentences.length > 0 && completedIdx.size >= sentences.length;
   const {
@@ -379,6 +392,7 @@ function DictationExercisePageContent() {
     setShowLeaderboardModal(false);
     setSubmitError(null);
     hasSubmittedRef.current = false;
+    submitKey.reset();
     resetCancel();
     startTimeRef.current = Date.now();
   };
@@ -439,6 +453,7 @@ function DictationExercisePageContent() {
       title={assignment.title}
       assignmentType="dictation"
       studentName={studentName}
+      isPractice={isPractice}
       resultScore={showDone ? computedTotalScore : null}
       liveProgress={progress}
       errorMessage={submitError}
@@ -446,7 +461,9 @@ function DictationExercisePageContent() {
       backHref="/"
     >
       <div className="space-y-5">
-        {!showDone && sentences[0]?.videoId && <YoutubeEmbed videoId={sentences[0].videoId} />}
+        {isPractice && !showDone && <PracticeNotice />}
+        {!showDone && info.objective && <p className="text-sm text-secondary-foreground">Mục tiêu: {info.objective}</p>}
+        {sentences[0]?.videoId && <YoutubeEmbed videoId={sentences[0].videoId} />}
         {!showDone && !needsComp && (
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span className="tabular-nums">
@@ -466,13 +483,14 @@ function DictationExercisePageContent() {
 
         {showDone ? (
           <ResultScreen
+            info={info}
             sentences={sentences}
             results={results}
-            comprehension={savedComprehension(savedSubmission?.details)}
+            comprehension={compAnswers && gradeComprehension(questions, compAnswers)}
             submissions={getSubmissions().filter((s) => s.assignmentId === assignmentId)}
             leaderboard={leaderboard}
             currentStudentName={studentName}
-            onOpenLeaderboard={() => setShowLeaderboardModal(true)}
+            onOpenLeaderboard={isPractice ? undefined : () => setShowLeaderboardModal(true)}
           />
       ) : needsComp ? (
         <ComprehensionStage sentences={sentences} questions={questions} plays={lessonPlays(assignment.questions)} onFinish={setCompAnswers} />
@@ -512,7 +530,6 @@ function DictationExercisePageContent() {
                 <button
                   type="button"
                   onClick={replayCurrent}
-                  disabled={isSpeaking}
                   aria-label="Nghe câu hiện tại"
                   className={cn(
                     'mx-auto flex h-14 w-14 items-center justify-center rounded-md border-2 transition-colors cursor-pointer',
@@ -526,28 +543,18 @@ function DictationExercisePageContent() {
                 <div className="grid justify-items-center gap-1 text-center sm:justify-items-start sm:text-left">
                   <span className="text-sm font-semibold" role="status">{isSpeaking ? 'Đang phát' : 'Nghe câu mẫu'}</span>
                   <TowerAudioMeter active={isSpeaking} />
-                  <div className="flex flex-wrap items-center justify-center gap-x-4 sm:justify-start">
+                  {hasWholeAudio && (
                     <button
                       type="button"
-                      onClick={replayCurrent}
+                      onClick={() => playWhole(sentences, speed)}
                       className="inline-flex min-h-11 items-center gap-1.5 text-sm text-[color:var(--tower-gold)] hover:underline cursor-pointer"
                     >
-                      <RotateCcw className="h-3 w-3" />
-                      Nghe lại
+                      <Headphones className="h-3 w-3" />
+                      Nghe cả đoạn
                     </button>
-                    {hasWholeAudio && (
-                      <button
-                        type="button"
-                        onClick={() => playWhole(sentences, speed)}
-                        className="inline-flex min-h-11 items-center gap-1.5 text-sm text-[color:var(--tower-gold)] hover:underline cursor-pointer"
-                      >
-                        <Headphones className="h-3 w-3" />
-                        Nghe cả đoạn
-                      </button>
-                    )}
-                  </div>
+                  )}
                   {audioSource === 'device' && <DeviceVoiceNotice />}
-                  {audioBlocked && <p role="status" className="text-xs font-medium text-warning">Trình duyệt chưa tự phát video. Bấm nút phát trên video, hoặc bấm Nghe lại.</p>}
+                  {audioBlocked && <AudioBlockedNotice video={Boolean(currentSentence?.videoId)} button="nút loa" />}
                 </div>
               </div>
 
@@ -566,7 +573,6 @@ function DictationExercisePageContent() {
                       const val = e.target.value;
                       setInput(val);
                       if (feedback === 'wrong') setFeedback(null);
-                      const isPractice = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('practice') === 'true';
                       if (!isPractice && studentName && !showDone && val.trim()) {
                         markAssignmentDraft(assignmentId, studentName);
                       }
@@ -667,7 +673,7 @@ function DictationExercisePageContent() {
                       onClick={() => { void handleSubmitAll(); }}
                     >
                       <CheckCircle2 className="h-4 w-4" />
-                      Hoàn thành &amp; Nộp bài
+                      {isPractice ? 'Xem kết quả' : 'Hoàn thành & Nộp bài'}
                     </Button>
                   )}
                 </div>
@@ -750,7 +756,7 @@ function DictationExercisePageContent() {
         assignmentId={assignmentId}
         assignmentTitle={assignment.title}
         submission={savedSubmission}
-        onRetry={handleRetry}
+        onRetry={handleRestart}
         refreshKey={savedSubmission?.submittedAt}
       />
     </GameStageShell>

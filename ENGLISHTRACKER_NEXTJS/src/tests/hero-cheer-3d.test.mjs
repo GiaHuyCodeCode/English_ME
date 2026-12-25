@@ -68,11 +68,11 @@ test('the mouth opens to laugh and nowhere else, and the face is put back', () =
   }
   const rig = createSharedHero3DSkeleton({ skin: '#fca', eyeColor: '#000', sleeveColor: '#111', pantsColor: '#222', bootColor: '#333', slashColor: '#fff' });
   const shown = () => [rig.mouth.visible, rig.eyesGroup.visible, rig.laughMouth.visible, rig.laughEyes.visible];
-  assert.deepEqual(shown(), [true, true, false, false]);
+  assert.deepEqual(shown(), [false, true, false, false]);
   applyHero3DMoveAndPose(rig, { pose: 'idle', cheer: { style: 'blade', laugh: 'hearty', shaft: false, frame: { act: 'laugh', slot: 1 } } });
   assert.deepEqual(shown(), [false, false, true, true]);
   applyHero3DMoveAndPose(rig, { pose: 'idle' });
-  assert.deepEqual(shown(), [true, true, false, false]);
+  assert.deepEqual(shown(), [false, true, false, false]);
 });
 
 test('the short show fits the pause between two bosses, and both use only painted frames', () => {

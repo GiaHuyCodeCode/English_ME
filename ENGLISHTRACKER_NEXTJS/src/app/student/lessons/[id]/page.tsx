@@ -305,7 +305,6 @@ function LessonDetailPageContent() {
               </Button>
             </div>
           )}
-          {result && practiceReward !== undefined && <CoinsEarned reward={practiceReward} answers={result.vocabAnswers} />}
           <VocabularyExercise
             key={`${activeMode}-${attemptKey}`}
             vocabCards={vocabCards}
@@ -313,7 +312,6 @@ function LessonDetailPageContent() {
             enableAssignedSession={Boolean(studentName)}
             initialMode={activeMode as any}
             isRequirementWorkflow={false}
-            hideTabs
             onSubmit={handleVocabularySubmit}
             isSubmitting={isSubmitting}
             result={result?.vocabAnswers}
@@ -321,9 +319,7 @@ function LessonDetailPageContent() {
             durationMs={result?.durationMs}
             isPracticeOnly={true}
             onRetry={resetPracticeAttempt}
-            onTabChange={(mode) => {
-              openMode(mode);
-            }}
+            coinSummary={result && practiceReward !== undefined && <CoinsEarned reward={practiceReward} answers={result.vocabAnswers} />}
           />
         </div>
 

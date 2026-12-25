@@ -8,7 +8,9 @@ import org.springframework.stereotype.Service;
 /** Teacher-controlled gacha settings: visible anime bags, fact language, weekly school. */
 @Service
 public class GachaConfigService {
-    public record GachaConfig(Set<String> animeEnabled, String factMode, String weeklySchool) {}
+    /** {@code coins} left out of an update keeps the current rates. */
+    public record GachaConfig(Set<String> animeEnabled, String factMode, String weeklySchool,
+                              GachaEconomy.CoinRates coins) {}
 
     private final GachaStore store;
     private final GachaCatalog catalog;
@@ -20,7 +22,7 @@ public class GachaConfigService {
 
     public GachaConfig get() {
         StoredConfig c = store.loadConfig();
-        return new GachaConfig(Set.copyOf(c.animeEnabled()), c.factMode(), c.weeklySchool());
+        return new GachaConfig(Set.copyOf(c.animeEnabled()), c.factMode(), c.weeklySchool(), c.coins());
     }
 
     /** Callers must already be teacher-authorised (the controller enforces it). */
@@ -32,7 +34,8 @@ public class GachaConfigService {
         var works = catalog.works();
         for (String w : next.animeEnabled())
             if (!works.contains(w)) throw new IllegalArgumentException("Unknown anime: " + w);
-        store.saveConfig(new StoredConfig(Set.copyOf(next.animeEnabled()), next.factMode(), next.weeklySchool()));
+        store.saveConfig(new StoredConfig(Set.copyOf(next.animeEnabled()), next.factMode(), next.weeklySchool(),
+                next.coins() != null ? next.coins() : store.loadConfig().coins()));
         return get();
     }
 

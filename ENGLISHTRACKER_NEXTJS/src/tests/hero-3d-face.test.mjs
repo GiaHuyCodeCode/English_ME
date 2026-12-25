@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { buildFace3D } from "../lib/hero-3d/accessories/face.ts";
+import { buildFace3D, applyFaceEmotion } from "../lib/hero-3d/accessories/face.ts";
 import { buildHair3D } from "../lib/hero-3d/accessories/hair.ts";
 import { resolveTierOverride } from "../lib/hero-3d/tier-gear.ts";
 import { ALL_100_LOOKS } from "../lib/hero-3d/base-looks-100.ts";
@@ -82,15 +82,92 @@ test("only feminine heroes have eyelids; male heroes use eyebrows only", () => {
 
   for (const expression of ["normal", "fierce", "smirk", "menace", "grin", "awakened"]) {
     const maleHead = new THREE.Group();
-    buildFace3D(maleHead, { eyeColor: "#dc2626", expression, feminine: false });
+    buildFace3D(maleHead, { eyeColor: "#dc2626", expression, feminine: false, tier: 2 });
     assert.equal(collectNamed(maleHead, "eyelid").length, 0, `male ${expression} should not have eyelids`);
     assert.equal(collectNamed(maleHead, "eyelidFlick").length, 0, `male ${expression} should not have eyelidFlick`);
     assert.equal(collectNamed(maleHead, "eyebrow").length, 2, `male ${expression} should have 2 eyebrows`);
+    assert.equal(collectNamed(maleHead, "blush").length, 0, `male ${expression} should not have blush`);
 
     const femaleHead = new THREE.Group();
-    buildFace3D(femaleHead, { eyeColor: "#ec4899", expression, feminine: true });
+    buildFace3D(femaleHead, { eyeColor: "#ec4899", expression, feminine: true, tier: 2 });
     assert.equal(collectNamed(femaleHead, "eyelid").length, 2, `female ${expression} should have 2 eyelids`);
     assert.equal(collectNamed(femaleHead, "eyelidFlick").length, 2, `female ${expression} should have 2 eyelidFlicks`);
     assert.equal(collectNamed(femaleHead, "eyebrow").length, 2, `female ${expression} should have 2 eyebrows`);
+    assert.equal(collectNamed(femaleHead, "blush").length, 1, `female ${expression} tier 2 should have blush`);
+    assert.equal(femaleHead.getObjectByName("blush").visible, true, `female ${expression} tier 2 blush should be visible`);
+  }
+});
+
+test("Mouthless Idle hides all mouths; 6 core emotions toggle cleanly and reset with purity", () => {
+  const EMOTIONS = ["focus", "battle", "pain", "dazed", "joy", "hype"];
+  const MOUTH_NAMES = ["mouth", "focusMouth", "battleMouth", "painMouth", "dazedMouth", "laughMouth", "hypeMouth"];
+
+  const head = new THREE.Group();
+  const eyesGroup = buildFace3D(head, { eyeColor: "#a855f7", feminine: true, tier: 4 });
+  const faceRig = head.userData.faceRig;
+  assert.ok(faceRig, "faceRig should be attached to head.userData");
+
+  // Idle: all mouths hidden, eyes visible
+  for (const name of MOUTH_NAMES) {
+    assert.equal(head.getObjectByName(name)?.visible, false, `${name} must be hidden at idle`);
+  }
+  assert.equal(eyesGroup.visible, true);
+  assert.equal(faceRig.brows.length, 2);
+  const baseBrowY = faceRig.brows.map((b) => b.mesh.position.y);
+  const baseBrowRot = faceRig.brows.map((b) => b.mesh.rotation.z);
+
+  // Each of the 6 core emotions shows its own mouth
+  for (const emotion of EMOTIONS) {
+    applyFaceEmotion(head, eyesGroup, emotion, { tier: 4 });
+    const visibleMouths = MOUTH_NAMES.filter((n) => head.getObjectByName(n)?.visible);
+    assert.equal(visibleMouths.length, 1, `${emotion} should show exactly 1 mouth, got ${visibleMouths}`);
+  }
+
+  // Closed-eye emotions hide multi-eyes (Sukuna fourEyes, Kokushibo sixEyes) completely
+  const sukunaHead = new THREE.Group();
+  const sukunaEyes = buildFace3D(sukunaHead, { eyeColor: "#dc2626", eyeStyle: "fourEyes", expression: "smirk", tier: 4 });
+  for (const closed of ["pain", "dazed", "joy"]) {
+    applyFaceEmotion(sukunaHead, sukunaEyes, closed, { tier: 4 });
+    assert.equal(sukunaEyes.visible, false, `fourEyes eyesGroup must hide during ${closed}`);
+  }
+
+  // Returning to idle restores brows, scale, eyes, and hides all mouths
+  applyFaceEmotion(head, eyesGroup, "idle", { tier: 4 });
+  for (const name of MOUTH_NAMES) {
+    assert.equal(head.getObjectByName(name)?.visible, false, `${name} must reset to hidden at idle`);
+  }
+  assert.equal(eyesGroup.visible, true);
+  assert.equal(eyesGroup.scale.y, 1);
+  assert.deepEqual(faceRig.brows.map((b) => b.mesh.position.y), baseBrowY);
+  assert.deepEqual(faceRig.brows.map((b) => b.mesh.rotation.z), baseBrowRot);
+});
+
+test("Option 2: stoic temper stays restrained and 3 SchoolEyeAccents trigger only on matching emotions", () => {
+  // Stoic temper: skips starEyes on hype, keeps subtle mouth, resets cleanly
+  const stoicHead = new THREE.Group();
+  const stoicEyes = buildFace3D(stoicHead, { eyeColor: "#10b981", feminine: true, temper: "stoic", tier: 3 });
+  assert.equal(stoicHead.userData.faceRig.temper, "stoic");
+  applyFaceEmotion(stoicHead, stoicEyes, "hype", { tier: 3 });
+  assert.equal(stoicHead.getObjectByName("starEyes")?.visible, false, "stoic hype should stay composed without starEyes");
+  assert.equal(stoicHead.getObjectByName("hypeMouth")?.visible, true);
+
+  // School Eye Accents: hidden at idle, shown only on their designated emotions
+  const cases = [
+    { accent: "idol", shownOn: ["joy", "hype"], hiddenOn: ["idle", "focus", "battle", "pain", "dazed"] },
+    { accent: "cyber", shownOn: ["focus", "battle", "dazed"], hiddenOn: ["idle", "pain", "joy", "hype"] },
+    { accent: "cursed", shownOn: ["focus", "battle"], hiddenOn: ["idle", "pain", "dazed", "joy", "hype"] },
+  ];
+  for (const c of cases) {
+    const h = new THREE.Group();
+    const e = buildFace3D(h, { eyeColor: "#38bdf8", schoolAccent: c.accent, tier: 2 });
+    assert.equal(h.getObjectByName("schoolAccent")?.visible, false, `${c.accent} must start hidden at idle`);
+    for (const em of c.shownOn) {
+      applyFaceEmotion(h, e, em, { tier: 2 });
+      assert.equal(h.getObjectByName("schoolAccent")?.visible, true, `${c.accent} should be visible on ${em}`);
+    }
+    for (const em of c.hiddenOn) {
+      applyFaceEmotion(h, e, em, { tier: 2 });
+      assert.equal(h.getObjectByName("schoolAccent")?.visible, false, `${c.accent} should be hidden on ${em}`);
+    }
   }
 });

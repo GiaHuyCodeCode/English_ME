@@ -4,6 +4,7 @@ import { CheckCircle2, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { audioManager } from '@/lib/audio';
+import { blankedSentence, filledExample } from '@/lib/vocab-card';
 import VocabularyScene, { type VocabularySceneGhostOpponent } from './VocabularyScene';
 import { getAura, loadLootState } from './battle-flavor';
 import { bossStageSizes, currentBossIndex, rollRound1BossOrder, type BossArchetypeId } from './boss-stages';
@@ -26,6 +27,7 @@ import {
   heroTransformMsFor,
 } from './combat-engine';
 import { exchangeEnterAction, heroSequenceTailMs } from './exchange-skip';
+import { ultiEffectSpans, ultiEffectsFloor } from './ulti-tail';
 import { activeWarrior, drawLineup, permanentStar, rerollLineup, visualForm } from '@/lib/gacha/battle-heroes';
 import { recordMasteryWord, resetMastery } from '@/lib/gacha/mastery-buffer';
 import { useBattleHeroes } from '@/lib/gacha/useBattleHeroes';
@@ -277,6 +279,9 @@ export function TestBlock({
           isPromoting: Boolean(promotionSpec),
           transformMs: heroTransformMsFor(newForm),
           warriorId: heroSkillSpec.warriorId,
+          // The same time the scene gives the ultimate: until its last effect is over and the boss is down.
+          effectsFloor: ultiEffectsFloor(heroSkillSpec.warriorId),
+          effectSpans: ultiEffectSpans(heroSkillSpec.warriorId),
         });
         exchangeEndsAt.current = performance.now() + Math.max(850, holdMs);
         exchangeSkip.current = {
@@ -424,8 +429,7 @@ export function TestBlock({
   const seals = Array.from(new Map(shuffledCards.map((item) => [item.word.trim().toLowerCase(), item])).values())
     .map((item) => !answers[item.id] ? 'pending' as const : answers[item.id] === item.word ? 'broken' as const : 'missed' as const);
   const wrongCards = shuffledCards.filter((item) => (isSubmitted || answers[item.id]) && answers[item.id] !== item.word);
-  const example = card.example?.replace(new RegExp(card.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '___');
-  const blankedExample = example !== card.example ? example : undefined;
+  const blankedExample = blankedSentence(card);
 
   const question = <div className="w-full min-w-0 space-y-1.5 sm:space-y-2.5">
         <div className="space-y-0.5 sm:space-y-1">
@@ -478,7 +482,7 @@ export function TestBlock({
                 <p className="font-semibold text-destructive">{chosen ? 'Chưa đúng.' : 'Chưa chọn.'} Đáp án đúng là <span lang="en">{card.word}</span>.</p>
               )}
               <p className="text-secondary-foreground max-sm:line-clamp-1">{card.meaning}</p>
-              {card.example && <p lang="en" className="hidden sm:block italic text-secondary-foreground">&quot;{card.example}&quot;</p>}
+              {card.example && <p lang="en" className="hidden sm:block italic text-secondary-foreground">&quot;{filledExample(card).join('')}&quot;</p>}
               {card.synonyms?.length > 0 && (
                 <p className="hidden sm:block text-secondary-foreground">Đồng nghĩa <span lang="en">{Array.isArray(card.synonyms) ? card.synonyms.join(', ') : card.synonyms}</span></p>
               )}

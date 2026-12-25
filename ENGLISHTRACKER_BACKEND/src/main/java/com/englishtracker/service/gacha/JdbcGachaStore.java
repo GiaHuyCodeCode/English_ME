@@ -112,11 +112,12 @@ public class JdbcGachaStore implements GachaStore {
 
     @Override
     public StoredConfig loadConfig() {
-        return jdbc.queryForObject("SELECT anime_enabled, fact_mode, weekly_school FROM gacha_config WHERE id = 1", (rs, i) -> {
+        return jdbc.queryForObject("SELECT anime_enabled, fact_mode, weekly_school, coin_base, coin_per_correct, coin_practice1, coin_practice2, coin_practice3 FROM gacha_config WHERE id = 1", (rs, i) -> {
             try {
                 java.util.Set<String> anime = new java.util.LinkedHashSet<>(
                         JSON.readValue(rs.getString(1), new com.fasterxml.jackson.core.type.TypeReference<java.util.List<String>>() {}));
-                return new StoredConfig(anime, rs.getString(2), rs.getString(3));
+                return new StoredConfig(anime, rs.getString(2), rs.getString(3),
+                        new GachaEconomy.CoinRates(rs.getInt(4), rs.getInt(5), rs.getInt(6), rs.getInt(7), rs.getInt(8)));
             } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
                 throw new IllegalStateException("Corrupt gacha_config.anime_enabled", e);
             }
@@ -126,8 +127,9 @@ public class JdbcGachaStore implements GachaStore {
     @Override
     public void saveConfig(StoredConfig c) {
         try {
-            jdbc.update("UPDATE gacha_config SET anime_enabled = ?, fact_mode = ?, weekly_school = ?, updated_at = now() WHERE id = 1",
-                    JSON.writeValueAsString(c.animeEnabled()), c.factMode(), c.weeklySchool());
+            jdbc.update("UPDATE gacha_config SET anime_enabled = ?, fact_mode = ?, weekly_school = ?, coin_base = ?, coin_per_correct = ?, coin_practice1 = ?, coin_practice2 = ?, coin_practice3 = ?, updated_at = now() WHERE id = 1",
+                    JSON.writeValueAsString(c.animeEnabled()), c.factMode(), c.weeklySchool(),
+                    c.coins().base(), c.coins().perCorrect(), c.coins().practice1(), c.coins().practice2(), c.coins().practice3());
         } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
             throw new IllegalStateException(e);
         }

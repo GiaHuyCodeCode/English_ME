@@ -57,7 +57,8 @@ public interface GachaStore {
     boolean claimBoardReward(UUID student, String boardKey);
 
     /** The teacher's gacha settings (single row). */
-    record StoredConfig(java.util.Set<String> animeEnabled, String factMode, String weeklySchool) {}
+    record StoredConfig(java.util.Set<String> animeEnabled, String factMode, String weeklySchool,
+                        GachaEconomy.CoinRates coins) {}
 
     StoredConfig loadConfig();
 
