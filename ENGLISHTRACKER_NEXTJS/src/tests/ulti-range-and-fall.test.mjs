@@ -51,10 +51,14 @@ test("Goku's Kamehameha and everything out of Bulma's capsules are fired from th
   }
 });
 
-test("a finisher named after a beam fires that beam from the hero", () => {
-  for (const [id, fx] of [["sun_saiyan", "kamehameha"], ["ki_master", "finalFlash"], ["infinity_sorcerer", "hollowPurple"]]) for (const form of [0, ...forms]) {
-    const cues = beamFinisherCues(id, heroKitAt(id, form).finisher.cues);
-    assert.ok(cues.some((c) => c.fx === fx && c.at === "hero"), `${id} ${form}`);
+test("a finisher named after a beam leaves the hero's hand: its own redrawn picture at the first star, the beam above it", () => {
+  for (const [id, fx, own] of [["sun_saiyan", "kamehameha", "sunSaiyanFinish"], ["ki_master", "finalFlash", "kiMasterFinish"], ["infinity_sorcerer", "hollowPurple", "infinitySorcererFinish"]]) {
+    for (const form of [0, 1]) {
+      const cues = beamFinisherCues(id, heroKitAt(id, form).finisher.cues);
+      assert.ok(cues.some((c) => c.fx === own) && !cues.some((c) => c.fx === fx), `${id} ${form}`);
+      assert.ok(PFX_MUZZLE[own], own);
+    }
+    for (const form of [2, 3, 4]) assert.ok(beamFinisherCues(id, heroKitAt(id, form).finisher.cues).some((c) => c.fx === fx && c.at === "hero"), `${id} ${form}`);
   }
 });
 

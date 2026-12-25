@@ -84,6 +84,10 @@ export const PFX_MUZZLE: Readonly<Partial<Record<PixelFxId, FxMuzzle>>> = {
   goddessHopeStar1: m(-113, -99, undefined, 34),
   inkPainterStar1: m(-66, -52, undefined, 34),
   lycorisAceStar1: m(-78, -64, undefined, 34),
+  // The redrawn beam finishers: the hero's own picture, sent from its hand.
+  sunSaiyanFinish: m(-113, -99, undefined, 34),
+  kiMasterFinish: m(-97, -83, undefined, 34),
+  infinitySorcererFinish: m(-107, -93, undefined, 34),
   railgunAceStar1: m(-82, -68, undefined, 34),
   stoneEmpressStar1: m(-111, -97, undefined, 34),
   waterGoddessStar1: m(-112, -98, undefined, 34),

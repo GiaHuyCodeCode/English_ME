@@ -57,7 +57,7 @@ const BEAM_FINISHERS: Readonly<Partial<Record<string, PixelFxId>>> = { sun_saiya
 /** A beam finisher's cues with the beam itself, from the hero's hand to the boss, in place of the hero's close-range strike. */
 export function beamFinisherCues(warriorId: string | null | undefined, cues: readonly FxCue[]): readonly FxCue[] {
   const beam = warriorId ? BEAM_FINISHERS[warriorId] : undefined;
-  return beam ? cues.map((c) => (/(Strike|Finish)$/.test(c.fx) ? { fx: beam, at: 'hero' as const } : c)) : cues;
+  return beam ? cues.map((c) => (/Strike$/.test(c.fx) ? { fx: beam, at: 'hero' as const } : c)) : cues;
 }
 
 /** Whether the hero's finishing blow (or its ultimate's payoff at this form) leaves its hand and crosses the arena. */
