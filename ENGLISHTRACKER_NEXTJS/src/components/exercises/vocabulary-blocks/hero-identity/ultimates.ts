@@ -23,9 +23,9 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
 
   // 3. Bí Thuật Gia Tộc & Linh Thú (clan)
   beast_tamer: ['D09_SPEED_BLITZ', { fx: 'smokeBomb', palette: 'dust', layer: 'back', at: 'hero' }, { fx: 'beastTamerStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'beastTamerStar1', at: 'boss' }],
-  ink_painter: ['D04_CRITTER_SWARM', { fx: 'snake', layer: 'back', at: 'floor' }, { fx: 'inkPainterStrike', opts: { g: 'cross', v: 3 } }, { fx: 'inkBeasts' }],
+  ink_painter: ['D04_CRITTER_SWARM', { fx: 'snake', layer: 'back', at: 'floor' }, { fx: 'inkPainterStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'inkPainterStar1', at: 'boss' }],
   insect_shifter: ['D04_CRITTER_SWARM', { fx: 'fireflies', layer: 'back', at: 'screen' }, { fx: 'insectShifterStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'insectShifterStar1', at: 'boss' }],
-  sprout_guardian: ['D07_COLOSSAL_DROP', { fx: 'halo', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'sproutGuardianStrike', opts: { g: 'cross', v: 3 } }, { fx: 'thousandHands' }],
+  sprout_guardian: ['D07_COLOSSAL_DROP', { fx: 'halo', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'sproutGuardianStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'sproutGuardianStar1', at: 'boss' }],
   shadow_summoner: ['D04_CRITTER_SWARM', { fx: 'frog', layer: 'back', at: 'floor' }, { fx: 'shadowSummonerStrike', opts: { g: 'cross', v: 3 } }, { fx: 'mahoraga' }],
 
   // 4. Khí Công & Tiểu Vũ Trụ (ki + stage)

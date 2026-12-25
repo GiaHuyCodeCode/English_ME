@@ -15,7 +15,7 @@ export const NINJA: Record<string, HeroIdentityData> = {
       t('aerialRave', 'TELEPORT BARRAGE!', c('spiralNinjaStrike', { opts: { g: 'low' } }), c('spiralNinjaMark'), c('teleporterPad', { at: 'floor', layer: 'back' })),
       t('heelDrop', 'SPACE-TIME BARRIER!', c('spiralNinjaStrike', { opts: { g: 'back' } }), c('spiralNinjaMark'), c('portal', { at: 'floor', fit: 0.6, layer: 'back' })),
     ],
-    finisher: fin('FLYING THUNDER GOD: SECOND STEP!', c('spiralNinjaFinish'), c('spiralNinjaMark')),
+    finisher: fin('FLYING THUNDER GOD: SECOND STEP!', c('spiralNinjaFinale'), c('spiralNinjaMark', { opts: { grow: 1 } })),
     stars: [
       star(0, 4,
         t('thrust', 'MARKED KUNAI TOSS!', c('spiralNinjaStrike', { opts: { g: 'cross', v: 2 } }), c('spiralNinjaMark'), c('blinkIn', { layer: 'back' })),
@@ -120,14 +120,14 @@ export const NINJA: Record<string, HeroIdentityData> = {
     school: 'clan',
     source: { work, character: 'Inuzuka Kiba' },
     techniques: [
-      t('rushJab', 'FANG OVER FANG!', c('beastTamerStrike', { opts: { g: 'flurry' } }), c('beastTamerMark')),
+      t('rushJab', 'FANG OVER FANG!', c('beastTamerFangs', { opts: { dance: 'over' } }), c('beastTamerMark')),
       t('uppercut', 'PASSING FANG!', c('beastTamerStrike', { opts: { g: 'rise' } }), c('beastTamerMark'), c('haste', { at: 'hero', actorProxy: 'hero', fit: 0.5, layer: 'back' })),
       t('roundKick', 'DYNAMIC MARKING!', c('beastTamerStrike', { opts: { g: 'back' } }), c('beastTamerMark'), c('acidSplash', { layer: 'back' })),
       t('slashDown', 'BEAST HUMAN CLONE!', c('beastTamerStrike', { opts: { g: 'fall' } }), c('beastTamerMark'), c('smokeBomb', { palette: 'dust', fit: 0.5, layer: 'back' })),
       t('aerialRave', 'GATSUGA!', c('beastTamerStrike', { opts: { g: 'cross' } }), c('gatsuga', { fit: 0.55 }), c('beastTamerMark')),
       t('heelDrop', 'FANG WOLF FANG!', c('beastTamerStrike', { opts: { g: 'flat' } }), c('beastTamerMark'), c('groundSlam', { layer: 'back' })),
     ],
-    finisher: fin('TWIN-HEADED WOLF!', c('beastTamerFinish'), c('beastTamerMark')),
+    finisher: fin('TWIN-HEADED WOLF!', c('beastTamerFinale'), c('beastTamerMark', { opts: { grow: 1 } })),
     stars: [
       star(0, 4,
         t('aerialRave', 'FOUR LEGS TECHNIQUE!', c('beastTamerStrike', { opts: { g: 'low', v: 2 } }), c('beastTamerMark'), c('clawSwipe', { layer: 'back' })),
@@ -183,7 +183,7 @@ export const NINJA: Record<string, HeroIdentityData> = {
       t('aerialRave', 'SECRET TECHNIQUE: INSECT SPHERE!', c('insectShifterStrike', { opts: { g: 'cross' } }), c('insectShifterMark'), c('toxicPuddle', { at: 'floor', layer: 'back' })),
       t('diveSlam', 'HIDDEN INSECT SWARM!', c('insectShifterStrike', { opts: { g: 'fall' } }), c('kikaichu', { fit: 0.55 }), c('insectShifterMark')),
     ],
-    finisher: fin('KIKAICHU SWARM!', c('insectShifterFinish'), c('insectShifterMark')),
+    finisher: fin('KIKAICHU SWARM!', c('insectShifterFinale'), c('insectShifterMark', { opts: { grow: 1 } })),
     stars: [
       star(0, 4,
         t('phantomDash', 'HOOD UP, HIVE OPEN!', c('insectShifterStrike', { opts: { g: 'flat', v: 2 } }), c('insectShifterMark'), c('poisonCloud', { layer: 'back' })),
@@ -211,7 +211,7 @@ export const NINJA: Record<string, HeroIdentityData> = {
       t('aerialRave', 'GREAT FOREST CANOPY!', c('sproutGuardianStrike', { opts: { g: 'cross' } }), c('sproutGuardianMark'), c('leafStorm', { fit: 0.6, layer: 'back' })),
       t('diveSlam', 'WOOD HUMAN!', c('sproutGuardianStrike', { opts: { g: 'fall' } }), c('sproutGuardianMark'), c('halo', { layer: 'back', at: 'hero', actorProxy: 'hero', fit: 0.6 })),
     ],
-    finisher: fin('WOOD RELEASE: WOOD DRAGON!', c('sproutGuardianStrike', { opts: { g: 'cross', v: 2 } }), c('sproutGuardianMark', { opts: { grow: 1 } }), c('halo', { at: 'hero', actorProxy: 'hero', fit: 0.65, layer: 'back' })),
+    finisher: fin('WOOD RELEASE: WOOD DRAGON!', c('sproutGuardianFinale'), c('sproutGuardianMark', { opts: { grow: 1 } })),
     stars: [
       star(0, 4,
         t('roundKick', 'WOOD CLONE HANDSHAKE!', c('sproutGuardianStrike', { opts: { g: 'back', v: 2 } }), c('sproutGuardianMark'), c('vineWhip', { layer: 'back' })),
