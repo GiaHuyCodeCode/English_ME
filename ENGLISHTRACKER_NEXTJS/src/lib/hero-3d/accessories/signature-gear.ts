@@ -32,37 +32,37 @@ export const isSignatureBack = (id: string): id is SignatureBackId => has(SIGNAT
 
 export interface SignatureWeaponColours { blade: string; edge: string; core: string; hilt: string; guard: string }
 
-const DARK = '#0b0e16';
-type Pt = readonly [number, number];
+export const DARK = '#0b0e16';
+export type Pt = readonly [number, number];
 
 /** A flat polygon in the x/y plane, `d` thick. */
-function slab(pts: readonly Pt[], d: number, m: THREE.Material, z = 0): THREE.Mesh {
+export function slab(pts: readonly Pt[], d: number, m: THREE.Material, z = 0): THREE.Mesh {
   const s = new THREE.Shape();
   pts.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
   const geo = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false });
   geo.translate(0, 0, z - d / 2);
   return new THREE.Mesh(geo, m);
 }
-function box(w: number, h: number, d: number, m: THREE.Material, x = 0, y = 0, z = 0, rz = 0): THREE.Mesh {
+export function box(w: number, h: number, d: number, m: THREE.Material, x = 0, y = 0, z = 0, rz = 0): THREE.Mesh {
   const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
   b.position.set(x, y, z);
   b.rotation.z = rz;
   return b;
 }
-function cone(r: number, h: number, m: THREE.Material, x: number, y: number, z: number, rz = 0, seg = 4): THREE.Mesh {
+export function cone(r: number, h: number, m: THREE.Material, x: number, y: number, z: number, rz = 0, seg = 4): THREE.Mesh {
   const c = new THREE.Mesh(new THREE.ConeGeometry(r, h, seg), m);
   c.position.set(x, y, z);
   c.rotation.z = rz;
   return c;
 }
-function torus(r: number, t: number, m: THREE.Material, x = 0, y = 0, z = 0, arc = Math.PI * 2, rz = 0): THREE.Mesh {
+export function torus(r: number, t: number, m: THREE.Material, x = 0, y = 0, z = 0, arc = Math.PI * 2, rz = 0): THREE.Mesh {
   const c = new THREE.Mesh(new THREE.TorusGeometry(r, t, 5, 20, arc), m);
   c.position.set(x, y, z);
   c.rotation.z = rz;
   return c;
 }
 /** A zigzag bar through the points. */
-function zigzag(pts: readonly Pt[], w: number, m: THREE.Material, z = 0): THREE.Group {
+export function zigzag(pts: readonly Pt[], w: number, m: THREE.Material, z = 0): THREE.Group {
   const g = new THREE.Group();
   for (let i = 1; i < pts.length; i++) {
     const [ax, ay] = pts[i - 1];

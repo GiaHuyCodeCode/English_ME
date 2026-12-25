@@ -60,3 +60,27 @@ test('lead heroes change weapon shape and eyes from ★1 to ★4, with their own
   assert.equal(own.head.size, LEAD_TEMPLATE_HEROES.length);
   assert.equal(own.back.size, LEAD_TEMPLATE_HEROES.length);
 });
+
+const HEROINES = [
+  'frost_demon_maid', 'darling_pilot', 'insect_breath', 'spy_thorn', 'control_devil', 'bamboo_demon',
+  'yorha_blade', 'byakugan_princess', 'storm_navigator', 'stone_empress', 'electro_archon', 'frost_spirit',
+];
+
+test('waifu heroes change weapon shape and face over the stars, with their own ★4 headgear and back effect', () => {
+  const weapon = (o) => JSON.stringify([o.weaponR ?? null, o.weaponL ?? null]);
+  const eyes = (o) => JSON.stringify([o.eyeColor, o.eyeStyle, o.expression]);
+  const own = { head: new Set(), back: new Set() };
+  for (const id of HEROINES) {
+    const [a, b, c, d] = [1, 2, 3, 4].map((t) => resolveTierOverride(id, t));
+    assert.notEqual(weapon(a), weapon(d), `${id} weapon`);
+    assert.ok(new Set([a, b, c, d].map(weapon)).size >= 3, `${id} weapon over the stars`);
+    assert.notEqual(eyes(a), eyes(d), `${id} eyes`);
+    assert.deepEqual([a, b, c, d].map((o) => o.expression), ['normal', 'fierce', 'fierce', 'awakened'], `${id} face`);
+    for (const generic of [undefined, 'none', 'halo', 'crown', 'tiara', 'spikeCrown', 'sunCrown']) assert.notEqual(d.headgear, generic, `${id} ★4 headgear`);
+    for (const generic of [undefined, 'aura-ring', 'halo-double', 'sun-halo', 'sun-disc']) assert.notEqual(d.backEffect, generic, `${id} ★4 back`);
+    own.head.add(d.headgear);
+    own.back.add(d.backEffect);
+  }
+  assert.equal(own.head.size, HEROINES.length);
+  assert.equal(own.back.size, HEROINES.length);
+});

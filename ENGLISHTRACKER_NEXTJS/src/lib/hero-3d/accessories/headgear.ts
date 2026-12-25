@@ -8,6 +8,10 @@ import {
   buildSignatureBack, buildSignatureHeadgear, isSignatureBack, isSignatureHeadgear,
   type SignatureBackId, type SignatureHeadgearId,
 } from './signature-gear';
+import {
+  buildHeroineBack, buildHeroineHeadgear, isHeroineBack, isHeroineHeadgear,
+  type HeroineBackId, type HeroineHeadgearId,
+} from './heroine-gear';
 
 export type Headgear3DId =
   | 'none'
@@ -30,7 +34,8 @@ export type Headgear3DId =
   | 'topHat'
   | 'chainsawHelm'
   | ExtraHeadgearId
-  | SignatureHeadgearId;
+  | SignatureHeadgearId
+  | HeroineHeadgearId;
 
 export type BackEffect3DId =
   | 'nika-cloud'
@@ -43,7 +48,8 @@ export type BackEffect3DId =
   | 'hollow-purple'
   | 'aura-ring'
   | ExtraBackId
-  | SignatureBackId;
+  | SignatureBackId
+  | HeroineBackId;
 
 export function hasHatCoverage(id?: Headgear3DId): boolean {
   if (id && EXTRA_HAT_COVERAGE.has(id)) return true;
@@ -67,6 +73,7 @@ export function hasHatCoverage(id?: Headgear3DId): boolean {
 
 export function buildBackEffect3D(id: BackEffect3DId, auraColor = '#38bdf8', accent2 = '#ffffff'): THREE.Group {
   if (isExtraBack(id)) return buildExtraBack3D(id, auraColor, accent2);
+  if (isHeroineBack(id)) return buildHeroineBack(id, auraColor, accent2);
   if (isSignatureBack(id)) return buildSignatureBack(id, auraColor, accent2);
   const g = new THREE.Group();
 
@@ -144,6 +151,7 @@ export function buildHeadgear3D(id: Headgear3DId, accent = '#facc15'): THREE.Gro
   const g = new THREE.Group();
   if (id === 'none') return g;
   if (isExtraHeadgear(id)) return buildExtraHeadgear3D(id, accent);
+  if (isHeroineHeadgear(id)) return buildHeroineHeadgear(id, accent);
   if (isSignatureHeadgear(id)) return buildSignatureHeadgear(id, accent);
 
   if (id === 'strawHat' || id === 'cowboyHat') {
