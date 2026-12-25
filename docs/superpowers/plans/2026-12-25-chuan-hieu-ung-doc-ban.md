@@ -20,7 +20,7 @@ Yêu cầu của người dùng (25/12/2026): cải tiến tới khi mọi chiê
 
 ## Tiến độ B3
 
-Đợt = mục "Đợt N" trong bảng nhận diện. Đã gộp: đợt 1, 2, 3. Đang làm: 4, 5, 6.
+Đợt = mục "Đợt N" trong bảng nhận diện. Đã gộp: đợt 1–4. Đang làm: 5, 6.
 
 Làm lại ở B4 (đợt 1): đòn kết và ulti ★2–★4 mới soi một lượt; kỹ thuật ★2–★4 còn dùng hình đòn thường; Maka Chop, Fire Gun và Fireflies của Ace chưa rõ nhận diện.
 
