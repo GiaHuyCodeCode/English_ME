@@ -51,14 +51,8 @@ export const LONG_RANGE_FX: ReadonlySet<PixelFxId> = new Set<PixelFxId>([
 /** Runs across the floor from the hero as an ultimate; in an ordinary finisher it only goes with a blow struck up close. */
 const LONG_RANGE_ULTI: ReadonlySet<PixelFxId> = new Set<PixelFxId>(['iceSpikes']);
 
-/** Finishers that are a beam by name (Super Kamehameha, Final Flash, Hollow Purple), and the beam each of them is. */
-const BEAM_FINISHERS: Readonly<Partial<Record<string, PixelFxId>>> = { sun_saiyan: 'kamehameha', ki_master: 'finalFlash', infinity_sorcerer: 'hollowPurple' };
-
-/** A beam finisher's cues with the beam itself, from the hero's hand to the boss, in place of the hero's close-range strike. */
-export function beamFinisherCues(warriorId: string | null | undefined, cues: readonly FxCue[]): readonly FxCue[] {
-  const beam = warriorId ? BEAM_FINISHERS[warriorId] : undefined;
-  return beam ? cues.map((c) => (/Strike$/.test(c.fx) ? { fx: beam, at: 'hero' as const } : c)) : cues;
-}
+/** Finishers that are a beam by name (Super Kamehameha, Final Flash, Hollow Purple): always fired from the hero's side. */
+const BEAM_FINISHERS: ReadonlySet<string> = new Set(['sun_saiyan', 'ki_master', 'infinity_sorcerer']);
 
 /** Whether the hero's finishing blow (or its ultimate's payoff at this form) leaves its hand and crosses the arena. */
 export function firesFromAfar(warriorId: string | null | undefined, form: number, isUlti: boolean): boolean {
@@ -67,7 +61,7 @@ export function firesFromAfar(warriorId: string | null | undefined, form: number
     const payoff = heroUltiAt(warriorId, form)?.phases.filter((p) => !p.aftershock).at(-1);
     return payoff !== undefined && (LONG_RANGE_FX.has(payoff.fx) || LONG_RANGE_ULTI.has(payoff.fx));
   }
-  if (BEAM_FINISHERS[warriorId]) return true;
+  if (BEAM_FINISHERS.has(warriorId)) return true;
   // What falls from the sky or waits in the backdrop is not thrown by the hero.
-  return Boolean(heroKitAt(warriorId, form)?.finisher.cues.some((c) => c.at !== 'sky' && c.layer !== 'back' && LONG_RANGE_FX.has(c.fx)));
+  return Boolean(heroKitAt(warriorId, form)?.finisher.cues.some((c) => c.travel || (c.at !== 'sky' && c.layer !== 'back' && LONG_RANGE_FX.has(c.fx))));
 }

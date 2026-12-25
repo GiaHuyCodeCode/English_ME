@@ -26,17 +26,17 @@ function pick(id: string, theme: UltiTheme): UltiTheme {
   return MIX[theme][h % 2];
 }
 
-const back = (fx: FxCue['fx'], at: FxCue['at'] = 'screen'): FxCue => ({ fx, layer: 'back', at });
-const on = (fx: FxCue['fx'], o: Omit<FxCue, 'fx'> = {}): FxCue => ({ fx, ...o });
+/** One of Jinwoo's own pictures as a beat of his ultimate: behind the boss as the opening, or on it. */
+const own = (dance: string, back = false): FxCue => ({ fx: 'soloMonarchStrike', opts: { dance }, at: 'boss', ...(back ? { layer: 'back' } : { motion: 'static' }) });
 
 /** Every hero's ultimates are staged by hand, move by move (ulti-casts-a / -b); Jinwoo's, a pilot, sits here. */
 const HAND_STAGED: Readonly<Record<string, Partial<Record<2 | 3 | 4, UltiCast>>>> = {
   ...Object.fromEntries(Object.entries({ ...CASTS_A, ...CASTS_B, ...CASTS_C }).map(([id, casts]) => [id, { 2: casts[0], 3: casts[1], 4: casts[2] }])),
   // Jinwoo: Shadow Exchange → Shadow Army → Monarch's Domain
   solo_monarch: {
-    2: ['D09_SPEED_BLITZ', back('shadowFlames', 'hero'), on('slashWipe', { at: 'screen' }), on('soloMonarchStar2')],
-    3: ['D04_CRITTER_SWARM', back('shadowLegion', 'floor'), on('clawSwipe'), on('soloMonarchStar3')],
-    4: ['D01_DOMAIN_OVERRIDE', back('eclipse'), on('domainDome', { at: 'boss', layer: 'back' }), on('soloMonarchStar4')],
+    2: ['D09_SPEED_BLITZ', own('swap', true), own('authority'), { fx: 'soloMonarchStar2' }],
+    3: ['D04_CRITTER_SWARM', own('authority', true), own('swap'), { fx: 'soloMonarchStar3' }],
+    4: ['D01_DOMAIN_OVERRIDE', own('swap', true), own('authority'), { fx: 'soloMonarchStar4' }],
   },
 };
 
