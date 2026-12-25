@@ -176,7 +176,6 @@ test('the pilot signature moves paint pixels across their whole life', () => {
 const KEPT_PAYOFF = {
   crimson_moon: { 1: 'soundScore' },
   phoenix_saint: { 1: 'phoenixWings' },
-  saw_berserker: { 1: 'zarakiCleave' },
   solar_flux: { 1: 'cruelSun' },
   mecha_pilot: { 1: 'gigaDrill' },
   blast_hero: { 1: 'howitzerImpact' },

@@ -29,6 +29,7 @@ export const PFX_MUZZLE: Readonly<Partial<Record<PixelFxId, FxMuzzle>>> = {
   stoneScientistStar3: m(-80, -34),
   flameBrawlerStar2: m(-100, -88),
   dungeonFarmerStar2: m(-98, -88),
+  dungeonFarmerFinish: m(-108, -74),
   heroAcademyStar2: m(-84, -60, 0),
   zoltraakRay: m(-76, -60, 56),
   soulTrackVolley: m(-64, -48, 56),
