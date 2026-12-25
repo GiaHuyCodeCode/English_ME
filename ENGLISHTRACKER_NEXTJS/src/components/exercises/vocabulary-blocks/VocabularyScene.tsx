@@ -45,6 +45,7 @@ import {
   computeHeroForm,
   getWarriorDef,
   heroExchangeTiming,
+  ultiReleaseMs,
   ultiProgressAt,
   comboSpanMs,
   type HeroExchangeTiming,
@@ -75,7 +76,7 @@ import {
 import { elementOf } from './pixel-fx-catalog';
 import { heroRamp } from './pixel-fx-layer';
 import { MARK_CANVAS, MARKS_MAX, NO_MARKS, drawMarks, markGlyph, marksAt, markInk, marksMoving, type MarkState } from './battle-marks';
-import { DEFEAT_MS, DEFEAT_REST_MS, playBossDefeat } from './boss-defeat';
+import { DEFEAT_FALL_MS, playBossDefeat } from './boss-defeat';
 import { HEAVY_IMPACT_HEROES } from './hero-identity/stagings';
 import { HERO_IDENTITY, schoolOf } from './hero-identity/index';
 import { formatOpponentName } from './opponent-display';
@@ -1726,6 +1727,12 @@ export default function VocabularyScene({
       : playMs;
     // Hit-stop: the frame freezes for an instant when the finishing blow of a heavy exchange lands.
     const ultiMove = !wrong && Boolean(heroSkillSpec?.isUlti);
+    // When the last effect of this very ultimate is spent: the boss stands and takes it all until then, and only then falls.
+    const ultiForm = heroSkillSpec?.paletteTier;
+    const releaseMs = ultiMove && heroTiming
+      ? ultiReleaseMs(scaledTiming(heroTiming, slowK, playMs), { combo: script, turnAway: ultiTurnAway, isStageClear: effectiveClear },
+        ultiEffectSpans(heroSkillSpec?.warriorId ?? actorWarriorId, 0, ultiForm) ?? (() => []))
+      : 0;
     // Cinematic: a fresh ultimate waits behind its cut-away. The fight's clock starts at infinity until it is revealed.
     const cutaway = freshExchange && ultiMove ? ultiCutawayRef.current : null;
     if (cutaway) {
@@ -2026,9 +2033,13 @@ export default function VocabularyScene({
         knockdown,
         comboMs,
       });
-      // The turned-away pose comes after the combo (p = 1), where the snapshot stands the boss up at once: a floored
-      // boss popped up mid-fall. It stays down and plays its own fall and get-up (boss-art FALL) instead.
-      if (posing && knockdown && lastBossPoseRef.current === 'fall') snapshot.bossPose = 'fall';
+      // An ultimate's payoff lands after the combo's last blow, on into the closing pose: the boss reels under it to the
+      // end. The moment it is spent the boss goes down, and stays down (the snapshot would stand it up at p = 1).
+      if (ultiMove && !skipped && progress < 1 && p >= (timeline?.hitAt.at(-1) ?? 1)) {
+        if (elapsed < releaseMs) snapshot.bossPose = 'hit';
+        else if (effectiveClear) snapshot.bossPose = 'defeated';
+        else if (knockdown) snapshot.bossPose = 'fall';
+      }
 
       const reel = bossReelRef.current;
       if (wrong) reel.struck = snapshot.hitIndex > 0;
@@ -2109,11 +2120,8 @@ export default function VocabularyScene({
         setTransform(arenaEl, 'translate3d(0px, 0px, 0)');
       }
 
-      // The boss comes apart as the ultimate's effects die down, and is gone when the exchange ends.
-      if (posing && playMs - elapsed <= DEFEAT_MS + DEFEAT_REST_MS) {
-        if (reducedMotion && effectiveClear) snapshot.bossPose = 'defeated';
-        else fallApart();
-      }
+      // Down on the floor, a cleared boss comes apart, and is gone when the exchange ends.
+      if (ultiMove && progress < 1 && elapsed >= releaseMs + DEFEAT_FALL_MS) fallApart();
 
       const nextStep = progress >= 1 ? 0 : Math.floor(elapsed / 90) % 4;
       if (progress < 1) {

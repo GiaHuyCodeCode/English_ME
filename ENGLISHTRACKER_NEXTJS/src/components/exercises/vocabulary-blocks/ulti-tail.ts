@@ -3,10 +3,12 @@
 // pose used to give that time for free; without it (see ultiPoseShare) the exchange is stretched to fit the effects.
 import { PFX } from './pixel-fx-catalog';
 import { heroUltiAt } from './hero-identity/ulti-evolution';
-import { ULTI_CHARGE } from './combat-engine';
+import { ULTI_CHARGE, type UltiEffectSpan } from './combat-engine';
 
 /** The freeze on the last blow and the slow-down after it push the exchange clock back by about this much, ms. */
 const HITSTOP_CREDIT_MS = 160;
+/** Share of an effect's play time after which its blow is spent: only its last fading pixels are left. */
+const SPENT_AT = 0.88;
 /** Left after the last effect, ms, so its final frame is shown before the canvas is wiped. */
 const SAFETY_MS = 60;
 
@@ -48,16 +50,17 @@ export function ultiEffectsFloor(warriorId: string | null | undefined, staggerMs
 /**
  * Where each phase of the hero's ultimate starts in the combo (0..1) and how long it must keep playing, ms (with the
  * safety margin and the hit-stop credit): the exact form of the floor above, for an exchange whose parts are not all
- * stretched alike.
+ * stretched alike. `spentMs`: how long after its start the phase's blow is over, which is when the boss may fall.
+ * `form` narrows it to the ultimate of one star, where that is known.
  */
-export function ultiEffectSpans(warriorId: string | null | undefined, staggerMs = 0): ((finisherStart: number) => { at: number; lenMs: number }[]) | undefined {
-  const phases = warriorId ? [1, 2, 3, 4].flatMap((f) => heroUltiAt(warriorId, f)?.phases ?? []) : undefined;
+export function ultiEffectSpans(warriorId: string | null | undefined, staggerMs = 0, form?: number): ((finisherStart: number) => UltiEffectSpan[]) | undefined {
+  const phases = warriorId ? (form === undefined ? [1, 2, 3, 4] : [form]).flatMap((f) => heroUltiAt(warriorId, f)?.phases ?? []) : undefined;
   if (!phases?.length) return undefined;
   return (finisherStart) => phases.map((ph) => {
     const mod = PFX[ph.fx];
     const fit = ph.fit ?? (ph.start < 0.5 ? 1.4 : 1.2);
     const lenMs = (mod.meta?.loop ? fit : Math.min(fit, mod.meta?.duration ?? 1)) * 1000;
     const delayMs = ph.shake || ph.fx === 'impactFrame' ? 0 : staggerMs;
-    return { at: comboAtUlti(ph.start, finisherStart), lenMs: lenMs + delayMs + SAFETY_MS - HITSTOP_CREDIT_MS };
+    return { at: comboAtUlti(ph.start, finisherStart), lenMs: lenMs + delayMs + SAFETY_MS - HITSTOP_CREDIT_MS, spentMs: ph.layer === 'back' ? 0 : lenMs * SPENT_AT };
   });
 }

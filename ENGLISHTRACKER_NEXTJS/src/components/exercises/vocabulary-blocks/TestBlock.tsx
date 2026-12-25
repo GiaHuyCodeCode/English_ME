@@ -27,6 +27,7 @@ import {
   heroTransformMsFor,
 } from './combat-engine';
 import { exchangeEnterAction, heroSequenceTailMs } from './exchange-skip';
+import { ultiEffectSpans, ultiEffectsFloor } from './ulti-tail';
 import { activeWarrior, drawLineup, permanentStar, rerollLineup, visualForm } from '@/lib/gacha/battle-heroes';
 import { recordMasteryWord, resetMastery } from '@/lib/gacha/mastery-buffer';
 import { useBattleHeroes } from '@/lib/gacha/useBattleHeroes';
@@ -278,6 +279,9 @@ export function TestBlock({
           isPromoting: Boolean(promotionSpec),
           transformMs: heroTransformMsFor(newForm),
           warriorId: heroSkillSpec.warriorId,
+          // The same time the scene gives the ultimate: until its last effect is over and the boss is down.
+          effectsFloor: ultiEffectsFloor(heroSkillSpec.warriorId),
+          effectSpans: ultiEffectSpans(heroSkillSpec.warriorId),
         });
         exchangeEndsAt.current = performance.now() + Math.max(850, holdMs);
         exchangeSkip.current = {
