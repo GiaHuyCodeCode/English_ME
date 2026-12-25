@@ -6,14 +6,14 @@ export const TOWER: Record<string, HeroIdentityData> = {
     school: 'tower',
     source: { work: 'Tower of God', character: 'Twenty-Fifth Bam' },
     techniques: [
-      t('thrust', 'SHINSU BAANG!', c('towerBamStrike', { opts: { g: 'low' } }), c('towerBamMark')),
+      t('thrust', 'SHINSU BAANG!', c('towerBamStrike', { opts: { g: 'low', dance: 'baang' } }), c('towerBamMark')),
       t('rushJab', 'SHINSU MYUN!', c('towerBamStrike', { opts: { g: 'flurry' } }), c('towerBamMark'), c('waterJet', { at: 'hero', layer: 'back' })),
       t('spinSlash', 'GREEN APRIL!', c('towerBamStrike', { opts: { g: 'spin' } }), c('towerBamMark'), c('butterfly', { layer: 'back', at: 'mid' })),
       t('quakeStomp', 'SHINSU SOO!', c('towerBamStrike', { opts: { g: 'flat' } }), c('towerBamMark'), c('whirlpool', { at: 'floor', layer: 'back' })),
       t('aerialRave', 'THORN FRAGMENT!', c('towerBamStrike', { opts: { g: 'cross' } }), c('towerBamMark'), c('thorns', { layer: 'back' })),
-      t('diveSlam', 'BLACK MARCH!', c('towerBamStrike', { opts: { g: 'fall' } }), c('towerBamMark'), c('fountain', { at: 'floor', layer: 'back' })),
+      t('diveSlam', 'BLACK MARCH!', c('towerBamStrike', { opts: { g: 'fall', dance: 'march' } }), c('towerBamMark')),
     ],
-    finisher: fin('BLACK MARCH: SHINSU BLAST!', c('towerBamStrike', { opts: { g: 'cross', v: 2 } }), c('towerBamMark', { opts: { grow: 1 } }), c('butterfly', { layer: 'back', at: 'mid', fit: 0.65 })),
+    finisher: fin('BLACK MARCH: SHINSU BLAST!', c('towerBamFinish'), c('towerBamMark', { opts: { grow: 1 } })),
     stars: [
       star(0, 4,
         t('phantomDash', 'FLOWER OF ZYGAENA!', c('towerBamStrike', { opts: { g: 'low', v: 2 } }), c('towerBamMark'), c('waterJet', { layer: 'back' })),

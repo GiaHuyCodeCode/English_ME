@@ -63,10 +63,10 @@ export const COSMO: Record<string, HeroIdentityData> = {
     source: { work: 'Saint Seiya', character: 'Pegasus Seiya' },
     techniques: [
       t('meteorFist', 'PEGASUS METEOR FIST!', c('pegasusKnightStrike', { opts: { g: 'flat' } }), c('pegasusMeteor', { fit: 0.55 }), c('pegasusKnightMark')),
-      t('rushJab', 'PEGASUS ROLLING CRUSH!', c('pegasusKnightStrike', { opts: { g: 'flurry' } }), c('pegasusKnightMark'), c('powerStar', { at: 'mid', layer: 'back' })),
+      t('rushJab', 'PEGASUS ROLLING CRUSH!', c('pegasusKnightStrike', { opts: { g: 'flurry', dance: 'rolling' } }), c('pegasusKnightMark')),
       t('drillSpin', 'PEGASUS COMET FIST!', c('pegasusKnightStrike', { opts: { g: 'spin' } }), c('pegasusKnightMark'), c('plasmaShot', { at: 'hero', travel: true, layer: 'back' })),
-      t('uppercut', 'PEGASUS RISING!', c('pegasusKnightStrike', { opts: { g: 'rise' } }), c('pegasusKnightMark'), c('bulletTracer', { at: 'hero', travel: true, layer: 'back' })),
-      t('roundKick', 'COSMO BURST KICK!', c('pegasusKnightStrike', { opts: { g: 'back' } }), c('pegasusKnightMark'), c('fireworkBurst', { fit: 0.6, layer: 'back' })),
+      t('uppercut', 'PEGASUS RISING!', c('pegasusKnightStrike', { opts: { g: 'rise', dance: 'rising' } }), c('pegasusKnightMark')),
+      t('roundKick', 'COSMO BURST KICK!', c('pegasusKnightStrike', { opts: { g: 'back', dance: 'burst' } }), c('pegasusKnightMark')),
       t('heelDrop', 'PEGASUS FALL!', c('pegasusKnightStrike', { opts: { g: 'low' } }), c('pegasusKnightMark'), c('starFall', { layer: 'back' })),
     ],
     finisher: fin('PEGASUS SUISEI KEN!', c('pegasusKnightFinish'), c('pegasusKnightMark')),

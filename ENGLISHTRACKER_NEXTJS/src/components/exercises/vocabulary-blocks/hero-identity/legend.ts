@@ -148,12 +148,12 @@ export const LEGEND: Record<string, HeroIdentityData> = {
     techniques: [
       t('slashFlat', 'AIR STRIKE SHIELD!', c('shieldHeroStrike', { opts: { g: 'flat' } }), c('shieldHeroMark')),
       t('rushJab', 'SHIELD BASH!', c('shieldHeroStrike', { opts: { g: 'flurry' } }), c('shieldHeroMark'), c('shieldBlock', { at: 'hero', actorProxy: 'hero', layer: 'back' })),
-      t('thrust', 'SHIELD PRISON!', c('shieldHeroStrike', { opts: { g: 'low' } }), c('shieldHeroMark'), c('forceField', { fit: 0.5, layer: 'back' })),
+      t('thrust', 'SHIELD PRISON!', c('shieldHeroStrike', { opts: { g: 'low', dance: 'prison' } }), c('shieldHeroMark')),
       t('quakeStomp', 'SECOND SHIELD!', c('shieldHeroStrike', { opts: { g: 'cross' } }), c('shieldHeroMark'), c('curse', { at: 'boss', actorProxy: 'boss', fit: 0.55, layer: 'back' })),
       t('aerialRave', 'CHANGE SHIELD!', c('shieldHeroStrike', { opts: { g: 'back' } }), c('shieldHeroMark'), c('rage', { at: 'hero', actorProxy: 'hero', fit: 0.55, layer: 'back' })),
-      t('heelDrop', 'IRON MAIDEN!', c('shieldHeroStrike', { opts: { g: 'rise' } }), c('shieldHeroMark'), c('thorns', { at: 'floor', layer: 'back' })),
+      t('heelDrop', 'IRON MAIDEN!', c('shieldHeroStrike', { opts: { g: 'rise', dance: 'maiden' } }), c('shieldHeroMark')),
     ],
-    finisher: fin('BLOOD SACRIFICE!', c('shieldHeroStrike', { opts: { g: 'cross', v: 2 } }), c('shieldHeroMark', { opts: { grow: 1 } }), c('curse', { at: 'boss', actorProxy: 'boss', fit: 0.65, layer: 'back' })),
+    finisher: fin('BLOOD SACRIFICE!', c('shieldHeroFinish'), c('shieldHeroMark', { opts: { grow: 1 } })),
     stars: [
       star(0, 4,
         t('drillSpin', 'CHIMERA VIPER BITE!', c('shieldHeroStrike', { opts: { g: 'spin', v: 2 } }), c('shieldHeroMark'), c('forceField', { layer: 'back' })),

@@ -19,3 +19,4 @@ export * from "./zenin-dances.js";
 export * from "./fan-a-dances.js";
 export * from "./fan-b-dances.js";
 export * from "./fan-c-dances.js";
+export * from "./nhom3.js";
