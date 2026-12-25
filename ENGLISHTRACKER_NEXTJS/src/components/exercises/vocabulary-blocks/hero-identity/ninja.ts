@@ -67,7 +67,7 @@ export const NINJA: Record<string, HeroIdentityData> = {
       t('chidoriLance', 'CHIDORI!', c('stormAvengerStrike', { opts: { g: 'flat' } }), c('stormAvengerMark')),
       t('slashFlat', 'CHIDORI SWORD!', c('stormAvengerStrike', { opts: { g: 'low' } }), c('stormAvengerMark'), c('electrified', { layer: 'back' })),
       t('slashUp', "LION'S BARRAGE!", c('stormAvengerStrike', { opts: { g: 'rise' } }), c('stormAvengerMark'), c('critHit', { layer: 'back' })),
-      t('launcher', 'CHIDORI SHARP SPEAR!', c('stormAvengerStrike', { opts: { g: 'cross' } }), c('stormAvengerMark'), c('lightningStrike', { fit: 0.4, layer: 'back' })),
+      t('launcher', 'CHIDORI SHARP SPEAR!', c('stormAvengerStrike', { opts: { g: 'cross' } }), c('stormAvengerMark'), c('kirin', { fit: 0.5, layer: 'back' })),
       t('aerialRave', 'FIRE STYLE: PHOENIX FLOWER!', c('stormAvengerStrike', { opts: { dance: 'phoenix' } }), c('stormAvengerMark', { opts: { grow: 0.5 } })),
       t('heelDrop', 'AMATERASU!', c('stormAvengerStrike', { opts: { dance: 'amaterasu' } }), c('stormAvengerMark', { opts: { grow: 0.5 } })),
     ],

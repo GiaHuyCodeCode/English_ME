@@ -6,7 +6,7 @@ export const ALCHEMY: Record<string, HeroIdentityData> = {
     school: 'alchemy',
     source: { work: 'Fullmetal Alchemist', character: 'Edward Elric' },
     techniques: [
-      t('earthSpikes', 'TRANSMUTATION: STONE SPEARS!', c('steelAlchemistStrike', { opts: { g: 'flat' } }), c('steelAlchemistMark')),
+      t('earthSpikes', 'TRANSMUTATION: STONE SPEARS!', c('steelAlchemistStrike', { opts: { g: 'flat' } }), c('transmutation', { at: 'floor', layer: 'back' }), c('steelAlchemistMark')),
       t('slashDown', 'AUTOMAIL BLADE!', c('steelAlchemistStrike', { opts: { g: 'fall' } }), c('steelAlchemistMark'), c('sparkArc', { at: 'hero', layer: 'back' })),
       t('thrust', 'ALCHEMIC LANCE!', c('steelAlchemistStrike', { opts: { g: 'low' } }), c('steelAlchemistMark'), c('spearSweep', { layer: 'back' })),
       t('roundKick', 'AUTOMAIL KICK!', c('steelAlchemistStrike', { opts: { g: 'back' } }), c('steelAlchemistMark'), c('heavyLanding', { palette: 'stone', layer: 'back' })),
@@ -95,7 +95,7 @@ export const ALCHEMY: Record<string, HeroIdentityData> = {
       t('slashUp', 'ELECTRIC TESLA SPARK!', c('stoneScientistStrike', { opts: { g: 'rise' } }), c('stoneScientistMark'), c('teslaCoil', { fit: 0.6, layer: 'back' })),
       t('quakeStomp', 'GUNPOWDER BLAST!', c('stoneScientistStrike', { opts: { g: 'low' } }), c('stoneScientistMark'), c('grenade', { fit: 0.6, layer: 'back' })),
       t('aerialRave', 'PETRIFICATION RAY!', c('stoneScientistStrike', { opts: { g: 'cross' } }), c('stoneScientistMark'), c('arcaneBeam', { at: 'hero', layer: 'back' })),
-      t('diveSlam', 'TEN BILLION PERCENT!', c('stoneScientistStrike', { opts: { g: 'fall', dance: 'percent' } }), c('stoneScientistMark')),
+      t('diveSlam', 'TEN BILLION PERCENT!', c('stoneScientistStrike', { opts: { g: 'fall', dance: 'percent' } }), c('stoneRevival', { layer: 'back', fit: 0.6, actorProxy: 'boss' }), c('stoneScientistMark')),
     ],
     finisher: fin('MEDUSA: PETRIFICATION!', c('stoneScientistFinish'), c('stoneScientistMark', { opts: { grow: 1 } })),
     stars: [

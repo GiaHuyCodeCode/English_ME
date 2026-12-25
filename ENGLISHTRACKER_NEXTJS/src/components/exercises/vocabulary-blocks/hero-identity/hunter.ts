@@ -147,7 +147,7 @@ export const HUNTER: Record<string, HeroIdentityData> = {
     source: { work: 'Spy x Family', character: 'Yor Forger' },
     techniques: [
       t('thrust', 'THORN PRINCESS STILETTO!', c('spyThornStrike', { opts: { g: 'low' } }), c('spyThornMark')),
-      t('rushJab', 'NEEDLE FLURRY!', c('spyThornDance', { opts: { dance: 'needle' } }), c('spyThornMark')),
+      t('rushJab', 'NEEDLE FLURRY!', c('spyThornDance', { opts: { dance: 'needle' } }), c('thornNeedles', { layer: 'back', fit: 0.6 }), c('spyThornMark')),
       t('roundKick', 'BLOODY KICK!', c('spyThornStrike', { opts: { g: 'back' } }), c('spyThornMark'), c('bleeding', { at: 'boss', actorProxy: 'boss', palette: 'blood', fit: 0.55, layer: 'back' })),
       t('uppercut', 'GARDENER\'S ORDER!', c('spyThornStrike', { opts: { g: 'rise' } }), c('spyThornMark'), c('blinkOut', { at: 'hero', actorProxy: 'hero', layer: 'back' })),
       t('aerialRave', 'ROSE THORN DANCE!', c('spyThornStrike', { opts: { g: 'cross' } }), c('spyThornMark'), c('thorns', { layer: 'back' })),
@@ -175,7 +175,7 @@ export const HUNTER: Record<string, HeroIdentityData> = {
     source: { work: 'Chainsaw Man', character: 'Denji' },
     techniques: [
       t('slashDown', 'CHAINSAW RIP!', c('chainsawHeartStrike', { opts: { g: 'fall' } }), c('chainsawHeartMark'), c('sparkArc', { fit: 0.4, layer: 'back' })),
-      t('drillSpin', 'BRRRRRRM!', c('chainsawHeartStrike', { opts: { dance: 'roller' } }), c('chainsawHeartMark', { opts: { grow: 0.5 } })),
+      t('drillSpin', 'BRRRRRRM!', c('chainsawHeartStrike', { opts: { dance: 'roller' } }), c('chainsawRev', { layer: 'back', fit: 0.55, actorProxy: 'boss' }), c('chainsawHeartMark', { opts: { grow: 0.5 } })),
       t('rushJab', 'POCHITA STARTER!', c('chainsawHeartStrike', { opts: { g: 'flurry' } }), c('chainsawHeartMark'), c('doubleSlash', { layer: 'back' })),
       t('launcher', 'CHAIN HOOK!', c('chainsawHeartStrike', { opts: { dance: 'hook' } }), c('chainsawHeartMark', { opts: { grow: 0.5 } })),
       t('aerialRave', 'CHAINSAW MAN!', c('chainsawHeartStrike', { opts: { g: 'cross' } }), c('chainsawHeartMark')),

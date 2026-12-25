@@ -178,7 +178,7 @@ export const BREATHING: Record<string, HeroIdentityData> = {
     techniques: [
       t('thrust', 'HINOKAMI KAGURA: CLEAR BLUE SKY!', c('sunBreathStrike', { opts: { dance: 'sky' } }), c('sunBreathMark', { opts: { grow: 0.5 } })),
       t('flowingDance', 'TWISTING WHIRLPOOL!', c('sunBreathStrike', { opts: { g: 'flat' } }), c('sunBreathMark'), c('whirlpool', { at: 'floor', layer: 'back' })),
-      t('slashDown', 'HINOKAMI KAGURA: DANCE!', c('sunBreathStrike', { opts: { g: 'fall' } }), c('sunBreathMark')),
+      t('slashDown', 'HINOKAMI KAGURA: DANCE!', c('sunBreathStrike', { opts: { g: 'fall' } }), c('hinokamiDance', { layer: 'back', fit: 0.6 }), c('sunBreathMark')),
       t('uppercut', 'FIRE WHEEL!', c('sunBreathStrike', { opts: { dance: 'wheel' } }), c('sunBreathMark', { opts: { grow: 0.5 } })),
       t('aerialRave', 'SUN HALO DRAGON HEAD DANCE!', c('sunHaloDragon', { at: 'hero' }), c('sunBreathMark')),
       t('diveSlam', 'BURNING BONES, SUMMER SUN!', c('sunBreathStrike', { opts: { g: 'cross' } }), c('sunBreathMark'), c('flamePillar', { layer: 'back' })),
@@ -260,7 +260,7 @@ export const BREATHING: Record<string, HeroIdentityData> = {
     school: 'breathing',
     source: { work, character: 'Kanroji Mitsuri' },
     techniques: [
-      t('spinSlash', 'LOVE BREATHING: SHIVERS OF FIRST LOVE!', c('loveBreathStrike', { opts: { g: 'spin' } }), c('loveBreathMark'), c('cherryBlossoms', { layer: 'back', at: 'screen', fit: 0.55 })),
+      t('spinSlash', 'LOVE BREATHING: SHIVERS OF FIRST LOVE!', c('loveBreathStrike', { opts: { g: 'spin' } }), c('loveWhip', { layer: 'back', fit: 0.6 }), c('loveBreathMark'), c('cherryBlossoms', { layer: 'back', at: 'screen', fit: 0.55 })),
       t('roundKick', 'LOVE PANGS!', c('loveBreathStrike', { opts: { g: 'back', dance: 'pangs' } }), c('loveBreathMark')),
       t('slashDown', 'CATLEGGED LOVE!', c('loveBreathStrike', { opts: { g: 'fall' } }), c('loveBreathMark'), c('whipCrack', { flip: false, dy: 6, layer: 'back' })),
       t('uppercut', 'SWAYING LOVE, WILDCLAW!', c('loveBreathStrike', { opts: { g: 'rise', dance: 'claw' } }), c('loveBreathMark')),

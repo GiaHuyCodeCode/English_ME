@@ -6,7 +6,7 @@ export const TOWER: Record<string, HeroIdentityData> = {
     school: 'tower',
     source: { work: 'Tower of God', character: 'Twenty-Fifth Bam' },
     techniques: [
-      t('thrust', 'SHINSU BAANG!', c('towerBamStrike', { opts: { g: 'low', dance: 'baang' } }), c('towerBamMark')),
+      t('thrust', 'SHINSU BAANG!', c('towerBamStrike', { opts: { g: 'low', dance: 'baang' } }), c('slayerWave', { at: 'hero', travel: true, layer: 'back', fit: 0.4 }), c('towerBamMark')),
       t('rushJab', 'SHINSU MYUN!', c('towerBamStrike', { opts: { g: 'flurry' } }), c('towerBamMark'), c('waterJet', { at: 'hero', layer: 'back' })),
       t('spinSlash', 'GREEN APRIL!', c('towerBamStrike', { opts: { g: 'spin' } }), c('towerBamMark'), c('butterfly', { layer: 'back', at: 'mid' })),
       t('quakeStomp', 'SHINSU SOO!', c('towerBamStrike', { opts: { g: 'flat' } }), c('towerBamMark'), c('whirlpool', { at: 'floor', layer: 'back' })),

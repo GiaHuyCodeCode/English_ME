@@ -64,7 +64,7 @@ export const SCRIPT: Record<string, HeroIdentityData> = {
     techniques: [
       t('spinSlash', 'TWIN TAIL SPIN!', c('idolMageStrike', { opts: { g: 'spin' } }), c('idolMageMark'), c('bubbles', { fit: 0.4, layer: 'back' })),
       t('rushJab', 'LEEK SWING!', c('idolMageStrike', { opts: { g: 'flurry' } }), c('idolMageMark'), c('confetti', { layer: 'back', at: 'screen', fit: 0.55 })),
-      t('thrust', 'HIGH NOTE BEAM!', c('idolMageStrike', { opts: { g: 'low', dance: 'note' } }), c('idolMageMark')),
+      t('thrust', 'HIGH NOTE BEAM!', c('idolMageStrike', { opts: { g: 'low', dance: 'note' } }), c('concertWave', { at: 'mid', layer: 'back', fit: 0.6 }), c('idolMageMark')),
       t('uppercut', 'WORLD IS MINE!', c('idolMageStrike', { opts: { g: 'rise' } }), c('idolMageMark'), c('charmed', { at: 'boss', actorProxy: 'boss', fit: 0.55, layer: 'back' })),
       t('aerialRave', 'SENBONZAKURA!', c('idolMageStrike', { opts: { g: 'cross', dance: 'sakura' } }), c('idolMageMark')),
       t('heelDrop', 'ENCORE DROP!', c('idolMageStrike', { opts: { g: 'back' } }), c('idolMageMark'), c('hologram', { layer: 'back', at: 'screen', fit: 0.55 })),

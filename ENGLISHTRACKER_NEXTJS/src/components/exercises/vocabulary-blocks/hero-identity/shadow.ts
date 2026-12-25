@@ -13,7 +13,7 @@ export const SHADOW: Record<string, HeroIdentityData> = {
       t('aerialRave', 'MUTILATION!', c('soloMonarchStrike', { opts: { g: 'flurry' } }), c('soloMonarchMark'), c('doubleSlash', { layer: 'back' })),
       t('diveSlam', 'DOMAIN OF THE MONARCH!', c('soloMonarchStrike', { opts: { g: 'back' } }), c('soloMonarchMark'), c('soulRise', { at: 'floor', actorProxy: 'boss', layer: 'back' })),
     ],
-    finisher: fin('SHADOW SOLDIERS: ATTACK!', c('soloMonarchFinish'), c('soloMonarchMark', { opts: { grow: 0.5 } })),
+    finisher: fin('SHADOW SOLDIERS: ATTACK!', c('soloMonarchFinish'), c('shadowArmy', { layer: 'back' }), c('soloMonarchMark', { opts: { grow: 0.5 } })),
     stars: [
       star(0, 4,
         t('roundKick', 'QUICKSILVER STEP!', c('soloMonarchStrike', { opts: { g: 'flat', v: 2 } }), c('soloMonarchMark'), c('blinkOut', { layer: 'back' })),
@@ -147,7 +147,7 @@ export const SHADOW: Record<string, HeroIdentityData> = {
     source: { work: 'Re:Zero', character: 'Natsuki Subaru' },
     techniques: [
       t('rushJab', 'SHAMAK!', c('timeLeaperStrike', { opts: { g: 'flurry' } }), c('timeLeaperMark')),
-      t('slashDown', 'RETURN BY DEATH!', c('timeLeaperStrike', { opts: { g: 'fall' } }), c('timeLeaperMark'), c('curse', { at: 'hero', actorProxy: 'hero', fit: 0.55, layer: 'back' })),
+      t('slashDown', 'RETURN BY DEATH!', c('timeLeaperStrike', { opts: { g: 'fall' } }), c('returnByDeath', { at: 'floor', layer: 'back', fit: 0.6 }), c('timeLeaperMark'), c('curse', { at: 'hero', actorProxy: 'hero', fit: 0.55, layer: 'back' })),
       t('thrust', 'INVISIBLE PROVIDENCE!', c('timeLeaperStrike', { opts: { g: 'low', dance: 'hands' } }), c('timeLeaperMark')),
       t('uppercut', 'CORLEONIS!', c('timeLeaperStrike', { opts: { g: 'rise' } }), c('timeLeaperMark'), c('resurrection', { at: 'hero', actorProxy: 'hero', fit: 0.6, layer: 'back' })),
       t('aerialRave', 'WHIP STRIKE!', c('timeLeaperStrike', { opts: { g: 'cross' } }), c('timeLeaperMark'), c('whipCrack', { layer: 'back' })),
