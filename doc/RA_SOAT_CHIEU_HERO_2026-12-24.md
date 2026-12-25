@@ -218,15 +218,52 @@ Làm tiếp bốn hero còn yếu đã nêu ở đợt một. Điểm đo bằng
 - Nay: đại kiếm băng rơi thẳng xuống, đông con mồi thành khối băng. Thương, rìu, búa băng cắm quanh phía sau, rồi khối băng nứt làm đôi.
 - Đòn kết ★1: bóng mèo tinh linh khổng lồ hiện ra, hai hàm răng băng táp lại một tiếng.
 
-## 7. Chưa làm
+## 7. Đợt ba (25/12/2026)
 
-- `frost_spirit` vẫn ở hạng 15: ulti ★2 (46), đòn thường (34) và đòn kết ★4 (32) còn mỏng.
-- Ulti ★1 yếu nhất còn lại: `dumpling_chef` (26), `frost_demon_maid` (31), `plum_swordsman` (31), `red_diva` (33), `barbarian_survivor` (33), `godspeed_kid` (33), `crimson_explosion` (33), `cosplay_queen` (34), `tower_rak` (34), `aurora_valkyrie` (34), `dancer_hunter` (35), `zenin_blade` (35), `electric_cat` (35).
-- Điểm tổng thấp nhất hiện nay: `king_of_knights` (49), `phantom_sniper` (52), `zenin_blade` (54).
+Bốn hero yếu nhất còn lại. Cột ulti ghi điểm ★1/★2/★3/★4, cột đòn kết ghi ★1/★4.
 
-## 8. Nơi sửa
+| Hero | Điểm tổng | Hạng | Ulti | Đòn kết | Đòn thường ★1 |
+|---|---|---|---|---|---|
+| `frost_spirit` | 57 → 76 | 15 → 137 | 56/46/58/85 → 56/72/58/85 | 88/32 → 79/88 | 34 → 96 |
+| `king_of_knights` | 49 → 83 | 1 → 149 | 44/86/56/46 → 86/86/56/80 | 43/29 → 80/98 | 34 → 98 |
+| `phantom_sniper` | 52 → 81 | 2 → 146 | 88/62/45/60 → 88/62/83/60 | 35/29 → 88/95 | 40 → 95 |
+| `zenin_blade` | 54 → 88 | 3 → 150 | 35/41/87/54 → 87/71/87/78 | 54/73 → 96/100 | 37 → 100 |
+
+Mỗi hero có 12 đòn thường, mỗi đòn một hình riêng, có lớp trước và lớp sau boss.
+
+### Emilia (`frost_spirit`)
+
+- Đòn thường: dao băng gấp giấy, quạt băng, vòng mèo tinh linh, hoa huệ, người tuyết, chuông băng, hai quạt khép, dấu chân, cành đông, rừng thông, giày trượt, cửa kính hoa hồng.
+- Ulti ★2: hàng trụ băng chạy qua sàn, trụ cuối cao nhất mọc ngay dưới con mồi.
+- Đòn kết ★2, ★3, ★4: viên ngọc ghép từ hai nửa, rừng bạch dương, tà váy và vương miện nữ hoàng.
+
+### Artoria Pendragon (`king_of_knights`)
+
+- Đòn thường: cờ hiệu, đầu sư tử, khiên, gió xoáy, bát cơm khổng lồ, ngựa trắng, mặt trời, hai kiếm bắt chéo, hoa lily, kiếm trong đá, bàn tròn, vỏ kiếm Avalon.
+- Ulti ★1: mũi khoan gió lao tới rồi bung ra, lộ lưỡi kiếm bên trong. Ulti ★4: các con dấu sáng lên rồi vỡ, kiếm ánh sáng bổ từ trời xuống.
+- Bốn đòn kết mới: trăng và vòng triệu hồi, cột sáng ngả xuống, vương miện, thành trắng Avalon.
+
+### Sinon (`phantom_sniper`)
+
+- Đòn thường: súng Hecate, ống ngắm, súng lục, mìn, vung báng súng, nóc nhà, cung tai mèo, vòng lá, thấu kính nắng, đôi cánh, đạn dội hình sao, nỗi sợ bị bắn vỡ.
+- Ulti ★3: cung vàng bắn mũi tên to như cột sáng, mặt trời mọc sau lưng con mồi.
+- Bốn đòn kết mới: một phát sau nhịp thở, mũi tên xuyên rừng, con mắt mặt trời, viên đạn cuối cùng. Ulti ★1, ★2, ★4 giữ nguyên.
+
+### Maki Zenin (`zenin_blade`)
+
+- Đòn thường: nắm đấm, giáo, gối hổ, kính vỡ, kho vũ khí, mái nhà, chuôi kiếm, đao xương, cắt linh hồn, vết sẹo, bậc thang vô hình, xiềng xích.
+- Ulti ★1: tam khúc côn nện tan áng mây. Ulti ★2: hàm rồng ngoạm theo đường chém. Ulti ★4: đường kiếm chẻ đôi vầng trăng.
+- Bốn đòn kết mới: lá bùa bị rạch, xương sống rồng, hai chị em, cổng gia tộc đổ.
+
+## 8. Chưa làm
+
+- Điểm tổng thấp nhất hiện nay: `lycoris_ace` (54), `water_king_mage` (55), `goddess_hope` (55), `dancer_hunter` (55), `aurora_valkyrie` (55), `story_reader` (55).
+- Ulti ★1 yếu nhất còn lại: `dumpling_chef` (26), `frost_demon_maid` (31), `plum_swordsman` (31), `red_diva` (33), `barbarian_survivor` (33), `godspeed_kid` (33), `crimson_explosion` (33).
+
+## 9. Nơi sửa
 
 - Hình vẽ mới: `src/lib/pixelfx/fx/signature/heroes/first-star.js`
 - Gắn vào hero: `hero-identity/ultimates.ts` và các file `hero-identity/*.ts`
 - Đòn thường của Shinobu: `heroes/butterfly-dances.js`; phần dùng chung (khung trúng đòn, mảnh vỡ, bụi): `heroes/_blow.js`
 - Ba hero nữ: `src/lib/pixelfx/fx/signature/heroines/first-star.js`
+- Bốn hero đợt ba: `heroines/frost-dances.js`, `knight-dances.js`, `sniper-dances.js`, `zenin-dances.js`

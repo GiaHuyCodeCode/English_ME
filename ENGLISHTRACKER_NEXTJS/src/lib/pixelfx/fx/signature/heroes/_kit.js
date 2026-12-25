@@ -220,3 +220,18 @@ export function firstStar(id, def, { tell, ult, fin, seeds }) {
   const finish = make(id + " finish", fin.is, { tags: ["finisher"], d: fin.d, size: [200, 150], origin: [100, 88] }, fin.front, fin.back);
   return { star1, finish };
 }
+
+/** A heroine's ordinary blows: one effect, one picture per technique, asked for with { dance: name }. */
+export function dances(id, by, pictures, heaviest, seed) {
+  const own = (fn, one) => run((o) => fn(o), one), strike = sig(id + " strike", by, { tags: ["strike"], d: 0.8, seed }, () => {});
+  dance(strike, { by, dances: pictures, heaviest }, own);
+  return strike;
+}
+/** One blow with a layer behind the target and one in front of it; `tell` is its wind-up, asked for with { tell: 1 }. */
+export function move(name, { is, d = 0.8, front, back, tell }, seed) {
+  const opt = { tags: [tell ? "ultimate" : "finisher"], d, size: [220, 170], origin: [110, 106], seed };
+  const m = sig(name, is, opt, run((o) => (o.tell ? tell(o) : front(o)))), behind = sig(name, is, opt, run((o) => { if (!o.tell) back(o); }));
+  m.drawBack = behind.draw;
+  if (tell) m.meta.options.tell = 0;
+  return m;
+}
