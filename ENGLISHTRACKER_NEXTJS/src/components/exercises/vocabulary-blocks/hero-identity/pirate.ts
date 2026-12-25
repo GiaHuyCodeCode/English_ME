@@ -37,7 +37,7 @@ export const PIRATE: Record<string, HeroIdentityData> = {
     source: { work, character: 'Roronoa Zoro' },
     techniques: [
       t('slashFlat', 'ONI GIRI!', c('oniGiri'), c('threeSwordMark')),
-      t('thrust', 'HYAKUHACHI POUND HO!', c('threeSwordStrike', { opts: { dance: 'cannon' } }), c('threeSwordMark', { opts: { grow: 0.5 } })),
+      t('thrust', 'HYAKUHACHI POUND HO!', c('threeSwordStrike', { opts: { dance: 'cannon' } }), c('poundCannon', { at: 'hero' }), c('threeSwordMark', { opts: { grow: 0.5 } })),
       t('spinSlash', 'TORA GARI!', c('threeSwordStrike', { opts: { g: 'spin' } }), c('threeSwordMark'), c('spinSlash', { layer: 'back' })),
       t('tripleTornado', 'TATSUMAKI!', c('threeSwordStrike', { opts: { dance: 'tornado' } }), c('threeSwordMark', { opts: { grow: 0.5 } })),
       t('aerialRave', 'KING OF HELL: ENMA!', c('threeSwordStrike', { opts: { g: 'cross' } }), c('threeSwordMark'), c('spiritFlame', { at: 'hero', layer: 'back' })),
