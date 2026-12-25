@@ -63,11 +63,11 @@ export const JUJUTSU: Record<string, HeroIdentityData> = {
     source: { work: 'Jujutsu Kaisen', character: 'Fushiguro Megumi' },
     techniques: [
       t('shadowRise', 'TEN SHADOWS: DIVINE DOGS!', c('divineDogs', { at: 'floor' }), c('shadowSummonerMark')),
-      t('slashFlat', 'NUE!', c('shadowSummonerStrike', { opts: { g: 'flat' } }), c('shadowSummonerMark'), c('bird', { layer: 'back', at: 'mid' })),
-      t('thrust', 'TOAD!', c('shadowSummonerStrike', { opts: { g: 'low' } }), c('shadowSummonerMark'), c('frog', { layer: 'back', at: 'floor' })),
+      t('slashFlat', 'NUE!', c('shadowSummonerStrike', { opts: { dance: 'nue' } }), c('shadowSummonerMark')),
+      t('thrust', 'TOAD!', c('shadowSummonerStrike', { opts: { dance: 'toad' } }), c('shadowSummonerMark')),
       t('phantomDash', 'SHADOW SWAMP!', c('shadowSummonerStrike', { opts: { g: 'cross' } }), c('shadowSummonerMark'), c('shadowTendrils', { fit: 0.6, layer: 'back' })),
       t('aerialRave', 'MAX ELEPHANT!', c('shadowSummonerStrike', { opts: { g: 'flurry' } }), c('shadowSummonerMark'), c('geyser', { fit: 0.6, layer: 'back' })),
-      t('heelDrop', 'GREAT SERPENT!', c('shadowSummonerStrike', { opts: { g: 'back' } }), c('shadowSummonerMark'), c('snake', { layer: 'back', at: 'floor' })),
+      t('heelDrop', 'GREAT SERPENT!', c('shadowSummonerStrike', { opts: { dance: 'serpent' } }), c('shadowSummonerMark')),
     ],
     finisher: fin('CHIMERA SHADOW GARDEN!', c('shadowSummonerStrike', { opts: { g: 'cross', v: 2 } }), c('shadowSummonerMark', { opts: { grow: 1 } }), c('halo', { at: 'hero', actorProxy: 'hero', fit: 0.65, layer: 'back' })),
     stars: [
@@ -90,14 +90,14 @@ export const JUJUTSU: Record<string, HeroIdentityData> = {
     school: 'exorcist',
     source: { work: 'Inuyasha', character: 'Miroku' },
     techniques: [
-      t('slashDown', 'SACRED SUTRA!', c('spiritMediumStrike', { opts: { g: 'fall' } }), c('spiritMediumMark')),
-      t('thrust', 'SHAKUJO STRIKE!', c('spiritMediumStrike', { opts: { g: 'low' } }), c('spiritMediumMark'), c('curse', { at: 'boss', actorProxy: 'boss', fit: 0.55, layer: 'back' })),
-      t('spinSlash', 'SUTRA BARRIER!', c('spiritMediumStrike', { opts: { g: 'spin' } }), c('spiritMediumMark'), c('runeCircle', { fit: 0.6, layer: 'back' })),
+      t('slashDown', 'SACRED SUTRA!', c('spiritMediumStrike', { opts: { dance: 'sutra' } }), c('spiritMediumMark')),
+      t('thrust', 'SHAKUJO STRIKE!', c('spiritMediumStrike', { opts: { dance: 'staff' } }), c('spiritMediumMark')),
+      t('spinSlash', 'SUTRA BARRIER!', c('spiritMediumStrike', { opts: { dance: 'barrier' } }), c('spiritMediumMark')),
       t('uppercut', 'EXORCISM SEAL!', c('spiritMediumStrike', { opts: { g: 'rise' } }), c('spiritMediumMark'), c('smite', { fit: 0.6, layer: 'back' })),
       t('aerialRave', 'SPIRITUAL SUTRAS!', c('spiritMediumStrike', { opts: { g: 'cross' } }), c('spiritMediumMark'), c('arcaneMissiles', { at: 'hero', layer: 'back' })),
       t('heelDrop', 'SACRED ARROW!', c('spiritMediumStrike', { opts: { g: 'back' } }), c('spiritMediumMark'), c('arrow', { at: 'hero', travel: true, layer: 'back' })),
     ],
-    finisher: fin('KAZAANA!', c('spiritMediumStrike', { opts: { g: 'cross', v: 2 } }), c('spiritMediumMark', { opts: { grow: 1 } }), c('curse', { at: 'boss', actorProxy: 'boss', fit: 0.65, layer: 'back' })),
+    finisher: fin('KAZAANA!', c('spiritMediumFinish'), c('spiritMediumMark', { opts: { grow: 1 } }), c('windTunnel', { layer: 'back' })),
     stars: [
       star(0, 4,
         t('drillSpin', 'JINGLING STAFF RINGS!', c('spiritMediumStrike', { opts: { g: 'flat', v: 2 } }), c('spiritMediumMark'), c('smite', { layer: 'back' })),

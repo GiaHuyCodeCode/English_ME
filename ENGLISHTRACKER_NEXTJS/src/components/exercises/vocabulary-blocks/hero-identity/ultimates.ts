@@ -26,7 +26,7 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   ink_painter: ['D04_CRITTER_SWARM', { fx: 'snake', layer: 'back', at: 'floor' }, { fx: 'inkPainterStrike', opts: { g: 'cross', v: 3 } }, { fx: 'inkBeasts' }],
   insect_shifter: ['D04_CRITTER_SWARM', { fx: 'fireflies', layer: 'back', at: 'screen' }, { fx: 'insectShifterStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'insectShifterStar1', at: 'boss' }],
   sprout_guardian: ['D07_COLOSSAL_DROP', { fx: 'halo', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'sproutGuardianStrike', opts: { g: 'cross', v: 3 } }, { fx: 'thousandHands' }],
-  shadow_summoner: ['D04_CRITTER_SWARM', { fx: 'frog', layer: 'back', at: 'floor' }, { fx: 'shadowSummonerStrike', opts: { g: 'cross', v: 3 } }, { fx: 'mahoraga' }],
+  shadow_summoner: ['D04_CRITTER_SWARM', { fx: 'shadowSummonerStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'shadowSummonerStar1', at: 'boss' }],
 
   // 4. Khí Công & Tiểu Vũ Trụ (ki + stage)
   sun_saiyan: ['D07_COLOSSAL_DROP', { fx: 'godRays', layer: 'back', at: 'screen' }, { fx: 'sunSaiyanStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'sunSaiyanStar1', at: 'boss' }],
@@ -52,18 +52,18 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   // 7. Lãnh Địa & Phá Luật (domain)
   infinity_sorcerer: ['D01_DOMAIN_OVERRIDE', { fx: 'unlimitedVoid', palette: 'own', layer: 'back', at: 'boss' }, { fx: 'infinitySorcererStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'infinitySorcererStar1', at: 'boss' }],
   abyss_king: ['D01_DOMAIN_OVERRIDE', { fx: 'hexSigil', layer: 'back', at: 'floor' }, { fx: 'abyssKingStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'abyssKingStar1', at: 'boss' }],
-  dream_swordsman: ['D06_CHRONO_GLITCH', { fx: 'runeCircle', layer: 'back', at: 'floor' }, { fx: 'dreamSwordsmanStrike', opts: { g: 'cross', v: 3 } }, { fx: 'mirrorShatter', at: 'screen' }],
+  dream_swordsman: ['D06_CHRONO_GLITCH', { fx: 'dreamSwordsmanStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'dreamSwordsmanStar1', at: 'boss' }],
   time_sage: ['D06_CHRONO_GLITCH', { fx: 'timeStop', layer: 'back', at: 'screen' }, { fx: 'timeSageStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'timeSageStar1', at: 'boss' }],
   time_leaper: ['D06_CHRONO_GLITCH', { fx: 'curse', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'timeLeaperStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'timeLeaperStar1', at: 'boss' }],
 
   // 8. Trừ Tà & Hỏa Ngục (exorcist)
-  spirit_medium: ['D01_DOMAIN_OVERRIDE', { fx: 'runeCircle', layer: 'back', at: 'floor' }, { fx: 'spiritMediumStrike', opts: { g: 'cross', v: 3 } }, { fx: 'windTunnel' }],
+  spirit_medium: ['D01_DOMAIN_OVERRIDE', { fx: 'spiritMediumStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'spiritMediumStar1', at: 'boss' }],
   blue_exorcist: ['D05_BEAM_OVERDRIVE', { fx: 'blueExorcistStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'blueExorcistStar1', at: 'boss' }],
-  void_reaper: ['D01_DOMAIN_OVERRIDE', { fx: 'soulRise', layer: 'back', at: 'floor', actorProxy: 'boss' }, { fx: 'voidReaperStrike', opts: { g: 'cross', v: 3 } }, { fx: 'soulResonance', actorProxy: 'boss' }],
+  void_reaper: ['D01_DOMAIN_OVERRIDE', { fx: 'voidReaperStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'voidReaperStar1', at: 'boss' }],
 
   // 9. Giải Phóng Bankai (bankai)
   soul_swordsman: ['D03_IAIDO_DELAYED', { fx: 'rain', layer: 'back', at: 'screen' }, { fx: 'soulSwordsmanStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'soulSwordsmanStar1', at: 'boss' }],
-  electric_cat: ['D09_SPEED_BLITZ', { fx: 'electrified', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'electricCatStrike', opts: { g: 'cross', v: 3 } }, { fx: 'shunko', palette: 'own' }],
+  electric_cat: ['D09_SPEED_BLITZ', { fx: 'electricCatStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'electricCatStar1', at: 'boss' }],
   saw_berserker: ['D07_COLOSSAL_DROP', { fx: 'flyingSkull', layer: 'back', at: 'mid' }, { fx: 'sawBerserkerStrike', opts: { g: 'cross', v: 3 } }, { fx: 'zarakiCleave', at: 'floor' }],
 
   // 10. Hải Tặc (pirate)
