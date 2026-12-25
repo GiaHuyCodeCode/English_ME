@@ -3,8 +3,8 @@
 import type { Element } from './pixel-fx-catalog';
 
 export const DEFEAT_MS = 780;
-/** The empty stage the hero keeps its closing pose on, once the boss is gone. */
-export const DEFEAT_REST_MS = 350;
+/** Struck down, the boss first falls flat: this long after it starts to fall, its body on the floor, it comes apart. */
+export const DEFEAT_FALL_MS = 480;
 /** The sprite is taken apart on this grid whatever the canvas resolution. */
 const COLS = 64;
 const ROWS = 48;

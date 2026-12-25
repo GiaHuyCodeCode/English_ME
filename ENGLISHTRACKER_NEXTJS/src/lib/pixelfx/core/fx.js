@@ -71,7 +71,7 @@ export function resolveOptions(meta, o = {}) {
 /**
  * A live instance of an effect module: { update(dt), draw(frame, layer), stop(), done() }.
  * o: { x, y, flip, angle, seed, palette, light (glow strength), actor, ...the effect's own options }.
- * fitScale, shorten: [strike, dist] and stopAt: [x, dir] fit it to an arena and a target (see Painter).
+ * fitScale, shorten: [strike, dist], stretch: [from, to, more] and stopAt: [x, dir] fit it to an arena and a target (see Painter).
  * zoom (> 1) draws it that many times its size: a 320 x 180 screen cover on a wider arena.
  * draw(frame, "back") draws what goes behind a character, "front" what goes in front, nothing both.
  */
@@ -103,6 +103,7 @@ export function createFx(mod, o = {}) {
       p.lightK = opts.light ?? 1;
       if (opts.fitScale) p.scale(opts.fitScale);
       if (opts.shorten) p.shorten(opts.shorten[0], opts.shorten[1]);
+      if (opts.stretch) p.stretch(opts.stretch[0], opts.stretch[1], opts.stretch[2]);
       if (opts.stopAt) p.stopAt(opts.stopAt[0], opts.stopAt[1]);
       const tt = meta.loop ? t % D : Math.min(t, D);
       if (layer !== "front" && impl.drawBack) {

@@ -12,6 +12,9 @@ const OUT = { c: 0, a: 1, l: 0, k: 0 };
 const sprites = new WeakMap();
 const call = (v, ...args) => (typeof v === "function" ? v(...args) : v);
 
+/** Polygons this narrow (arrowheads, scales, petals) are things of their own, not part of a shaft: a stretch moves them only. */
+const SMALL_SHAPE = 62;
+
 export class Painter {
   constructor(frame) {
     this.frame = frame;
@@ -41,6 +44,27 @@ export class Painter {
     this.wa = 14; this.wb = strike - 20; this.cut = Math.min(strike - dist, this.wb - this.wa - 8);
     if (this.cut <= 0) this.cut = 0;
     return this;
+  }
+  /**
+   * The opposite of shorten: the shaft between x = wa (the end of the muzzle) and x = wb (where the hit starts) grows by
+   * `more` px, so an effect drawn for a target nearby is fired from a hand that far away. Muzzle and hit keep their size.
+   */
+  stretch(wa, wb, more) {
+    if (!(more > 0) || wb <= wa) return this;
+    this.wa = wa; this.wb = wb; this.cut = -more;
+    return this;
+  }
+  /**
+   * A round or small shape inside a stretched shaft (a fireball in flight, an arrowhead) moves with it but keeps its form:
+   * fn draws it with the shaft's stretch off, shifted to where its centre belongs. Returns whether it did.
+   */
+  rigid(cx, fn) {
+    if (!(this.cut < 0)) return false;
+    const keep = this.tx, cut = this.cut, d = (this.warp(cx) - cx) * this.k * this.fx;
+    this.tx += d * this.cs; this.ty += d * this.sn; this.cut = 0;
+    fn();
+    this.tx = keep; this.ty -= d * this.sn; this.cut = cut;
+    return true;
   }
   /** Nothing is drawn past screen column x in the direction dir (1 right, -1 left): it breaks up over 6 px. */
   stopAt(x, dir = 1) {
@@ -113,9 +137,21 @@ export class Painter {
     this.C[i] = (((oa * 255) & 255) << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0);
   }
   /** Translucent pixel at a local point. */
-  blend(x, y, c, a) { this.blendPx(this.cellX(x, y), this.cellY(x, y), c, a); }
+  blend(x, y, c, a) {
+    if (this.cut < 0) this.run(x, y, (sx, sy) => this.blendPx(sx, sy, c, a));
+    else this.blendPx(this.cellX(x, y), this.cellY(x, y), c, a);
+  }
+  /** The screen pixels one local pixel covers: one, or a short row of them where a stretched shaft pulls pixels apart. */
+  run(x, y, fn) {
+    const sx = this.cellX(x, y), sy = this.cellY(x, y);
+    fn(sx, sy);
+    if (!(this.cut < 0) || x < this.wa || x >= this.wb) return;
+    const end = this.cellX(x + 1, y), step = end < sx ? -1 : 1;
+    for (let i = sx + step; i !== end && Math.abs(i - sx) < 64; i += step) if (i !== sx) fn(i, sy);
+  }
   /** A translucent disc: puffs of smoke, vapour, dust. c and a may be functions of (d: 0 center..1 rim, angle). */
   disc(cx, cy, r, c, a) {
+    if (this.cut < 0) return void this.rigid(cx, () => this.disc(cx, cy, r, c, a));
     if (r < 0.5) return this.blend(cx, cy, call(c, 0, 0), call(a, 0, 0));
     this.each(cx - r, cy - r, cx + r, cy + r, (x, y, sx, sy) => {
       const dx = x - cx, dy = y - cy, d2 = dx * dx + dy * dy;
@@ -132,11 +168,21 @@ export class Painter {
 
   // ---- pixels
   /** One opaque pixel. */
-  px(x, y, c) { this.put(this.cellX(x, y), this.cellY(x, y), c, 1); }
+  px(x, y, c) {
+    if (this.cut < 0) this.run(x, y, (sx, sy) => this.put(sx, sy, c, 1));
+    else this.put(this.cellX(x, y), this.cellY(x, y), c, 1);
+  }
   /** One pixel at alpha a (0..1), faded by ordered dither. */
-  dot(x, y, c, a = 1) { if (a > 0) this.put(this.cellX(x, y), this.cellY(x, y), c, a); }
+  dot(x, y, c, a = 1) {
+    if (!(a > 0)) return;
+    if (this.cut < 0) this.run(x, y, (sx, sy) => this.put(sx, sy, c, a));
+    else this.put(this.cellX(x, y), this.cellY(x, y), c, a);
+  }
   /** Add light to one pixel. */
-  light(x, y, c, k = 1) { this.add(this.cellX(x, y), this.cellY(x, y), c, k); }
+  light(x, y, c, k = 1) {
+    if (this.cut < 0) this.run(x, y, (sx, sy) => this.add(sx, sy, c, k));
+    else this.add(this.cellX(x, y), this.cellY(x, y), c, k);
+  }
 
   /**
    * Visit every screen pixel whose center falls in the local box [x0, x1] x [y0, y1], with that center in
@@ -208,6 +254,7 @@ export class Painter {
   }
   /** Filled disc. c and a may be functions of (d: 0 center to 1 rim, angle). */
   circle(cx, cy, r, c, a = 1) {
+    if (this.cut < 0) return void this.rigid(cx, () => this.circle(cx, cy, r, c, a));
     if (r < 0.6) return this.dot(cx, cy, call(c, 0, 0), call(a, 0, 0));
     this.shade(cx - r, cy - r, cx + r, cy + r, (x, y, o) => {
       const dx = x - cx, dy = y - cy, d2 = dx * dx + dy * dy;
@@ -219,6 +266,7 @@ export class Painter {
   }
   /** Ellipse. c and a may be functions of (d: 0 center to 1 rim, angle). */
   ellipse(cx, cy, rx, ry, c, a = 1) {
+    if (this.cut < 0) return void this.rigid(cx, () => this.ellipse(cx, cy, rx, ry, c, a));
     if (rx <= 0 || ry <= 0) return;
     this.shade(cx - rx, cy - ry, cx + rx, cy + ry, (x, y, o) => {
       const dx = (x - cx) / rx, dy = (y - cy) / ry, d2 = dx * dx + dy * dy;
@@ -230,6 +278,7 @@ export class Painter {
   }
   /** Ring from radius r - w to r. c and a may be functions of (v: 0 inner to 1 outer, angle). */
   ring(cx, cy, r, w, c, a = 1) {
+    if (this.cut < 0) return void this.rigid(cx, () => this.ring(cx, cy, r, w, c, a));
     const r0 = Math.max(0, r - w);
     this.shade(cx - r, cy - r, cx + r, cy + r, (x, y, o) => {
       const dx = x - cx, dy = y - cy, d2 = dx * dx + dy * dy;
@@ -245,6 +294,7 @@ export class Painter {
    * for a crescent that tapers at both ends.
    */
   arc(cx, cy, r, w, a0, a1, c, a = 1) {
+    if (this.cut < 0) return void this.rigid(cx, () => this.arc(cx, cy, r, w, a0, a1, c, a));
     const span = a1 - a0, wf = typeof w === "function";
     this.shade(cx - r, cy - r, cx + r, cy + r, (x, y, o) => {
       const dx = x - cx, dy = y - cy, d = Math.sqrt(dx * dx + dy * dy);
@@ -261,7 +311,7 @@ export class Painter {
   }
   /** Filled rectangle. */
   rect(x, y, w, h, c, a = 1) {
-    if (this.sn === 0 && this.k === 1) {
+    if (this.sn === 0 && this.k === 1 && this.cut >= 0) {
       const X0 = Math.round(x), Y0 = Math.round(y), X1 = Math.round(x + w), Y1 = Math.round(y + h);
       for (let yy = Y0; yy < Y1; yy++) for (let xx = X0; xx < X1; xx++) this.put(this.cellX(xx, yy), this.cellY(xx, yy), c, a);
       return;
@@ -275,6 +325,7 @@ export class Painter {
   poly(pts, c, a = 1) {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const [x, y] of pts) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (this.cut < 0 && x1 - x0 <= SMALL_SHAPE) return void this.rigid((x0 + x1) / 2, () => this.poly(pts, c, a));
     const n = pts.length;
     if (this.sn === 0) {
       // Not rotated: a whole row of pixels shares one y, so its edge crossings are found once instead of at every pixel.
