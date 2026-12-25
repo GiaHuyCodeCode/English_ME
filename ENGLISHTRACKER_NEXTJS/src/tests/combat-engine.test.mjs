@@ -595,3 +595,44 @@ test('hero keeps the dash frame until it is back at its spot, ultimate included'
     }
   }
 });
+
+/** Every frame of a hero's fights: which moves ended up behind the boss. */
+function movesBehindBoss(warriorId) {
+  const behind = new Set();
+  for (let seed = 1; seed <= 60; seed++) {
+    const combo = buildComboScript({ form: 1, skillId: 'slash', warriorId, seed });
+    for (let i = 1; i < 500; i++) {
+      const s = computeCombatSnapshot({ progress: i / 500, attacker: 'hero', isStageClear: false, heroMotion: 'slash', combo, contactGap: 0.11 });
+      if (s.heroMove && s.heroX > s.bossX + 0.05) behind.add(s.heroMove);
+      // The iaido dash goes deeper, as it always has.
+      if (s.heroMove !== 'phantomDash') assert.ok(s.heroX <= 0.95, `${warriorId} stays inside the arena: ${s.heroX} at ${s.heroMove}`);
+    }
+  }
+  return behind;
+}
+
+test('blade heroes cut through the boss on their ordinary blows, not only on the iaido dash', () => {
+  for (const id of ['chainsaw_heart', 'insect_breath', 'lunar_samurai']) {
+    const behind = movesBehindBoss(id);
+    assert.ok(behind.has('finisher'), `${id} finishes behind the boss`);
+    assert.ok([...behind].some((m) => m !== 'finisher' && m !== 'phantomDash'), `${id} cuts through mid-combo: ${[...behind]}`);
+  }
+});
+
+test('bare-handed heroes keep fighting face to face', () => {
+  const behind = movesBehindBoss('flame_brawler');
+  behind.delete('phantomDash');
+  assert.deepEqual([...behind], []);
+});
+
+test('a cut through the boss moves the hero without jumps', () => {
+  for (let seed = 1; seed <= 40; seed++) {
+    const combo = buildComboScript({ form: 1, skillId: 'slash', warriorId: 'chainsaw_heart', seed });
+    let was = null;
+    for (let i = 1; i < 1000; i++) {
+      const s = computeCombatSnapshot({ progress: i / 1000, attacker: 'hero', isStageClear: false, heroMotion: 'slash', combo, contactGap: 0.11 });
+      if (was !== null) assert.ok(Math.abs(s.heroX - was) < 0.06, `seed ${seed} at ${i}: ${was} -> ${s.heroX}`);
+      was = s.heroX;
+    }
+  }
+});
