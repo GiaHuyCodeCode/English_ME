@@ -52,7 +52,7 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.coinPill { color: var(--gold); }
+.coinPill { color: var(--gold); cursor: pointer; font-variant-numeric: tabular-nums; }
 .coinPill svg { color: var(--gold-deep); }
 
 .bagButton {

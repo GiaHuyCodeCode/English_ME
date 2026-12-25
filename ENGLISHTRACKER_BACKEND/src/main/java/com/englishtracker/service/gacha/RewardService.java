@@ -31,14 +31,15 @@ public class RewardService {
                                      int correct, int streakMax, Instant at) {
         if (!store.markSessionRewarded(student, sessionId)) return rewardFor(student, sessionId);
         int streak = Math.max(0, Math.min(streakMax, correct));
-        int base = GachaEconomy.questCoins(correct, streak);
+        GachaEconomy.CoinRates rates = store.loadConfig().coins();
+        int base = GachaEconomy.questCoins(correct, streak, rates);
 
         RewardResult result;
         if (kind == SessionKind.QUEST && coins.credit(student, base, "QUEST", "quest:" + lessonId, at)) {
             result = new RewardResult(base, 0, false);
         } else {
             int attempt = store.bumpPracticeAttempt(student, lessonId, GachaDays.dayOf(at));
-            int amount = GachaEconomy.practiceCoins(base, attempt);
+            int amount = GachaEconomy.practiceCoins(base, attempt, rates);
             if (amount > 0) coins.credit(student, amount, "PRACTICE", "practice:" + sessionId, at);
             result = new RewardResult(amount, attempt, attempt > 3);
         }

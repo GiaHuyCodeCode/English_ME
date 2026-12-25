@@ -175,6 +175,7 @@ interface DictationBlockProps {
   ghostOpponent?: VocabularySceneGhostOpponent;
   isSubmitting?: boolean;
   autoSubmitBanner?: ReactNode;
+  coinSummary?: ReactNode;
   onFinishedStateChange?: (payload: {
     isFinished: boolean;
     score?: number;
@@ -210,6 +211,7 @@ export function DictationBlock({
   ghostOpponent,
   isSubmitting = false,
   autoSubmitBanner,
+  coinSummary,
   onFinishedStateChange,
 }: DictationBlockProps) {
   const [currentIdx, setCurrentIdx] = useState(0);
@@ -1531,6 +1533,7 @@ export function DictationBlock({
         onEquip={equipAura}
         onSpeak={(card) => handleSpeak(card.word, 1, card.audioUrl)}
         onReplay={best && profile.arena ? () => setHighlight((n) => n + 1) : undefined}
+        coinSummary={coinSummary}
         pendingSave={!ordered && !isSubmitted && (
           <div className="space-y-3">
             {autoSubmitBanner}

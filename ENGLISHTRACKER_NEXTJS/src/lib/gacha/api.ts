@@ -1,4 +1,5 @@
 import { bffFetch } from '../api-client';
+import type { CoinRates } from './coins-message';
 import type { GachaFeed } from './feed-view';
 
 export type BagKind = 'THUONG' | 'KHAM_PHA' | 'WAIFU';
@@ -13,7 +14,7 @@ export interface ShopEntry {
   weekly: boolean;
   prices: Record<BagKind, number>;
 }
-export interface GachaConfigView { factMode: 'EN' | 'BI'; weeklySchool: string | null; animeEnabled: string[] }
+export interface GachaConfigView { factMode: 'EN' | 'BI'; weeklySchool: string | null; animeEnabled: string[]; coins?: CoinRates }
 export interface GachaState {
   coins: number;
   cards: GachaCard[];
@@ -43,7 +44,7 @@ export interface OpenResult {
   legendary: boolean;
 }
 export interface GiftResult { heroId: string; recipientIsNew: boolean; recipientStar: number; giftsLeft: number }
-export interface GachaConfig { animeEnabled: string[]; factMode: 'EN' | 'BI'; weeklySchool: string | null }
+export interface GachaConfig { animeEnabled: string[]; factMode: 'EN' | 'BI'; weeklySchool: string | null; coins: CoinRates }
 
 const json = (body: unknown): RequestInit => ({ body: JSON.stringify(body) });
 

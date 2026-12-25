@@ -72,7 +72,7 @@ public class InMemoryGachaStore implements GachaStore {
 
     @Override public boolean claimBoardReward(UUID student, String boardKey) { return boardRewards.add(student + "|" + boardKey); }
 
-    private StoredConfig config = new StoredConfig(Set.of(), "BI", null);
+    private StoredConfig config = new StoredConfig(Set.of(), "BI", null, GachaEconomy.CoinRates.DEFAULT);
 
     @Override public StoredConfig loadConfig() { return config; }
 

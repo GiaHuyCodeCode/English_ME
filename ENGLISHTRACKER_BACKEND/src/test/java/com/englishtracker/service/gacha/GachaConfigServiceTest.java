@@ -21,7 +21,7 @@ class GachaConfigServiceTest {
 
     @Test
     void updateRoundTrips() {
-        service.update(new GachaConfig(Set.of("One Piece"), "EN", "ki"));
+        service.update(new GachaConfig(Set.of("One Piece"), "EN", "ki", null));
         GachaConfig c = service.get();
         assertEquals("EN", c.factMode());
         assertEquals(Set.of("One Piece"), c.animeEnabled());
@@ -30,13 +30,13 @@ class GachaConfigServiceTest {
 
     @Test
     void factModeOnlyAcceptsEnOrBi() {
-        assertThrows(IllegalArgumentException.class, () -> service.update(new GachaConfig(Set.of(), "VI", null)));
+        assertThrows(IllegalArgumentException.class, () -> service.update(new GachaConfig(Set.of(), "VI", null, null)));
     }
 
     @Test
     void rejectsUnknownWeeklySchoolOrAnime() {
-        assertThrows(IllegalArgumentException.class, () -> service.update(new GachaConfig(Set.of(), "BI", "nope")));
-        assertThrows(IllegalArgumentException.class, () -> service.update(new GachaConfig(Set.of("Nope"), "BI", null)));
+        assertThrows(IllegalArgumentException.class, () -> service.update(new GachaConfig(Set.of(), "BI", "nope", null)));
+        assertThrows(IllegalArgumentException.class, () -> service.update(new GachaConfig(Set.of("Nope"), "BI", null, null)));
     }
 
     @Test
@@ -50,7 +50,7 @@ class GachaConfigServiceTest {
 
     @Test
     void pinnedSchoolBeatsRotation() {
-        service.update(new GachaConfig(Set.of(), "BI", "ki"));
+        service.update(new GachaConfig(Set.of(), "BI", "ki", null));
         assertEquals("ki", service.currentWeeklySchool(LocalDate.of(2026, 3, 2)));
     }
 }

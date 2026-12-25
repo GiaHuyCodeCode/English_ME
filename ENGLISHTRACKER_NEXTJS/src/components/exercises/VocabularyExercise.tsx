@@ -93,6 +93,8 @@ interface Props {
   allSubmissions?: Submission[];
   isPracticeOnly?: boolean;
   onRetry?: () => void;
+  /** Coins paid for this run: inside the battle result when there is one, above the exercise otherwise. */
+  coinSummary?: React.ReactNode;
 }
 
 export type ActiveMode = 'flashcard' | 'synonym' | 'dictation' | 'test' | 'game_match' | 'shadowing';
@@ -138,6 +140,7 @@ export function VocabularyExercise({
   allSubmissions,
   isPracticeOnly = false,
   onRetry,
+  coinSummary,
 }: Props) {
   const router = useRouter();
   const [carried] = useState(() => {
@@ -788,6 +791,7 @@ export function VocabularyExercise({
   // A battle just finished in this session: its finish card (grade, loot, class stats) stays as the only result view.
   const keepBattleResult = isSubmitted && activeMode === 'dictation' && !ordered && dictationFinishedState.isFinished;
   const showScoreBanner = isSubmitted && score !== undefined && !isPracticeMode && !ordered && !keepBattleResult;
+  const coinsInBattleResult = activeMode === 'dictation' && dictationFinishedState.isFinished && (!isSubmitted || !ordered);
   const verdict = score !== undefined ? getScoreVerdict(score) : null;
   const mode = MODE_OPTIONS.find((item) => item.value === activeMode);
   const raceElapsedMs = milestones.current.length === session?.cards.length ? milestones.current.at(-1) ?? elapsedTimeMs : elapsedTimeMs;
@@ -979,6 +983,8 @@ export function VocabularyExercise({
           <p className="max-w-xs text-sm text-secondary-foreground">Vui lòng chờ trong giây lát, đừng thoát khỏi trang. Báo cáo kết quả sẽ hiện ngay sau khi nộp xong.</p>
         </div>
       )}
+      {!coinsInBattleResult && coinSummary}
+
       {/* Result Score */}
       {showScoreBanner && verdict && (
         <Card
@@ -1219,6 +1225,7 @@ export function VocabularyExercise({
                     onBackToAssignments={() => router.push('/student/assignments')}
                     onFinishDictation={handleDictationFinished}
                     onFinishedStateChange={handleDictationFinishedStateChange}
+                    coinSummary={coinSummary}
                     onProgressUpdate={handleProgressUpdate}
                     allSubmissions={allSubmissions}
                     speakMode={speakMode}

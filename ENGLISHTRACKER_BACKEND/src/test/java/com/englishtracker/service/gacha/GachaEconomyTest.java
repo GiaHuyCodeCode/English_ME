@@ -46,22 +46,37 @@ class GachaEconomyTest {
 
     @Test
     void questCoinsAddCompletionCorrectAnswersAndStreakBonuses() {
-        assertEquals(111, GachaEconomy.questCoins(24, 20));
-        assertEquals(20, GachaEconomy.questCoins(0, 0));
-        assertEquals(20 + 36 + 5, GachaEconomy.questCoins(24, 5));
-        assertEquals(20 + 36 + 15, GachaEconomy.questCoins(24, 10));
-        assertEquals(20 + 36 + 30, GachaEconomy.questCoins(24, 15));
-        assertEquals(20 + 29 + 15, GachaEconomy.questCoins(19, 10)); // 19 * 1.5 = 28.5 rounds up
+        assertEquals(235, quest(24, 20));
+        assertEquals(60, quest(0, 0));
+        assertEquals(60 + 120 + 5, quest(24, 5));
+        assertEquals(60 + 120 + 15, quest(24, 10));
+        assertEquals(60 + 120 + 30, quest(24, 15));
+        assertEquals(125, quest(10, 10)); // a perfect ten-word lesson: a chest every three or four
     }
 
     @Test
     void practiceCoinsShrinkWithEachAttemptAndStopAfterThree() {
-        assertEquals(44, GachaEconomy.practiceCoins(111, 1));
-        assertEquals(28, GachaEconomy.practiceCoins(111, 2));
-        assertEquals(11, GachaEconomy.practiceCoins(111, 3));
-        assertEquals(0, GachaEconomy.practiceCoins(111, 4));
-        assertEquals(0, GachaEconomy.practiceCoins(111, 9));
-        assertThrows(IllegalArgumentException.class, () -> GachaEconomy.practiceCoins(111, 0));
+        assertEquals(188, practice(235, 1));
+        assertEquals(118, practice(235, 2));
+        assertEquals(59, practice(235, 3));
+        assertEquals(0, practice(235, 4));
+        assertEquals(0, practice(235, 9));
+        assertThrows(IllegalArgumentException.class, () -> practice(235, 0));
+    }
+
+    @Test
+    void coinRatesRefuseValuesThatWouldPayNothingOrTooMuch() {
+        assertThrows(IllegalArgumentException.class, () -> new GachaEconomy.CoinRates(0, 5, 80, 50, 25));
+        assertThrows(IllegalArgumentException.class, () -> new GachaEconomy.CoinRates(60, 101, 80, 50, 25));
+        assertThrows(IllegalArgumentException.class, () -> new GachaEconomy.CoinRates(60, 5, 80, 0, 25));
+    }
+
+    private static int quest(int correct, int streak) {
+        return GachaEconomy.questCoins(correct, streak, GachaEconomy.CoinRates.DEFAULT);
+    }
+
+    private static int practice(int total, int attempt) {
+        return GachaEconomy.practiceCoins(total, attempt, GachaEconomy.CoinRates.DEFAULT);
     }
 
     @Test

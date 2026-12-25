@@ -31,8 +31,9 @@ export function coinsMessage(reward: CoinsReward | null | undefined, walletDelta
   return { title: walletDelta > 0 ? `+${walletDelta} coin` : 'Coin của bài này đã được tính' };
 }
 
-/** Practice pays the quest total times 0.4, 0.25 and 0.1 on the first three attempts of a lesson per day (see GachaEconomy). */
-const PRACTICE_FACTORS = [0.4, 0.25, 0.1] as const;
+/** The teacher's payout settings (GachaEconomy.CoinRates on the server). Practice values are percent of the quest total. */
+export interface CoinRates { base: number; perCorrect: number; practice1: number; practice2: number; practice3: number }
+export const DEFAULT_COIN_RATES: CoinRates = { base: 60, perCorrect: 5, practice1: 80, practice2: 50, practice3: 25 };
 
 export interface CoinLine { label: string; amount: number; note?: string }
 
@@ -46,25 +47,25 @@ export function answerRuns(answers: readonly { isCorrect: boolean }[]): { correc
 }
 
 /**
- * Where a battle's coins came from: 20 for finishing, 1.5 per correct answer, bonuses for 5/10/15/20 in a row, and for a
- * practice run the quest total times a shrinking factor. Mirrors GachaEconomy on the server; if the rows do not add up
+ * Where a battle's coins came from: the base for finishing, a rate per correct answer, bonuses for 5/10/15/20 in a row,
+ * and for a practice run a percent of the quest total. Mirrors GachaEconomy on the server; if the rows do not add up
  * to what the server paid, only the paid total is returned so the table never lies.
  */
-export function coinsBreakdown(reward: CoinsReward | null | undefined, answers: readonly { isCorrect: boolean }[] | undefined): { lines: CoinLine[]; total: number; exact: boolean } {
+export function coinsBreakdown(reward: CoinsReward | null | undefined, answers: readonly { isCorrect: boolean }[] | undefined, rates: CoinRates = DEFAULT_COIN_RATES): { lines: CoinLine[]; total: number; exact: boolean } {
   const total = reward?.coins ?? 0;
   if (!reward || !answers || answers.length === 0) return { lines: [], total, exact: false };
   const { correct, streak } = answerRuns(answers);
-  const lines: CoinLine[] = [{ label: 'Hoàn thành bài', amount: 20 }];
-  lines.push({ label: `Trả lời đúng ${correct}/${answers.length} câu`, amount: Math.round(1.5 * correct), note: '1,5 coin mỗi câu' });
+  const lines: CoinLine[] = [{ label: 'Hoàn thành bài', amount: rates.base }];
+  lines.push({ label: `Trả lời đúng ${correct}/${answers.length} câu`, amount: rates.perCorrect * correct, note: `${rates.perCorrect} coin mỗi câu` });
   for (const [need, bonus] of [[5, 5], [10, 10], [15, 15], [20, 25]] as const) {
     if (streak >= need) lines.push({ label: `Chuỗi ${need} câu đúng liên tiếp`, amount: bonus });
   }
   const quest = lines.reduce((s, l) => s + l.amount, 0);
   let computed = quest;
   if (reward.attemptNo > 0) {
-    const factor = PRACTICE_FACTORS[reward.attemptNo - 1] ?? 0;
-    computed = Math.round(quest * factor);
-    lines.push({ label: `Luyện tập lần ${reward.attemptNo} hôm nay`, amount: computed - quest, note: factor > 0 ? `nhận ${Math.round(factor * 100)}% coin của bài` : 'hết lượt nhận coin' });
+    const percent = [rates.practice1, rates.practice2, rates.practice3][reward.attemptNo - 1] ?? 0;
+    computed = Math.round(quest * percent / 100);
+    lines.push({ label: `Luyện tập lần ${reward.attemptNo} hôm nay`, amount: computed - quest, note: percent > 0 ? `nhận ${percent}% coin của bài` : 'hết lượt nhận coin' });
   }
   return computed === total ? { lines, total, exact: true } : { lines: [], total, exact: false };
 }
