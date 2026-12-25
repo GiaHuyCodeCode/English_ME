@@ -58,7 +58,7 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
 
   // 8. Trừ Tà & Hỏa Ngục (exorcist)
   spirit_medium: ['D01_DOMAIN_OVERRIDE', { fx: 'runeCircle', layer: 'back', at: 'floor' }, { fx: 'spiritMediumStrike', opts: { g: 'cross', v: 3 } }, { fx: 'windTunnel' }],
-  blue_exorcist: ['D05_BEAM_OVERDRIVE', { fx: 'wisp', layer: 'back', at: 'hero' }, { fx: 'blueExorcistStrike', opts: { g: 'cross', v: 3 } }, { fx: 'blueFlames', at: 'boss' }],
+  blue_exorcist: ['D05_BEAM_OVERDRIVE', { fx: 'blueExorcistStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'blueExorcistStar1', at: 'boss' }],
   void_reaper: ['D01_DOMAIN_OVERRIDE', { fx: 'soulRise', layer: 'back', at: 'floor', actorProxy: 'boss' }, { fx: 'voidReaperStrike', opts: { g: 'cross', v: 3 } }, { fx: 'soulResonance', actorProxy: 'boss' }],
 
   // 9. Giải Phóng Bankai (bankai)
@@ -109,9 +109,9 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
 
   // 15. Quân Đoàn Bóng Đêm (shadow)
   solo_monarch: ['D04_CRITTER_SWARM', { fx: 'shadowLegionRise', layer: 'back', at: 'floor' }, { fx: 'soloMonarchStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'soloMonarchStar1', at: 'boss' }],
-  solo_iron: ['D03_IAIDO_DELAYED', { fx: 'shadowLegionRise', layer: 'back', at: 'floor' }, { fx: 'soloIronStrike', opts: { g: 'cross', v: 3 } }, { fx: 'igrisBlood' }],
+  solo_iron: ['D03_IAIDO_DELAYED', { fx: 'soloIronStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'soloIronStar1', at: 'boss' }],
   shadow_atomic: ['D05_BEAM_OVERDRIVE', { fx: 'magicCircle', layer: 'back', at: 'floor' }, { fx: 'shadowAtomicStrike', opts: { g: 'cross', v: 3 } }, { fx: 'iAmAtomic' }],
-  noble_vampire: ['D01_DOMAIN_OVERRIDE', { fx: 'bat', layer: 'back', at: 'mid' }, { fx: 'nobleVampireStrike', opts: { g: 'cross', v: 3 } }, { fx: 'batFrenzy', actorProxy: 'boss' }],
+  noble_vampire: ['D01_DOMAIN_OVERRIDE', { fx: 'nobleVampireStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'nobleVampireStar1', at: 'boss' }],
 
   // 16. Tháp Thần & Thương (tower)
   tower_bam: ['D05_BEAM_OVERDRIVE', { fx: 'whirlpool', layer: 'back', at: 'floor' }, { fx: 'towerBamStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'towerBamStar1', at: 'boss' }],
@@ -124,7 +124,7 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   mount_hua: ['D10_THEATRICAL_FINALE', { fx: 'cherryBlossoms', layer: 'back', at: 'screen' }, { fx: 'mountHuaStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'mountHuaStar1', at: 'boss' }],
   plum_swordsman: ['D02_DUAL_ELEMENT', { fx: 'plumSwordsmanStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'plumSwordsmanStar1', at: 'boss' }],
   murim_reborn: ['D03_IAIDO_DELAYED', { fx: 'murimRebornStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'murimRebornStar1', at: 'boss' }],
-  nano_demon: ['D06_CHRONO_GLITCH', { fx: 'scanner', layer: 'back', at: 'boss', actorProxy: 'boss' }, { fx: 'nanoDemonStrike', opts: { g: 'cross', v: 3 } }, { fx: 'nanoCircuit' }],
+  nano_demon: ['D06_CHRONO_GLITCH', { fx: 'nanoDemonStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'nanoDemonStar1', at: 'boss' }],
 
   // 18. Kiếm Sĩ Huyền Thoại (blades + berserker)
   azure_blade: ['D09_SPEED_BLITZ', { fx: 'haste', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'azureBladeStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'azureBladeStar1', at: 'boss' }],
