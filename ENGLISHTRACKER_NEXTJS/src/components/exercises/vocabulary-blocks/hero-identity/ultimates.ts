@@ -38,8 +38,8 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
 
   // 5. Ma Pháp Kỵ Sĩ Đoàn (knight)
   black_clover: ['D03_IAIDO_DELAYED', { fx: 'shadowFlames', layer: 'back', at: 'hero' }, { fx: 'blackCloverStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'blackCloverStar1', at: 'boss' }],
-  wind_yuno: ['D02_DUAL_ELEMENT', { fx: 'wisp', layer: 'back', at: 'hero' }, { fx: 'windYunoStrike', opts: { g: 'cross', v: 3 } }, { fx: 'spiritDive' }],
-  devil_hunter: ['D03_IAIDO_DELAYED', { fx: 'blackHole', layer: 'back', at: 'mid' }, { fx: 'devilHunterStrike', opts: { g: 'cross', v: 3 } }, { fx: 'dimensionSlash' }],
+  wind_yuno: ['D02_DUAL_ELEMENT', { fx: 'windYunoStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'windYunoStar1', at: 'boss' }],
+  devil_hunter: ['D03_IAIDO_DELAYED', { fx: 'devilHunterStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'devilHunterStar1', at: 'boss' }],
   story_reader: ['D05_BEAM_OVERDRIVE', { fx: 'fishSchool', layer: 'back', at: 'mid' }, { fx: 'storyReaderStrike', opts: { g: 'cross', v: 3 } }, { fx: 'storyReaderStar1' }],
 
   // 6. Đại Pháp Sư Nguyên Tố (archmage)
@@ -122,8 +122,8 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
 
   // 17. Võ Lâm Kiếm Khí (murim)
   mount_hua: ['D10_THEATRICAL_FINALE', { fx: 'cherryBlossoms', layer: 'back', at: 'screen' }, { fx: 'mountHuaStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'mountHuaStar1', at: 'boss' }],
-  plum_swordsman: ['D02_DUAL_ELEMENT', { fx: 'snow', layer: 'back', at: 'screen' }, { fx: 'plumSwordsmanStrike', opts: { g: 'cross', v: 3 } }, { fx: 'snowPlum', at: 'screen' }],
-  murim_reborn: ['D03_IAIDO_DELAYED', { fx: 'fog', layer: 'back', at: 'screen' }, { fx: 'murimRebornStrike', opts: { g: 'cross', v: 3 } }, { fx: 'northernFrost' }],
+  plum_swordsman: ['D02_DUAL_ELEMENT', { fx: 'plumSwordsmanStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'plumSwordsmanStar1', at: 'boss' }],
+  murim_reborn: ['D03_IAIDO_DELAYED', { fx: 'murimRebornStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'murimRebornStar1', at: 'boss' }],
   nano_demon: ['D06_CHRONO_GLITCH', { fx: 'scanner', layer: 'back', at: 'boss', actorProxy: 'boss' }, { fx: 'nanoDemonStrike', opts: { g: 'cross', v: 3 } }, { fx: 'nanoCircuit' }],
 
   // 18. Kiếm Sĩ Huyền Thoại (blades + berserker)
