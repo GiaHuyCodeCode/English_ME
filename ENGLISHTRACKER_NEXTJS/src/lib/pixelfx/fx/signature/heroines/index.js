@@ -37,3 +37,7 @@ import * as all from "./index.js";
 import { redrawBatch8 } from "./b8.js";
 redrawBatch8(all);
 export { giantMaidenStar2, slugHokageStar2, obsidianGuardianStar4, quantumBunnyStar2, timeRebelStar2, clockSpiritStar2, goddessHopeStar2, hydroActressStar3, stormNavigatorStar3, waterGoddessStar4, waterKingMageStar3, autoMemoryDollStar4, cyborgEighteenStar3 } from "./b8.js";
+
+// Second look at heroes 101-150: payoffs and finishers that still did not name their hero.
+import { redrawF3 } from "./f3.js";
+redrawF3(all);

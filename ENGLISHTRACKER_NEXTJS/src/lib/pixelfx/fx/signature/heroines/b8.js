@@ -21,15 +21,15 @@ const quake = { is: "Búa chiến đất sét khổng lồ Gideon giáng xuống
   back: () => { hush(up(0, 0.1, 0.7, 0.92), 92); const g = so(0.42, 0.55); fade(() => [-52, -30, 32, 54, 74].forEach((x, i) => column(x, (30 + 22 * h(i)) * g, 11)), 0.76, 0.96); scar(0.43, -66, 80, 5); roll(0.43, 0, 10, 92, X.brown, X.straw); } };
 
 // ---- Tsunade: the heel, the diamond on the brow and the white slug
-const diamond = (x, y, k) => W(x, y, k, 0, () => { P([[0, -14], [9, 0], [0, 14], [-9, 0]], X.black); P([[0, -11], [7, 0], [0, 11], [-7, 0]], X.purple); P([[0, -9], [3, -1], [-4, 0]], WHITE); });
-const slug = (x, y, k, flip) => W(x, y, k, 0, () => {
+export const diamond = (x, y, k) => W(x, y, k, 0, () => { P([[0, -14], [9, 0], [0, 14], [-9, 0]], X.black); P([[0, -11], [7, 0], [0, 11], [-7, 0]], X.purple); P([[0, -9], [3, -1], [-4, 0]], WHITE); });
+export const slug = (x, y, k, flip) => W(x, y, k, 0, () => {
   const body = [[-24, 8], [-14, 0], [-2, -2], [4, -16], [14, -20], [21, -13], [19, 0], [22, 8]];
   P(body.map(([a, b]) => [a * 1.14, b * 1.14 - 0.5]), X.black); P(body, X.bone);
   L(-18, 5, 2, 2, X.blue); L(2, 2, 13, -14, X.blue); L(-16, 7, 18, 6, X.blue);
   for (const [a, b] of [[8, -31], [21, -28]]) { B(14, -18, a, b, 4, X.black); B(14, -18, a, b, 2.2, X.bone); D(a, b, 3.2, X.black); D(a - 0.8, b - 0.8, 1.2, WHITE); }
 }, 1, flip);
 const heel = (x, y, k, an) => W(x, y, k, an, () => { B(-44, 0, -4, 0, 16, X.black); B(-44, 0, -4, 0, 11, X.green); B(-8, 0, 8, 0, 12, X.black); B(-8, 0, 8, 0, 8, X.skin); P([[2, -11], [22, -7], [24, 8], [14, 9], [12, 2], [2, 9]], X.black); P([[5, -8], [19, -5], [20, 5], [17, 6], [15, -1], [5, 5]], X.steel); L(6, -7, 18, -4, WHITE); });
-const web = (t, r) => { const g = so(t, t + 0.14); if (g <= 0) return; fade(() => { for (let i = 0; i < 9; i++) { const an = (i / 9) * TAU; L(0, 26, cos(an) * r * g, 26 + sin(an) * r * g * 0.24, X.black); L(1, 27, cos(an) * r * g, 27 + sin(an) * r * g * 0.24, C[3]); } for (const q of [0.35, 0.65, 0.95]) for (let i = 0; i < 9; i++) { const a0 = (i / 9) * TAU, a1 = ((i + 1) / 9) * TAU; L(cos(a0) * r * q * g, 26 + sin(a0) * r * q * g * 0.24, cos(a1) * r * q * g, 26 + sin(a1) * r * q * g * 0.24, C[3]); } }, 0.76, 0.96); };
+export const web = (t, r) => { const g = so(t, t + 0.14); if (g <= 0) return; fade(() => { for (let i = 0; i < 9; i++) { const an = (i / 9) * TAU; L(0, 26, cos(an) * r * g, 26 + sin(an) * r * g * 0.24, X.black); L(1, 27, cos(an) * r * g, 27 + sin(an) * r * g * 0.24, C[3]); } for (const q of [0.35, 0.65, 0.95]) for (let i = 0; i < 9; i++) { const a0 = (i / 9) * TAU, a1 = ((i + 1) / 9) * TAU; L(cos(a0) * r * q * g, 26 + sin(a0) * r * q * g * 0.24, cos(a1) * r * q * g, 26 + sin(a1) * r * q * g * 0.24, C[3]); } }, 0.76, 0.96); };
 const heelDrop = (t) => { const f = si(t - 0.2, t), an = -1.9 + 3.3 * f; if (u > t - 0.3) fade(() => heel(-4 + 6 * f, -34 + 40 * f, 1.5, an), t + 0.18, t + 0.34); if (f > 0 && f < 1) swath((k) => [-30 + 34 * k * f, -84 + 92 * k * k * f], 12, 0, 1, X.leaf, WHITE, X.green, 10); };
 const byakugo = { is: "Ấn thoi tím giải phóng, gót giáng nứt sàn mạng nhện, sên trắng chúa trồi lên", d: 1.15,
   front: () => { const g = so(0.02, 0.16); fade(() => diamond(0, -60, 1.6 * g), 0.34, 0.5); heelDrop(0.44); contact(0.44, 4, 8, 18); shock(0.44, 0, 8, 66, X.leaf, 6); thrown(0.45, 14, -PI / 2, 3.6, 76, (x, y, i) => W(x, y, 1, i, () => P([[-5, 2], [0, -6], [6, 3]], i % 2 ? X.iron : X.steel)), { y: 22, fall: 80 }); web(0.44, 90); },
