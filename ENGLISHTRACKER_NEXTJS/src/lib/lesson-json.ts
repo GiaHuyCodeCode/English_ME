@@ -127,15 +127,17 @@ function parseQuestion(raw: unknown, index: number, id: number, plays: number, s
   const fixed = typeof raw.kind === 'string' && Object.hasOwn(FIXED_OPTIONS, raw.kind) ? FIXED_OPTIONS[raw.kind] : undefined;
   if (fixed && options.length < 2) {
     const given = normalizeAnswer(answer);
-    const right = fixed.find((o) => [o, o.replace(/[a-z ]/g, '')].some((form) => normalizeAnswer(form) === given));
+    const right = given ? fixed.find((o) => [o, o.replace(/[a-z ]/g, '')].some((form) => normalizeAnswer(form) === given)) : undefined;
     if (!right) throw new Error(`${label}: "answer" phải là ${fixed.map((o) => `"${o}"`).join(', ')}.`);
     return { ...base, kind: 'choice', options: [...fixed], answer: right };
   }
   if (options.length < 2) throw new Error(`${label} cần ít nhất 2 lựa chọn trong "options", hoặc đặt "kind": "gap" nếu là câu điền từ, "tfng" nếu là câu True / False / Not Given.`);
   // The text of the option is stored, not its letter: the server compares it with the option the learner chose.
+  const key = normalizeAnswer(answer);
   const right =
     options.find((o) => o === answer) ??
-    options.find((o) => normalizeAnswer(o) === normalizeAnswer(answer)) ??
+    // With nothing left to compare, such as a symbol alone, every other symbol would look the same.
+    (key ? options.find((o) => normalizeAnswer(o) === key) : undefined) ??
     options[readAnswer(answer, options, label, warnings).charCodeAt(0) - 65];
   return { ...base, kind: 'choice', options, answer: right };
 }

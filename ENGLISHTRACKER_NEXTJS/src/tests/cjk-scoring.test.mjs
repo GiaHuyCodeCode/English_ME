@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { alignDictation, buildDictationHint, canonicalWords, describeErrors } from '../lib/dictation-scoring.ts';
 import { answerMatches, normalizeAnswer } from '../lib/listening-questions.ts';
 import { gapAnswerMatches } from '../lib/quiz-json.ts';
+import { parseLessonJson } from '../lib/lesson-json.ts';
 
 // The server runs the same file (CjkScoringTest.java).
 const cases = JSON.parse(readFileSync(new URL('../../../ENGLISHTRACKER_BACKEND/src/test/resources/cjk-word-cases.json', import.meta.url), 'utf8'));
@@ -41,4 +42,15 @@ test('typed answers keep their Chinese and Japanese characters', () => {
   }
   assert.equal(normalizeAnswer(' 我 喜欢。 '), '我喜欢');
   assert.equal(normalizeAnswer('Đi  học!'), 'đi học');
+});
+
+const lesson = (question) => JSON.stringify({ title: 't', sentences: [{ text: '我喜欢喝茶。' }], questions: [question] });
+
+test('an answer with nothing to compare never picks an option', () => {
+  const right = (q) => parseLessonJson(lesson(q)).questions[0].answer;
+  assert.equal(right({ question: '?', options: ['水', '茶'], answer: '茶' }), '茶');
+  assert.equal(right({ question: '?', options: ['≤', '≥'], answer: 'B' }), '≥');
+  assert.throws(() => right({ question: '?', options: ['≤', '≥'], answer: '=' }), 'a symbol alone must not match the first symbol');
+  assert.throws(() => right({ question: '?', options: ['水', '茶'], answer: '？' }));
+  assert.throws(() => right({ question: '?', kind: 'tfng', answer: '？' }));
 });
