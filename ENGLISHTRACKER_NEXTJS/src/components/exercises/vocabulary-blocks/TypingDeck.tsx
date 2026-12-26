@@ -2,6 +2,7 @@ import { Fragment, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { useFitText } from './useFitText';
 import { ArrowUp, Check, Lightbulb, Volume2 } from 'lucide-react';
 import type { TypingCard } from '@/lib/vocab-card';
+import { hasCjk } from '@/lib/cjk';
 import { diffSpan, hintSteps, isAsking, letterCount, normalizeAnswer, type TypingState } from '@/lib/vocab-typing';
 import styles from './TypingDeck.module.css';
 import { LANGUAGE } from '@/lib/language';
@@ -98,15 +99,19 @@ function panelOf(card: TypingCard, state: TypingState) {
     const steps = hintSteps(card);
     const open = steps.slice(0, state.hint);
     const letters = letterCount(card.word);
+    // A Chinese or Japanese word is so short that its first character would be the answer: only the count is given.
+    const cjk = hasCjk(card.word);
     return {
       title: `Gợi ý ${state.hint} trên ${steps.length}`,
       phonetic: open.includes('phonetic'),
       body: (
         <>
-          <Tiles word={card.word} shown={1} label={`Từ có ${letters} chữ cái`} />
+          <Tiles word={card.word} shown={cjk ? 0 : 1} label={`Từ có ${letters} ${cjk ? 'chữ' : 'chữ cái'}`} />
           {open.includes('synonym')
             ? <Synonym card={card} />
-            : <p className={styles.line}>Bắt đầu bằng <strong lang={LANGUAGE.htmlLang}>{card.word[0]}</strong>, có {letters} chữ cái.</p>}
+            : cjk
+              ? <p className={styles.line}>Từ có {letters} chữ.</p>
+              : <p className={styles.line}>Bắt đầu bằng <strong lang={LANGUAGE.htmlLang}>{card.word[0]}</strong>, có {letters} chữ cái.</p>}
         </>
       ),
     };

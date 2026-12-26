@@ -1,11 +1,13 @@
 'use client';
 
+import { Fragment } from 'react';
 import { Volume2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SentenceNotes } from '@/components/exercises/SentenceNotes';
 import { DeviceVoiceNotice } from '@/components/exercises/DeviceVoiceNotice';
 import { useSentenceAudio } from '@/hooks/useSentenceAudio';
+import { hasCjk } from '@/lib/cjk';
 import { alignDictation, type DictationOp } from '@/lib/dictation-scoring';
 import type { DictationResult, DictationSentence } from '@/lib/types';
 
@@ -32,6 +34,21 @@ export function MarkedWord({ op }: { op: DictationOp }) {
       <span className="sr-only">, đúng là: </span>
       <span className="text-success">{op.target}</span>
     </span>
+  );
+}
+
+/** The words of one marked sentence; Chinese and Japanese are not spaced out character by character. */
+export function MarkedLine({ ops }: { ops: DictationOp[] }) {
+  const word = (op?: DictationOp) => op?.target ?? op?.typed ?? '';
+  return (
+    <>
+      {ops.map((op, i) => (
+        <Fragment key={i}>
+          {i > 0 && !(hasCjk(word(ops[i - 1])) && hasCjk(word(op))) && ' '}
+          <MarkedWord op={op} />
+        </Fragment>
+      ))}
+    </>
   );
 }
 
@@ -71,11 +88,7 @@ export function DictationSentenceReview({
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="break-words text-sm font-medium leading-relaxed text-foreground">
                   {typed
-                    ? alignDictation(s.text, typed).ops.map((op, k) => (
-                        <span key={k}>
-                          <MarkedWord op={op} />{' '}
-                        </span>
-                      ))
+                    ? <MarkedLine ops={alignDictation(s.text, typed).ops} />
                     : s.text}
                 </p>
                 <SentenceNotes sentence={s} />

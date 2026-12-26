@@ -26,7 +26,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { isComposing } from '@/lib/text-input';
 import { EmptyState } from '@/components/ui/empty-state';
-import { MarkedWord } from '@/components/exercises/DictationSentenceReview';
+import { MarkedLine } from '@/components/exercises/DictationSentenceReview';
 
 const BOOK = 'et_listening_practice';
 
@@ -238,7 +238,7 @@ function Practice({
         <div role="status" className="space-y-1">
           <p className="text-sm font-semibold text-destructive">Chưa đúng. So với câu đúng:</p>
           <p className="break-words text-base leading-relaxed">
-            {align.ops.map((op, i) => <span key={i}><MarkedWord op={op} /> </span>)}
+            <MarkedLine ops={align.ops} />
           </p>
         </div>
       )}

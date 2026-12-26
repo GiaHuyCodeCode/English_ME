@@ -2,7 +2,7 @@
 
 import { CheckCircle2, Clock } from 'lucide-react';
 import { AskAi } from '@/components/ai/AskAi';
-import { MarkedWord } from '@/components/exercises/DictationSentenceReview';
+import { MarkedLine } from '@/components/exercises/DictationSentenceReview';
 import { Badge } from '@/components/ui/badge';
 import { formatDurationCompact } from '@/lib/copy';
 import { askWriting, type AiFeedback } from '@/lib/ai';
@@ -19,7 +19,7 @@ export function SentenceFeedback({ typed, model, accuracy }: { typed: string; mo
       {accuracy < 100 && (
         <p className="break-words">
           <span className="text-muted-foreground">Bạn viết: </span>
-          {!typed ? '(trống)' : align.perfect ? typed : align.ops.map((op, i) => <span key={i}><MarkedWord op={op} /> </span>)}
+          {!typed ? '(trống)' : align.perfect ? typed : <MarkedLine ops={align.ops} />}
         </p>
       )}
       {typed && accuracy < 100 && align.perfect && <p className="text-muted-foreground">Các từ đã đúng, chỉ khác cách viết so với câu mẫu.</p>}

@@ -1,4 +1,5 @@
 import { cjkChars, hasCjk } from './cjk';
+import { IS_ENGLISH } from './language';
 import { alignDictation } from './dictation-scoring';
 import type { Assignment, DictationSentence, Submission } from './types';
 
@@ -13,7 +14,7 @@ export const ERROR_LABELS: Record<ErrorKind, { title: string; tip: string }> = {
   function_word: { title: 'Từ ngắn (the, a, to, of…)', tip: 'Các từ ngắn thường đọc rất nhẹ. Hãy nghe lại chậm và chú ý chỗ trước danh từ và động từ.' },
   missing: { title: 'Bỏ sót từ', tip: 'Em hay bỏ sót từ. Hãy nghe thành từng cụm ngắn rồi gõ ngay, đừng đợi nghe hết câu.' },
   spelling: { title: 'Sai chính tả', tip: 'Em nghe đúng nhưng viết sai chữ. Hãy chép các từ này vào sổ từ vựng.' },
-  confusion: { title: 'Nghe nhầm từ', tip: 'Em nghe nhầm sang từ khác (như fifteen và fifty). Hãy luyện các cặp từ dễ lẫn.' },
+  confusion: { title: 'Nghe nhầm từ', tip: `Em nghe nhầm sang từ khác${IS_ENGLISH ? ' (như fifteen và fifty)' : ''}. Hãy luyện các cặp từ dễ lẫn.` },
   extra: { title: 'Gõ thừa từ', tip: 'Em gõ thêm từ không có trong câu. Hãy nghe lại và chỉ gõ những gì nghe thấy.' },
 };
 

@@ -82,7 +82,7 @@ Bài từ vựng, ví dụ tối thiểu:
 
 ```json
 [
-  { "word": "你好", "phonetic": "nǐ hǎo", "meaning": "xin chào", "example": "___，很高兴认识你。", "synonyms": ["您好"] }
+  { "word": "你好", "phonetic": "nǐ hǎo", "pos": "int", "core_meaning": "xin chào", "example": "___，很高兴认识你。", "answer": "你好", "synonyms": ["您好"] }
 ]
 ```
 
