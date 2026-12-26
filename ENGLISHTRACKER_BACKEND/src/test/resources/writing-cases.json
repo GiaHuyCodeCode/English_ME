@@ -1,5 +1,9 @@
 {
   "sentences": [
+    { "typed": "我喜欢喝茶", "answer": "我喜欢喝茶。", "accuracy": 100 },
+    { "typed": "我喜欢茶", "answer": "我喜欢喝茶。", "accuracy": 80 },
+    { "typed": "がくせいです", "answer": "学生です。", "accuracy": 33 },
+    { "typed": "わたしは　がくせい です", "answer": "わたしはがくせいです。", "accuracy": 100 },
     { "typed": "He's gone home", "answer": "He has gone home.", "accuracy": 100 },
     { "typed": "I'd like tea", "answer": "I would like tea.", "accuracy": 100 },
     { "typed": "I wake up at six", "answer": "I wake up at six.", "accuracy": 100 },
@@ -20,6 +24,10 @@
     { "typed": "?!", "answer": "I wake up.", "accuracy": 0 }
   ],
   "exact": [
+    { "typed": "我喜欢喝茶！", "answer": "我喜欢喝茶。", "ok": true },
+    { "typed": "コーヒー", "answer": "ｺｰﾋｰ", "ok": true },
+    { "typed": "我喜欢喝水", "answer": "我喜欢喝茶。", "ok": false },
+    { "typed": "茶喝欢喜我", "answer": "我喜欢喝茶。", "ok": false },
     { "typed": "He's gone home", "answer": "He has gone home.", "ok": true },
     { "typed": "He has gone home", "answer": "He's gone home.", "ok": true },
     { "typed": "I'd like tea", "answer": "I would like tea.", "ok": true },
