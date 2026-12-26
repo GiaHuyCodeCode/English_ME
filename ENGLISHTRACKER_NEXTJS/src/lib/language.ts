@@ -19,5 +19,8 @@ export function languageProfile(value?: string) {
 
 export const LANGUAGE = languageProfile(process.env.NEXT_PUBLIC_APP_LANGUAGE);
 
+/** 'Tiếng Anh', for titles. */
+export const LANGUAGE_TITLE = `T${LANGUAGE.name.slice(1)}`;
+
 /** IPA, the double-click dictionary, the AI voices and the sample decks only exist for English. */
 export const IS_ENGLISH = LANGUAGE.code === 'en';

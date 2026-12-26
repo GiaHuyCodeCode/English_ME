@@ -4,12 +4,13 @@ import { GrammarRules } from '@/components/exercises/GrammarRules';
 import { JsonLessonForm } from '@/components/forms/JsonLessonForm';
 import { answerText, GRAMMAR_JSON_SAMPLE, grammarToJson, parseGrammarJson, readRules } from '@/lib/grammar-json';
 import type { Assignment, QuizQuestion } from '@/lib/types';
+import { LANGUAGE } from '@/lib/language';
 
 const SAMPLES = [
   {
     label: 'Ngữ pháp',
     json: GRAMMAR_JSON_SAMPLE,
-    note: 'Mỗi quy tắc cần "title" và ít nhất một phần: "text", "form", "examples" (câu tiếng Anh: nghĩa tiếng Việt) hoặc "mistake". Câu hỏi: không ghi "kind" là chọn đáp án, "gap" là điền từ, "fix" là viết lại câu sai cho đúng, "order" là xếp từ thành câu. "accept" là các câu khác cũng đúng.',
+    note: `Mỗi quy tắc cần "title" và ít nhất một phần: "text", "form", "examples" (câu ${LANGUAGE.name}: nghĩa tiếng Việt) hoặc "mistake". Câu hỏi: không ghi "kind" là chọn đáp án, "gap" là điền từ, "fix" là viết lại câu sai cho đúng, "order" là xếp từ thành câu. "accept" là các câu khác cũng đúng.`,
   },
 ];
 

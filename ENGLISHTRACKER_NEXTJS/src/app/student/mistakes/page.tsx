@@ -18,6 +18,7 @@ import type { Mistake } from '@/lib/mistakes';
 import { bestAnswer } from '@/lib/sentence-scoring';
 import { currentStudentName, getDueMistakes, getMistakes, rememberAnswer } from '@/lib/student-practice';
 import type { QuizQuestion } from '@/lib/types';
+import { LANGUAGE } from '@/lib/language';
 
 export default function MistakesPage() {
   return (
@@ -212,7 +213,7 @@ function SentencePractice({ question, onAnswer }: { question: QuizQuestion; onAn
       ) : (
         <>
           <label className="block space-y-1.5 text-sm font-medium text-secondary-foreground">
-            Viết câu này bằng tiếng Anh
+            Viết câu này bằng {LANGUAGE.name}
             <Textarea
               value={typed}
               onChange={(e) => setTyped(e.target.value)}

@@ -9,6 +9,7 @@ import { DictionaryPopup } from "@/components/ui/DictionaryPopup";
 import { OfflineBanner } from "@/components/layout/OfflineBanner";
 import { InstallHint } from "@/components/layout/InstallHint";
 import { ServiceWorkerRegister } from "@/components/layout/ServiceWorkerRegister";
+import { IS_ENGLISH, LANGUAGE, LANGUAGE_TITLE } from '@/lib/language';
 
 const plexSans = localFont({
   src: [
@@ -43,9 +44,9 @@ const plexMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Mê English — Luyện tập & Theo dõi Tiếng Anh",
-  applicationName: "Mê English",
-  description: "Nền tảng luyện tập nghe chép, phát âm, từ vựng và theo dõi tiến độ lớp học Mê English.",
+  title: `${LANGUAGE.brand} — Luyện tập & Theo dõi ${LANGUAGE_TITLE}`,
+  applicationName: LANGUAGE.brand,
+  description: `Nền tảng luyện tập nghe chép, phát âm, từ vựng và theo dõi tiến độ lớp học ${LANGUAGE.brand}.`,
   icons: {
     icon: [
       { url: "/icons/favicon-48.png", sizes: "48x48", type: "image/png" },
@@ -56,7 +57,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Mê English",
+    title: LANGUAGE.brand,
   },
 };
 
@@ -90,7 +91,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Suspense fallback={null}>
             <MainLayout>{children}</MainLayout>
           </Suspense>
-          <DictionaryPopup />
+          {IS_ENGLISH && <DictionaryPopup />}
         </AuthGuard>
       </body>
     </html>

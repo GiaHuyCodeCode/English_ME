@@ -1,6 +1,7 @@
 import { HERO_FORM_MILESTONES } from '../../components/exercises/vocabulary-blocks/combat-engine';
 import { REVIEW_INTERVALS } from '../domain-utils';
 import { ENABLE_RACE } from '../hero-gate';
+import { IS_ENGLISH } from '../language';
 import type { HelpTopic, HelpTopicId } from './types';
 
 export const HELP_TOPICS: readonly HelpTopic[] = [
@@ -62,9 +63,9 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   },
   {
     id: 'lobby',
-    title: 'Sảnh học viên & Tra từ nhanh',
+    title: IS_ENGLISH ? 'Sảnh học viên & Tra từ nhanh' : 'Sảnh học viên',
     badge: 'Lộ trình hằng ngày',
-    summary: 'Cách theo dõi bài chưa làm, bài hẹn lịch tương lai và tra từ vựng mọi lúc.',
+    summary: IS_ENGLISH ? 'Cách theo dõi bài chưa làm, bài hẹn lịch tương lai và tra từ vựng mọi lúc.' : 'Cách theo dõi bài chưa làm và bài hẹn lịch tương lai.',
     sections: [
       {
         heading: 'Bảng nhiệm vụ & Trạng thái bài tập',
@@ -73,13 +74,16 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
           'Bạn có thể lọc nhanh bài chưa làm hoặc mở lại các bài đã làm để cải thiện điểm và tốc độ.',
         ],
       },
-      {
-        heading: 'Tra từ nhanh',
-        items: [
-          'Bôi đen bất kỳ từ tiếng Anh nào trên màn hình bài tập hoặc tài liệu để bật thẻ tra từ nhanh gồm phiên âm, nghĩa tiếng Việt và nút nghe phát âm.',
-          'Nhấn nút Hướng dẫn trên thanh điều hướng bất cứ lúc nào để mở lại bảng trợ giúp hoặc chạy lại tour Sảnh / trận thử.',
-        ],
-      },
+      // The double-click dictionary exists for English only.
+      ...(IS_ENGLISH ? [
+        {
+          heading: 'Tra từ nhanh',
+          items: [
+            'Bôi đen bất kỳ từ tiếng Anh nào trên màn hình bài tập hoặc tài liệu để bật thẻ tra từ nhanh gồm phiên âm, nghĩa tiếng Việt và nút nghe phát âm.',
+            'Nhấn nút Hướng dẫn trên thanh điều hướng bất cứ lúc nào để mở lại bảng trợ giúp hoặc chạy lại tour Sảnh / trận thử.',
+          ],
+        },
+      ] : []),
     ],
   },
   {

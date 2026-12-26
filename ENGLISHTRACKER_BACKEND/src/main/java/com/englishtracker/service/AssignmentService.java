@@ -1,5 +1,6 @@
 package com.englishtracker.service;
 
+import com.englishtracker.config.AppLanguage;
 import com.englishtracker.common.ApiException;
 import com.englishtracker.common.DateTimeUtils;
 import com.englishtracker.dto.AssignmentDtos.*;
@@ -59,6 +60,7 @@ public class AssignmentService {
     private final VocabularySessionService vocabularySessionService;
     private final GhostPaceConfigRepository classSettings;
     private final TransactionTemplate autoSrTx;
+    private final AppLanguage language;
 
     public AssignmentService(
             AssignmentRepository assignmentRepository,
@@ -69,8 +71,10 @@ public class AssignmentService {
             VocabularyService vocabularyService,
             VocabularySessionService vocabularySessionService,
             GhostPaceConfigRepository classSettings,
-            PlatformTransactionManager transactionManager
+            PlatformTransactionManager transactionManager,
+            AppLanguage language
     ) {
+        this.language = language;
         this.assignmentRepository = assignmentRepository;
         this.submissionRepository = submissionRepository;
         this.studentRepository = studentRepository;
@@ -176,7 +180,7 @@ public class AssignmentService {
             rw.setTitle("Viết đoạn văn: " + entity.getTitle());
             rw.setType("rewrite_vocab");
             rw.setSkill("Writing");
-            rw.setPassage("Viết một đoạn văn ngắn bằng tiếng Anh, có dùng các từ dưới đây.");
+            rw.setPassage("Viết một đoạn văn ngắn bằng " + language.vietnamese + ", có dùng các từ dưới đây.");
             rw.setKeywords(new ArrayList<>(entity.getKeywords()));
             rw.setDueDate(entity.getDueDate());
             rw.setHidden(entity.isHidden());
@@ -745,7 +749,7 @@ public class AssignmentService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
                     "Bài tập loại \"" + req.type() + "\" đang thiếu thành phần dữ liệu bắt buộc.");
         }
-        if ("multiple_choice".equals(req.type())) GrammarLesson.validate(req.passage(), req.questions());
+        if ("multiple_choice".equals(req.type())) GrammarLesson.validate(req.passage(), req.questions(), language);
     }
 
     @Transactional

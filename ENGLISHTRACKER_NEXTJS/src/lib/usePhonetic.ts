@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { getLocalIPA } from './ipa-dictionary';
+import { IS_ENGLISH } from './language';
 
 const phoneticCache = new Map<string, string>();
 
@@ -94,6 +95,14 @@ export function usePhonetic(text: string | undefined, initialPhonetic?: string) 
     if (!text) {
       setPhonetic('');
       setTokens([]);
+      setLoading(false);
+      return;
+    }
+
+    // No IPA outside English: only a stored transcription (pinyin, kana) shows, and nothing is looked up.
+    if (!IS_ENGLISH) {
+      setPhonetic(initialPhonetic || '');
+      setTokens([{ text, isWord: false, ipa: '' }]);
       setLoading(false);
       return;
     }

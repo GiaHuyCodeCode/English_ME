@@ -9,6 +9,7 @@ import { RhythmBar } from './RhythmBar';
 import { LearnSlides } from './LearnSlides';
 import type { AuditionLearn } from '@/lib/pvp/protocol';
 import styles from './PvpArena.module.css';
+import { LANGUAGE } from '@/lib/language';
 
 export const KIND_LABEL: Record<string, string> = {
   EXAMPLE_BLANK: 'Ví dụ',
@@ -162,7 +163,7 @@ export function PvpAnswerPanel({
             ref={inputRef}
             value={solved && learn ? learn.word : text} onChange={(e) => { if (!solved) setText(e.target.value); }} readOnly={solved} aria-disabled={!q || locked || solved}
             inputMode="text" enterKeyHint="send" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false}
-            aria-label="Gõ từ" placeholder={locked ? 'Sai rồi — chờ 1 giây…' : q ? 'Gõ từ tiếng Anh' : reveal?.missed ? 'Hết giờ rồi' : 'Chuẩn bị khúc tiếp theo…'}
+            aria-label="Gõ từ" placeholder={locked ? 'Sai rồi — chờ 1 giây…' : q ? `Gõ từ ${LANGUAGE.name}` : reveal?.missed ? 'Hết giờ rồi' : 'Chuẩn bị khúc tiếp theo…'}
             className={`${compact ? 'min-h-[44px] text-lg lg:min-h-[48px] lg:text-xl' : 'min-h-[48px] text-lg lg:min-h-[60px] lg:text-2xl'} w-full rounded-md border bg-white/90 px-3 text-black ${(!q || locked) && !solved ? 'opacity-70' : ''} ${solved ? styles.solved : ''}`}
           />
           <button type="submit" disabled={!q || locked || solved || !text.trim()} onMouseDown={(e) => e.preventDefault()} className={`tower-cta rounded-md border px-5 font-bold disabled:opacity-50 ${compact ? 'min-h-[44px] lg:min-h-[48px]' : 'min-h-[48px] lg:min-h-[60px] lg:px-8 lg:text-lg'}`}>{solved ? '✓' : 'Gửi'}</button>

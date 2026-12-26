@@ -48,6 +48,7 @@ import { isNetworkFailure, isOffline, isOfflineGuest, isServerWaking, NEEDS_NETW
 import { warmOfflinePractice } from '@/lib/offline-warm';
 import { useScrollLock } from '@/lib/use-scroll-lock';
 import styles from './QuestLobby.module.css';
+import { LANGUAGE } from '@/lib/language';
 
 const stations = {
   practice: { label: 'Luyện tập', icon: Dumbbell },
@@ -456,7 +457,7 @@ export function QuestLobby() {
     <div className={styles.lobby}>
       <header className={styles.header}>
         <div className={styles.titleBlock}>
-          <h1 className="tower-heading">Sảnh học tập Mê English</h1>
+          <h1 className="tower-heading">Sảnh học tập {LANGUAGE.brand}</h1>
           <p className={styles.intro}>Chọn một khu trong sảnh để bắt đầu.</p>
           {king && (
             <p className={styles.kingLine}>

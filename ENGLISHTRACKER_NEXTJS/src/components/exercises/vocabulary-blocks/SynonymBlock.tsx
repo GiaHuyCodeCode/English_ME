@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { WordIpa } from '@/components/ui/WordIpa';
+import { LANGUAGE } from '@/lib/language';
 
 interface SynonymBlockProps {
   vocabCards: VocabCard[];
@@ -103,7 +104,7 @@ export function SynonymBlock({
         <div className="w-full max-w-xl space-y-3 rounded-lg border border-border-strong bg-rail p-4">
           <div className="flex items-center justify-center gap-2">
             <Search className="h-5 w-5 text-primary" aria-hidden="true" />
-            <h3 className="text-sm font-semibold text-foreground">Tìm từ tiếng Anh tương đương</h3>
+            <h3 className="text-sm font-semibold text-foreground">Tìm từ {LANGUAGE.name} tương đương</h3>
           </div>
 
           {hasSynonyms ? (

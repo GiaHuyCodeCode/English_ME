@@ -13,6 +13,7 @@ import { lessonKind } from '@/lib/writing-grade';
 import { FilePdf } from '@/components/ui/FilePdf';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LANGUAGE } from '@/lib/language';
 
 const categories = [
   { type: 'vocabulary', title: 'Luyện từ vựng', task: 'Học từ qua thẻ, nghe chép, nối từ và phát âm.', Icon: BookOpen },
@@ -20,9 +21,9 @@ const categories = [
   { type: 'vocab_context', title: 'Từ vựng ngữ cảnh', task: 'Đọc đoạn văn và điền từ đúng vào ngữ cảnh.', Icon: ScrollText },
   { type: 'multiple_choice', title: 'Trắc nghiệm tự luyện', task: 'Luyện trả lời câu hỏi và xem giải thích.', Icon: ListChecks },
   { type: 'grammar_lesson', title: 'Ngữ pháp', task: 'Đọc quy tắc rồi làm bài tập.', Icon: NotebookText },
-  { type: 'rewrite_vocab', title: 'Luyện viết', task: 'Viết câu, đoạn văn hoặc bài luận bằng tiếng Anh.', Icon: PencilLine },
+  { type: 'rewrite_vocab', title: 'Luyện viết', task: `Viết câu, đoạn văn hoặc bài luận bằng ${LANGUAGE.name}.`, Icon: PencilLine },
   { type: 'free_speaking', title: 'Nói tự do', task: 'Trả lời câu hỏi bằng lời của bạn.', Icon: MessageCircle },
-  { type: 'dictation', title: 'Nghe chép', task: 'Nghe câu tiếng Anh rồi gõ lại nội dung.', Icon: Headphones },
+  { type: 'dictation', title: 'Nghe chép', task: `Nghe câu ${LANGUAGE.name} rồi gõ lại nội dung.`, Icon: Headphones },
   { type: 'shadowing', title: 'Luyện nói', task: 'Nghe mẫu và luyện phát âm theo.', Icon: Mic },
   { type: 'grammar', title: 'Tài liệu ngữ pháp', task: 'Đọc tài liệu PDF và học phần lý thuyết.', Icon: FilePdf },
 ] satisfies { type: LessonKind; title: string; task: string; Icon: React.ComponentType<{ className?: string }> }[];

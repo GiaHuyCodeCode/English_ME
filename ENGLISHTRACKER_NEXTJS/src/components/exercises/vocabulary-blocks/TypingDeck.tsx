@@ -4,6 +4,7 @@ import { ArrowUp, Check, Lightbulb, Volume2 } from 'lucide-react';
 import type { TypingCard } from '@/lib/vocab-card';
 import { diffSpan, hintSteps, isAsking, letterCount, normalizeAnswer, type TypingState } from '@/lib/vocab-typing';
 import styles from './TypingDeck.module.css';
+import { LANGUAGE } from '@/lib/language';
 
 const POS_NAMES: Record<string, string> = {
   n: 'danh từ', noun: 'danh từ', v: 'động từ', verb: 'động từ', adj: 'tính từ', adjective: 'tính từ',
@@ -74,7 +75,7 @@ function Row({ label, children, note }: { label: string; children: ReactNode; no
 function Synonym({ card }: { card: TypingCard }) {
   const first = card.synonyms[0];
   if (!first) return null;
-  return <p className={styles.line}>Đồng nghĩa: <span className={styles.chip} lang="en">{first.word}</span> {first.note}</p>;
+  return <p className={styles.line}>Đồng nghĩa: <span className={styles.chip} lang={LANGUAGE.htmlLang}>{first.word}</span> {first.note}</p>;
 }
 
 function Collocations({ card, label }: { card: TypingCard; label: string }) {
@@ -82,7 +83,7 @@ function Collocations({ card, label }: { card: TypingCard; label: string }) {
   return (
     <p className={`${styles.phrases} ${styles.extra}`}>
       <span>{label}:</span>
-      {card.collocation.map((phrase) => <span key={phrase} className={styles.phrase} lang="en">{phrase}</span>)}
+      {card.collocation.map((phrase) => <span key={phrase} className={styles.phrase} lang={LANGUAGE.htmlLang}>{phrase}</span>)}
     </p>
   );
 }
@@ -105,7 +106,7 @@ function panelOf(card: TypingCard, state: TypingState) {
           <Tiles word={card.word} shown={1} label={`Từ có ${letters} chữ cái`} />
           {open.includes('synonym')
             ? <Synonym card={card} />
-            : <p className={styles.line}>Bắt đầu bằng <strong lang="en">{card.word[0]}</strong>, có {letters} chữ cái.</p>}
+            : <p className={styles.line}>Bắt đầu bằng <strong lang={LANGUAGE.htmlLang}>{card.word[0]}</strong>, có {letters} chữ cái.</p>}
         </>
       ),
     };
@@ -123,7 +124,7 @@ function panelOf(card: TypingCard, state: TypingState) {
           {/* A right answer is already in the input and the sentence; only another base form is news. */}
           {!right && <Tiles word={card.word} />}
           {right && normalizeAnswer(card.word) !== normalizeAnswer(card.answer) && (
-            <p className={styles.line}>Từ gốc: <strong lang="en">{card.word}</strong></p>
+            <p className={styles.line}>Từ gốc: <strong lang={LANGUAGE.htmlLang}>{card.word}</strong></p>
           )}
           <Synonym card={card} />
           <Collocations card={card} label="Cụm từ" />
@@ -228,7 +229,7 @@ export function TypingDeck({ card, state, value, inputRef, onChange, onAction, o
             <Volume2 size={19} strokeWidth={2.1} aria-hidden="true" />
           </button>
         </div>
-        <p className={styles.sentence} lang="en">
+        <p className={styles.sentence} lang={LANGUAGE.htmlLang}>
           {card.sentence.map((part, idx) => (
             <Fragment key={idx}>
               {idx > 0 && (
@@ -284,8 +285,8 @@ export function TypingDeck({ card, state, value, inputRef, onChange, onAction, o
           autoCorrect="off"
           spellCheck={false}
           enterKeyHint="done"
-          placeholder={state.step === 'retry' || filled ? 'Gõ lại từ trí nhớ' : 'Gõ từ tiếng Anh'}
-          aria-label="Nhập từ vựng tiếng Anh"
+          placeholder={state.step === 'retry' || filled ? 'Gõ lại từ trí nhớ' : `Gõ từ ${LANGUAGE.name}`}
+          aria-label={`Nhập từ vựng ${LANGUAGE.name}`}
           aria-invalid={state.step !== 'correct' && !asking || undefined}
         />
         {state.step === 'correct' && <span className={styles.tick} aria-hidden="true"><Check size={24} strokeWidth={3} /></span>}
