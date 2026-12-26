@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { collectMistakes } from '../lib/mistakes.ts';
+import { collectMistakes, recordMistake, wrongToRedo } from '../lib/mistakes.ts';
 import { MultipleChoiceExercise } from '../components/exercises/MultipleChoiceExercise.tsx';
 import { ComprehensionStage } from '../components/exercises/ComprehensionStage.tsx';
 
@@ -93,4 +93,32 @@ test('the lesson components show one question without any way to hand in', () =>
   const stage = (props) => renderToStaticMarkup(h(ComprehensionStage, { sentences: [], questions: [q(1)], plays: 0, ...props }));
   assert.match(stage({ onFinish() {} }), /Phần 1.*1\. Q1/s);
   assert.ok(!/Phần 1|1\. Q1/.test(stage({ onAnswer() {} })));
+});
+
+test('a mistake leaves only after right first answers on two different days', () => {
+  const [item] = collect([sub()], [lesson()]);
+  let done = recordMistake({}, item, true, '2026-12-20');
+  done = recordMistake(done, item, true, '2026-12-20');
+  assert.deepEqual(collect([sub()], [lesson()], { done }).map((i) => i.days), [['2026-12-20']]);
+  done = recordMistake(done, item, true, '2026-12-21');
+  assert.deepEqual(collect([sub()], [lesson()], { done }), []);
+});
+
+test('a wrong answer clears the recorded days, and a newer attempt starts again', () => {
+  const [item] = collect([sub()], [lesson()]);
+  let done = recordMistake({}, item, true, '2026-12-20');
+  done = recordMistake(done, item, false, '2026-12-21');
+  done = recordMistake(done, item, true, '2026-12-22');
+  assert.deepEqual(collect([sub()], [lesson()], { done })[0].days, ['2026-12-22']);
+  done = recordMistake(done, item, true, '2026-12-23');
+  assert.deepEqual(collect([sub({ durationMs: 4000 })], [lesson()], { done })[0].days, []);
+});
+
+test('a result screen counts what this piece of work still has to redo', () => {
+  assert.deepEqual(wrongToRedo(sub(), lesson()), { questions: 1, sentences: 0 });
+  const [item] = collect([sub()], [lesson()]);
+  assert.equal(wrongToRedo(sub(), lesson(), { done: recordMistake({}, item, true, '2026-12-20'), day: '2026-12-20' }).questions, 0);
+  const typed = (studentText, accuracy) => ({ sentenceId: 1, studentText, accuracy, errors: [], replayCount: 0 });
+  const dictation = lesson({ type: 'dictation', questions: [] });
+  assert.equal(wrongToRedo(sub({ dictationResults: [typed('He go', 50), typed('ok', 100), typed('', 0)] }), dictation).sentences, 1);
 });

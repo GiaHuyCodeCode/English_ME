@@ -1,6 +1,6 @@
 import { resolveSubmissionAnswers } from './domain-utils';
 import { wholeClip } from './lesson-audio';
-import { jsonList, lessonSentences } from './listening-errors';
+import { isFixed, jsonList, lessonSentences, recordPractice } from './listening-errors';
 import { answerMatches, usableQuestions } from './listening-questions';
 import { isAssignmentVisibleToStudent } from './quest-map';
 import { quizAnswerMatches } from './quiz-json';
@@ -9,12 +9,27 @@ import type { Assignment, DictationSentence, QuizAnswerResult, QuizQuestion, Sub
 
 export const MAX_MISTAKES = 20;
 
-/** Items answered right in practice: the item's key, and the saved attempt that had it wrong. */
-export type MistakeLog = Record<string, string>;
+/**
+ * Practice results by item key, for the saved attempt that had it wrong. A bare string is an item fixed
+ * before two days were asked for; it stays fixed.
+ */
+export type MistakeLog = Record<string, string | { attempt: string; days: string[] }>;
+
+const daysFor = (entry: MistakeLog[string] | undefined, attempt: string) =>
+  typeof entry === 'object' && entry?.attempt === attempt && Array.isArray(entry.days) ? entry.days : [];
+
+/** One first-round answer in practice. */
+export function recordMistake(log: MistakeLog, { key, attempt }: { key: string; attempt: string }, correct: boolean, day: string): MistakeLog {
+  const { [key]: entry, ...rest } = log;
+  if (!correct) return rest;
+  return { ...rest, [key]: { attempt, days: recordPractice({ [key]: daysFor(entry, attempt) }, key, true, day)[key] } };
+}
 
 export type Mistake = {
   key: string;
   attempt: string;
+  /** Days it was answered right since it was last wrong. */
+  days: string[];
   kind: 'quiz' | 'listening' | 'sentence';
   assignmentId: string;
   assignmentTitle: string;
@@ -89,10 +104,12 @@ export function collectMistakes(
       if (!question) continue;
       const stands = sameQuestion(type, saved, question) && stillWrong(type, saved, question);
       const key = `${assignment.id}:${question.id}`;
-      if (!stands || done[key] === attempt) continue;
+      const days = daysFor(done[key], attempt);
+      if (!stands || done[key] === attempt || isFixed({ [key]: days }, key)) continue;
       items.push({
         key,
         attempt,
+        days,
         kind: type === 'dictation' ? 'listening' : type === 'rewrite_vocab' ? 'sentence' : 'quiz',
         assignmentId: assignment.id,
         assignmentTitle: assignment.title,
@@ -105,4 +122,14 @@ export function collectMistakes(
     }
   }
   return items;
+}
+
+/** What one piece of work sends to the mistake book and the listening book, for the link on its result screen. */
+export function wrongToRedo(sub: Submission, assignment: Assignment, { done = {}, day = '' }: { done?: MistakeLog; day?: string } = {}) {
+  return {
+    questions: collectMistakes([sub], [assignment], { done, limit: Infinity }).filter((m) => !m.days.includes(day)).length,
+    sentences: assignment.type === 'dictation' && !sub.isTeacherSynced
+      ? jsonList<{ studentText?: string; accuracy?: number }>(sub.dictationResults).filter((r) => r.studentText && (r.accuracy ?? 0) < 100).length
+      : 0,
+  };
 }

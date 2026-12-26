@@ -27,6 +27,7 @@ import {
 } from '@/lib/local-store';
 import { quizAnswerMatches } from '@/lib/quiz-json';
 import { clearAssignmentDraft, clearDraftText } from '@/lib/draft-store';
+import { RetryMistakesLink } from '@/components/review/RetryMistakesLink';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { getPracticeAvailability, NEEDS_NETWORK_LABEL } from '@/lib/offline';
 import { isAssignmentVisibleToStudent } from '@/lib/quest-map';
@@ -399,6 +400,7 @@ function ExercisePageContent() {
         durationMs: Date.now() - startTimeRef.current,
         idempotencyKey: submitKey.keyFor(answers),
       });
+      clearDraftText(id, name);
       handleSavedSubmission(sub);
     } catch (err: any) {
       if (err instanceof BffRequestError && err.code === 'HERO_REQUIRED') {
@@ -629,6 +631,8 @@ function ExercisePageContent() {
             <PracticeNotice />
           )}
 
+          {!isPractice && <RetryMistakesLink submission={displayResult} assignment={assignment} />}
+
           {!hasValidContent ? (
             <EmptyState
               icon={<Compass className="h-6 w-6" />}
@@ -664,6 +668,7 @@ function ExercisePageContent() {
                   questions={assignment.questions}
                   passage={assignment.passage || undefined}
                   onSubmit={handleQuizSubmit}
+                  onRestore={(elapsedMs) => { startTimeRef.current = Date.now() - elapsedMs; }}
                   isSubmitting={isSubmitting}
                   result={displayResult?.quizAnswers}
                   durationMs={displayResult?.durationMs}

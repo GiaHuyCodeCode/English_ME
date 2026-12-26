@@ -55,6 +55,19 @@ export function clearDraftText(assignmentId: string, studentName: string): boole
   return key ? safeLocalStorageRemove(key) : false;
 }
 
+/** Answers of an unfinished lesson. `content` is what the lesson asked: a draft of another version is dropped. */
+export function saveAnswerDraft(assignmentId: string, studentName: string, content: unknown, data: unknown): boolean {
+  return saveDraftText(assignmentId, studentName, { content: JSON.stringify(content), data });
+}
+
+export function readAnswerDraft<T>(assignmentId: string, studentName: string, content: unknown): T | null {
+  const saved = readDraftText<{ content?: string; data?: T }>(assignmentId, studentName);
+  if (!saved) return null;
+  if (saved.content === JSON.stringify(content) && saved.data) return saved.data;
+  clearDraftText(assignmentId, studentName);
+  return null;
+}
+
 export function listDraftAssignmentIds(studentName: string): string[] {
   if (typeof window === 'undefined') return [];
   const student = String(studentName || '').trim().toLowerCase();
