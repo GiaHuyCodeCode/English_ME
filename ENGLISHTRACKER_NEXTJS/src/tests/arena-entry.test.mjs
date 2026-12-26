@@ -5,6 +5,7 @@ import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 import { ENABLE_RACE, buildHeroGateRedirect } from '../lib/hero-gate.ts';
+import { reviewBacklogNote } from '../lib/copy.ts';
 
 const vocabPageSource = readFileSync(new URL('../app/student/vocabulary/page.tsx', import.meta.url), 'utf8');
 const questLobbySource = readFileSync(new URL('../components/map/QuestLobby.tsx', import.meta.url), 'utf8');
@@ -88,6 +89,7 @@ function mount(params, preview = { mode: 'dictation', deckVersion: 'deck-1', car
         };
       }
       if (name === '@/lib/vocab-review') return api;
+      if (name === '@/lib/copy') return { reviewBacklogNote };
       if (name === '@/lib/hero-gate') return { ENABLE_RACE, buildHeroGateRedirect };
       if (name === '@/lib/api-client') return { BffRequestError: class BffRequestError extends Error {} };
       return new Proxy({}, { get: (_, key) => key });
