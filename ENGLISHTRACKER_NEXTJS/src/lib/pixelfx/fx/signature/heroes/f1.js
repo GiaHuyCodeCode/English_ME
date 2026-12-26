@@ -38,8 +38,8 @@ const flanchet = d(
 );
 const hell = d(
   // Hell Memories: the whole leg alight, wheeling over twice and dropped from above with its own afterimages.
-  () => { const f = si(0.04, 0.3); if (u < 0.5) for (let i = 3; i >= 0; i--) { const g = max(0, f - i * 0.12); F(1 - i * 0.24, () => { const an = -PI * 0.95 + g * PI * 0.95 * 1.5; leg(cos(an) * 34, -12 + sin(an) * 34, an + 0.4, 1.6, 2); }); } contact(0.3, 0, -10, 16); burst(0.3, 0, -10, 78, 16, X.gold, 4); if (u > 0.3) gone(0.7, 0.92, () => brow(-2, -62, 1.5 * so(0.3, 0.4), X.gold)); brand(0.34, 0, -6); },
-  () => { hush(up(0, 0.08, 0.68, 0.94), 108); if (u > 0.3) gone(0.66, 0.9, () => { const g = so(0.3, 0.44); column(0, 22 * g, 94 * g, [X.red, X.orange, X.gold]); for (const x of [-52, 52]) column(x, 12 * g, 56 * g, [X.wine, X.red, X.orange]); }); cracks(0.3, 8, 58); shock(0.3, 0, -8, 88, X.orange, 9); },
+  () => { const f = si(0.04, 0.3); if (u < 0.5) for (let i = 2; i >= 0; i--) { const g = max(0, f - i * 0.14); F(1 - i * 0.3, () => { const an = -PI * 0.95 + g * PI * 0.95 * 1.5; leg(cos(an) * 34, -12 + sin(an) * 34, an + 0.4, 1.5, i ? 0 : 2); }); } contact(0.3, 0, -10, 16); burst(0.3, 0, -10, 70, 10, X.gold, 4); if (u > 0.3) gone(0.7, 0.92, () => brow(-2, -62, 1.5 * so(0.3, 0.4), X.gold)); brand(0.34, 0, -6); },
+  () => { hush(up(0, 0.08, 0.68, 0.94), 108); if (u > 0.3) gone(0.66, 0.9, () => { const g = so(0.3, 0.44); column(0, 18 * g, 92 * g, [X.red, X.orange]); for (const x of [-52, 52]) column(x, 10 * g, 54 * g, [X.wine, X.orange]); }); cracks(0.3, 8, 58); shock(0.3, 0, -8, 88, X.orange, 9); },
 );
 export const SANJI = { poitrine, skywalk, flanchet, hell };
 
@@ -141,13 +141,13 @@ const mugen = d(
 );
 const aka = d(
   // Reversal red: a small red orb at the fingertips, then everything in front of it is thrown away.
-  () => { const f = si(0.04, HIT), x = -64 + 60 * f; if (u < HIT) { orb(x, -10, 8 + 4 * sin(u * 60), X.red, X.pink); } contact(HIT, 0, -10, 16); gone(0.55, 0.8, () => { if (u > HIT) for (let i = 0; i < 9; i++) { const an = -1.1 + i * 0.27, g = so(HIT, HIT + 0.3); B(...at(0, -10, an, 14 + 30 * g), ...at(0, -10, an, 30 + 82 * g), 6 * (1 - g) + 1.6, i % 2 ? X.red : X.wine); } }); },
-  () => { hush(up(0, 0.06, 0.55, 0.84), 84); for (let i = 0; i < 2; i++) { const g = s(HIT + i * 0.08, 0.6 + i * 0.08); if (g > 0 && g < 1) E(4 + 34 * g, -10, 8 + 26 * g, 16 + 42 * g, i ? X.pink : X.red, 1 - g); } },
+  () => { const f = si(0.04, HIT), x = -64 + 60 * f; if (u < HIT) { orb(x, -10, 8 + 4 * sin(u * 60), X.red, X.pink); } contact(HIT, 0, -10, 16); gone(0.55, 0.8, () => { if (u > HIT) for (let i = 0; i < 9; i++) { const an = i * TAU / 9, g = so(HIT, HIT + 0.3); B(...at(-4, -10, an, 10 + 22 * g), ...at(-4, -10, an, 24 + 46 * g), 6 * (1 - g) + 1.6, i % 2 ? X.red : X.wine); } }); },
+  () => { hush(up(0, 0.06, 0.55, 0.84), 84); for (let i = 0; i < 2; i++) { const g = s(HIT + i * 0.08, 0.6 + i * 0.08); if (g > 0 && g < 1) E(-4, -10, 14 + 30 * g, 16 + 36 * g, i ? X.pink : X.red, 1 - g); } },
 );
 const eyes = d(
   // Six Eyes: the blindfold slides off two blazing blue eyes above, and the target is read through.
-  () => { const g = so(0, 0.2); gone(0.74, 0.94, () => { for (const q of [-1, 1]) { const x = q * 30, y = -56; P([[x - 20, y], [x, y - 10 * g - 1], [x + 20, y], [x, y + 9 * g + 1]], X.black); P([[x - 16, y], [x, y - 7 * g - 0.5], [x + 16, y], [x, y + 6 * g + 0.5]], WHITE); D(x, y, 7 * g, X.blue); D(x, y, 4 * g, X.ice); D(x, y, 1.8 * g, X.black); D(x - 2, y - 2, 1.6 * g, WHITE); } const off = so(0.14, 0.5); B(-58 - 20 * off, -56 + 40 * off, 58 - 20 * off, -56 + 48 * off, 7, X.black, 1 - off); }); contact(0.4, 0, -10, 13); },
-  () => { hush(up(0, 0.1, 0.68, 0.92), 100); if (u > 0.3) gone(0.6, 0.86, () => { for (const q of [-1, 1]) { const g = so(0.3, 0.42); B(q * 30, -56, q * 30 * (1 - g), -56 + 46 * g, 4, X.ice); B(q * 30, -56, q * 30 * (1 - g), -56 + 46 * g, 1.6, WHITE); } }); shock(0.42, 0, -10, 60, X.blue, 6); },
+  () => { const g = so(0, 0.12); if (u > HIT - 0.04) gone(0.5, 0.72, () => { for (const q of [-1, 1]) { const k = so(HIT - 0.04, HIT + 0.02); B(q * 30, -56, q * 30 * (1 - k), -56 + 46 * k, 5, X.ice); B(q * 30, -56, q * 30 * (1 - k), -56 + 46 * k, 2, WHITE); } }); gone(0.74, 0.94, () => { for (const q of [-1, 1]) { const x = q * 30, y = -56; P([[x - 20, y], [x, y - 10 * g - 1], [x + 20, y], [x, y + 9 * g + 1]], X.black); P([[x - 16, y], [x, y - 7 * g - 0.5], [x + 16, y], [x, y + 6 * g + 0.5]], WHITE); D(x, y, 7 * g, X.blue); D(x, y, 4 * g, X.ice); D(x, y, 1.8 * g, X.black); D(x - 2, y - 2, 1.6 * g, WHITE); } const off = so(0.14, 0.5); B(-58 - 20 * off, -56 + 40 * off, 58 - 20 * off, -56 + 48 * off, 7, X.black, 1 - off); }); contact(HIT, 0, -10, 16); },
+  () => { hush(up(0, 0.1, 0.68, 0.92), 100); shock(HIT, 0, -10, 60, X.blue, 6); },
 );
 export const GOJO = { mugen, aka, eyes };
 
