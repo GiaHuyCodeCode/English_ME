@@ -26,14 +26,14 @@ test('Random mode lineups only ever contain chest heroes', () => {
   }
 });
 
-test('Random mode shows each hero at its permanent star', () => {
-  const chest = cards([regular[0], 3], [regular[1], 1]);
+test('Random mode lifts the hero to the streak level, never below its own star', () => {
+  const chest = cards([regular[0], 1], [regular[1], 3]);
   const setup = resolveBattleHeroes({ mode: 'NORMAL', hero: 'RANDOM' }, chest);
-  const line = [regular[0], regular[1], regular[0], regular[1], regular[0]];
-  const t = INITIAL_HERO_TRANSFORM_STATE;
-  assert.equal(visualForm(setup, { ...t, form: 0 }, initialStarState(1), line), 3);
-  assert.equal(visualForm(setup, { ...t, form: 1 }, initialStarState(1), line), 1);
-  assert.equal(permanentStar(setup, regular[0]), 3);
+  const shown = (id) => [0, 1, 2, 3, 4].map((form) =>
+    visualForm(setup, { ...INITIAL_HERO_TRANSFORM_STATE, form }, initialStarState(1), Array(5).fill(id)));
+  assert.deepEqual(shown(regular[0]), [1, 2, 3, 4, 4]);
+  assert.deepEqual(shown(regular[1]), [3, 3, 3, 4, 4]);
+  assert.equal(permanentStar(setup, regular[1]), 3);
 });
 
 test('Fixed mode: one hero fills every slot and the form follows the in-match star', () => {

@@ -335,6 +335,9 @@
 .pageControls { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 10px; font-size: 0.875rem; font-weight: 700; }
 .pageControls button { min-width: 64px; min-height: 44px; padding: 6px 10px; border: 1px solid #a57b60; border-radius: 6px; }
 .pageControls button:disabled { opacity: 0.45; cursor: not-allowed; }
+.practiceTabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.practiceTabs button { min-height: 44px; padding: 8px 10px; border: 1px solid #a57b60; border-radius: 6px; font-weight: 700; cursor: pointer; }
+.practiceTabs button[aria-pressed='true'] { background: #6b3f2a; border-color: #6b3f2a; color: #fff; }
 .detailToggle { min-height: 44px; padding: 10px 0; font-weight: 700; cursor: pointer; }
 .subheading { font-size: 1.125rem; font-weight: 700; }
 .list { list-style: disc; padding-inline-start: 1.5rem; }

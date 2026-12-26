@@ -92,7 +92,8 @@ export function rerollLineup(
 }
 
 /**
- * The form the hero is drawn with. Hero chỉ định: its in-match star (★n is Form n). Random: the hero's permanent star.
+ * The form the hero is drawn with. Hero chỉ định: its in-match star (★n is Form n). Random: the streak level
+ * (slot 0-4 is ★1, ★2, ★3, ★4, ★4), or the hero's permanent star when that is higher.
  */
 export function visualForm(
   setup: BattleHeroSetup,
@@ -102,7 +103,8 @@ export function visualForm(
 ): HeroForm {
   if (setup.emptyChest) return transform.form;
   if (setup.hero === 'FIXED') return stars.star as HeroForm;
-  return permanentStar(setup, lineup[transform.form]) as HeroForm;
+  const level = Math.min(4, transform.form + 1);
+  return Math.max(level, permanentStar(setup, lineup[transform.form])) as HeroForm;
 }
 
 /**

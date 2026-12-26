@@ -42,6 +42,8 @@ import { gradeContext, gradeKeywords, gradeWriting, hasEssay, isWritingTasks, le
 import { LEGACY_REWRITE_PROMPT } from '@/lib/writing-json';
 import { VocabularyExercise, type VocabularySubmissionSession } from '@/components/exercises/VocabularyExercise';
 import { BffRequestError } from '@/lib/api-client';
+import { finishVocabularySession } from '@/lib/vocab-review';
+import { refreshGachaState } from '@/lib/gacha/store';
 import { generateUUID } from '@/lib/utils';
 import { createSubmitKey } from '@/lib/submit-key';
 import { GrammarPdfExercise } from '@/components/exercises/GrammarPdfExercise';
@@ -319,6 +321,24 @@ function ExercisePageContent() {
           durationMs,
           submittedAt: new Date().toISOString(),
         });
+        return;
+      }
+      // Practising an SR deck pays coins and MP through its session, without touching the handed-in score or the schedule.
+      if (isPractice && assignment?.type === 'repetition' && session?.id) {
+        const res = await finishVocabularySession(session.id, session.answers, session.milestonesMs, session.wordIdsByHero);
+        setResult({
+          id: res.id,
+          assignmentId: id,
+          assignmentTitle: assignment.title,
+          assignmentType: assignment.type,
+          studentName: name,
+          score: res.score,
+          vocabAnswers: res.answers,
+          durationMs: res.durationMs,
+          submittedAt: new Date().toISOString(),
+          reward: res.reward,
+        });
+        void refreshGachaState().catch(() => {});
         return;
       }
       const sub = await submitVocabularyAssignment({
