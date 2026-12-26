@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { answerMatches, gradeComprehension, lessonPlays, normalizeAnswer, savedComprehension, usableQuestions } from '../lib/listening-questions.ts';
 
 const choice = { id: 1, question: 'Where?', options: ['A', 'B', 'C'], answer: 'B', explanation: 'x' };
@@ -41,4 +42,10 @@ test('the saved result is read only when it is well formed', () => {
   assert.equal(savedComprehension({ comprehension: { correct: 'x', total: 3 } }), null);
   assert.equal(savedComprehension({ comprehension: { correct: 0, total: 0 } }), null);
   assert.equal(savedComprehension(null), null);
+});
+
+/** SubmissionServiceTest runs the same file against the server. */
+test('gap answers are graded like dictation', () => {
+  const cases = JSON.parse(readFileSync(new URL('../../../ENGLISHTRACKER_BACKEND/src/test/resources/listening-gap-cases.json', import.meta.url), 'utf8'));
+  for (const c of cases) assert.equal(answerMatches({ ...gap, answer: c.answer, accept: c.accept }, c.typed), c.ok, JSON.stringify(c));
 });

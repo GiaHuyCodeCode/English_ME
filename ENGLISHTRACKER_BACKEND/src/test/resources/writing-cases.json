@@ -1,5 +1,7 @@
 {
   "sentences": [
+    { "typed": "He's gone home", "answer": "He has gone home.", "accuracy": 100 },
+    { "typed": "I'd like tea", "answer": "I would like tea.", "accuracy": 100 },
     { "typed": "I wake up at six", "answer": "I wake up at six.", "accuracy": 100 },
     { "typed": "  i WAKE   up at six!! ", "answer": "I wake up at six.", "accuracy": 100 },
     { "typed": "I wake up at 6.", "answer": "I wake up at six.", "accuracy": 100 },
@@ -18,6 +20,23 @@
     { "typed": "?!", "answer": "I wake up.", "accuracy": 0 }
   ],
   "exact": [
+    { "typed": "He's gone home", "answer": "He has gone home.", "ok": true },
+    { "typed": "He has gone home", "answer": "He's gone home.", "ok": true },
+    { "typed": "I'd like tea", "answer": "I would like tea.", "ok": true },
+    { "typed": "I would like tea", "answer": "I'd like tea.", "ok": true },
+    { "typed": "I'd finished it", "answer": "I had finished it.", "ok": true },
+    { "typed": "My favorite color is red", "answer": "My favourite colour is red.", "ok": true },
+    { "typed": "I am 25", "answer": "I am twenty-five.", "ok": true },
+    { "typed": "It costs 15 pounds", "answer": "It costs £15.", "ok": true },
+    { "typed": "Meet me at the café", "answer": "Meet me at the café.", "ok": true },
+    { "typed": "I had like tea", "answer": "I'd like tea.", "ok": false },
+    { "typed": "I would better go", "answer": "I'd better go.", "ok": false },
+    { "typed": "He is got a car", "answer": "He's got a car.", "ok": false },
+    { "typed": "She is a cat", "answer": "She has a cat.", "ok": false },
+    { "typed": "I have two book", "answer": "I have two books.", "ok": false },
+    { "typed": "He is gone home", "answer": "He has gone home.", "ok": false },
+    { "typed": "I dont know", "answer": "I don't know.", "ok": false },
+    { "typed": "She has a cook", "answer": "She's a cook.", "ok": false },
     { "typed": "she has seen it", "answer": "She has seen it.", "ok": true },
     { "typed": "She’s seen it.", "answer": "She has seen it.", "ok": true },
     { "typed": "She's late.", "answer": "She is late.", "ok": true },

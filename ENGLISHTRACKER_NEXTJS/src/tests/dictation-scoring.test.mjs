@@ -112,5 +112,12 @@ test('hints grow with attempts as before', () => {
   assert.equal(buildDictationHint('She wants two tickets', 'She want two tickets', 1), 'She w**** *** *******');
   assert.equal(buildDictationHint('She wants two tickets', 'wants two tickets', 2), 'S** ***** *** *******');
   assert.equal(buildDictationHint('She wants two tickets', '', 6), 'She wants two tickets');
-  assert.equal(buildDictationHint('I like tea', 'I like tea very', 1), 'I like tea');
+});
+
+test('an extra word is named and does not give the sentence away', () => {
+  const target = 'She goes to school by bus.';
+  assert.equal(buildDictationHint(target, 'She goes to the school by bus', 1), 'Em gõ thừa từ "the". She goes to s***** ** ***.');
+  assert.equal(buildDictationHint(target, 'um She goes to school um by bus', 2), 'Em gõ thừa từ "um", "um". S** **** ** ****** ** ***.');
+  assert.equal(buildDictationHint('I like tea', 'I like tea very', 1), 'Em gõ thừa từ "very" ở cuối câu.');
+  assert.equal(buildDictationHint(target, 'She goes to the school by bus', 6), target);
 });
