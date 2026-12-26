@@ -546,7 +546,7 @@ export const WAVE_E_A: Readonly<Record<string, HeroIdentityData>> = {
       t('slashFlat', 'HAIR TUCK!', c('cyborgEighteenStrike', { opts: { dance: 'tuck' } }), c('cyborgEighteenMark')),
       t('diveSlam', 'DROPPED FROM ORBIT!', c('cyborgEighteenStrike', { opts: { dance: 'kick' } }), c('cyborgEighteenMark')),
     ],
-    finisher: fin('NEVER TIRED!', c('cyborgEighteenStrike', { opts: { dance: 'tuck' }, at: 'hero', travel: true }), c('cyborgEighteenMark', { opts: { grow: 1 } })),
+    finisher: fin('NEVER TIRED!', c('cyborgEighteenStrike', { opts: { dance: 'never' }, at: 'hero', travel: true }), c('cyborgEighteenMark', { opts: { grow: 1 } })),
     stars: [
       star(0, 4,
         t('phantomDash', 'BEHIND YOU!', c('cyborgEighteenStrike', { opts: { dance: 'jabs', v: 2 } }), c('cyborgEighteenMark')),

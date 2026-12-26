@@ -47,6 +47,7 @@ export const LONG_RANGE_FX: ReadonlySet<PixelFxId> = new Set<PixelFxId>([
   'psychicCrush', 'spiritHands', 'threefoldPull', 'esperChildStar2', 'esperChildStar3', 'esperChildStar4',
   'infinitySorcererStar2', 'infinitySorcererStar3', 'chainHunterStar3',
   'fireball', 'iceLance', 'boulder', 'grenade', 'energyDisc', 'rasenshuriken', 'destructoDisc',
+  'timeRebelStar2', 'goddessHopeStar2', 'waterKingMageStar3', 'cyborgEighteenStar3',
 ]);
 
 /** Runs across the floor from the hero as an ultimate; in an ordinary finisher it only goes with a blow struck up close. */
