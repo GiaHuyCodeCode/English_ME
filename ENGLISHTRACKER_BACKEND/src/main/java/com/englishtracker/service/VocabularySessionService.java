@@ -572,7 +572,7 @@ public class VocabularySessionService {
         return rewards.awardSession(student.getId(), session.getId(),
                 allowQuest ? com.englishtracker.service.gacha.RewardService.SessionKind.QUEST
                            : com.englishtracker.service.gacha.RewardService.SessionKind.PRACTICE,
-                lesson, correct, best, at);
+                lesson, correct, session.getAnswers().size(), best, at);
     }
 
     VocabularyReviewSession ownedSession(UUID studentId, UUID id, String assignmentId) {

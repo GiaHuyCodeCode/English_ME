@@ -28,14 +28,17 @@ public class RewardService {
      */
     @Transactional
     public RewardResult awardSession(UUID student, UUID sessionId, SessionKind kind, String lessonId,
-                                     int correct, int streakMax, Instant at) {
+                                     int correct, int total, int streakMax, Instant at) {
         if (!store.markSessionRewarded(student, sessionId)) return rewardFor(student, sessionId);
         int streak = Math.max(0, Math.min(streakMax, correct));
         GachaEconomy.CoinRates rates = store.loadConfig().coins();
-        int base = GachaEconomy.questCoins(correct, streak, rates);
+        int base = GachaEconomy.questCoins(correct, total, streak, rates);
 
         RewardResult result;
-        if (kind == SessionKind.QUEST && coins.credit(student, base, "QUEST", "quest:" + lessonId, at)) {
+        if (base == 0) {
+            // Nothing right: pay nothing, and keep the one-time quest and the day's practice attempts for a real run.
+            result = new RewardResult(0, 0, false);
+        } else if (kind == SessionKind.QUEST && coins.credit(student, base, "QUEST", "quest:" + lessonId, at)) {
             result = new RewardResult(base, 0, false);
         } else {
             int attempt = store.bumpPracticeAttempt(student, lessonId, GachaDays.dayOf(at));
