@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { collectMistakes, recordMistake, wrongToRedo } from '../lib/mistakes.ts';
+import { collectMistakes, dueMistakes, recordMistake, wrongToRedo } from '../lib/mistakes.ts';
 import { MultipleChoiceExercise } from '../components/exercises/MultipleChoiceExercise.tsx';
 import { ComprehensionStage } from '../components/exercises/ComprehensionStage.tsx';
 
@@ -121,4 +121,14 @@ test('a result screen counts what this piece of work still has to redo', () => {
   const typed = (studentText, accuracy) => ({ sentenceId: 1, studentText, accuracy, errors: [], replayCount: 0 });
   const dictation = lesson({ type: 'dictation', questions: [] });
   assert.equal(wrongToRedo(sub({ dictationResults: [typed('He go', 50), typed('ok', 100), typed('', 0)] }), dictation).sentences, 1);
+});
+
+test('mistakes beyond the first round stay reachable once the first ones are done today', () => {
+  const questions = Array.from({ length: 25 }, (_, i) => q(i + 1));
+  const work = sub({ quizAnswers: questions.map((x) => wrong(x.id)) });
+  const lessons = [lesson({ questions })];
+  const first = dueMistakes([work], lessons, { day: '2026-12-20' });
+  assert.equal(first.length, 20);
+  const done = first.reduce((log, item) => recordMistake(log, item, true, '2026-12-20'), {});
+  assert.deepEqual(dueMistakes([work], lessons, { done, day: '2026-12-20' }).map((m) => m.question.id), [21, 22, 23, 24, 25]);
 });

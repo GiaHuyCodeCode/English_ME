@@ -735,7 +735,7 @@ public class SubmissionService {
         String typed = normalizeAnswer(studentAnswer);
         if (typed.isEmpty()) return false;
         String answer = String.valueOf(question.getOrDefault("answer", ""));
-        if (!"gap".equals(question.get("kind"))) return typed.equals(normalizeAnswer(answer));
+        if (!"gap".equals(question.get("kind"))) return typed.equals(normalizeAnswer(answer)) && !otherMoney(answer, studentAnswer);
         // A gap is also right when dictation would call it perfect (7 = seven, £15 = 15 pounds).
         List<Object> answers = new ArrayList<>(List.of(answer));
         if (question.get("accept") instanceof List<?> accepted) answers.addAll(accepted);

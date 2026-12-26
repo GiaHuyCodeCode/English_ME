@@ -124,6 +124,11 @@ export function collectMistakes(
   return items;
 }
 
+/** One practice round: the newest mistakes not yet answered right today. The cap applies after that filter. */
+export function dueMistakes(submissions: Submission[], assignments: Assignment[], { done = {}, day }: { done?: MistakeLog; day: string }): Mistake[] {
+  return collectMistakes(submissions, assignments, { done, limit: Infinity }).filter((m) => !m.days.includes(day)).slice(0, MAX_MISTAKES);
+}
+
 /** What one piece of work sends to the mistake book and the listening book, for the link on its result screen. */
 export function wrongToRedo(sub: Submission, assignment: Assignment, { done = {}, day = '' }: { done?: MistakeLog; day?: string } = {}) {
   return {

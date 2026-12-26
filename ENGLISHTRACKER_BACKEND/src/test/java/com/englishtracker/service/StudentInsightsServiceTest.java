@@ -129,11 +129,13 @@ class StudentInsightsServiceTest {
         var st = knownStudent();
         doReturn(List.of(new StudentInsightsService.ReviewRow("good", Instant.now()),
                 new StudentInsightsService.ReviewRow("again", Instant.now()),
-                new StudentInsightsService.ReviewRow("easy", Instant.now()))).when(service).recentReviews(any(), any());
+                new StudentInsightsService.ReviewRow("easy", Instant.now()),
+                new StudentInsightsService.ReviewRow("v2:again", Instant.now()),
+                new StudentInsightsService.ReviewRow("v2:lapse", Instant.now()))).when(service).recentReviews(any(), any());
         var review = session(null, Instant.now(), true, false);
         var practice = session("lesson-1", Instant.now(), false, false, false, false, false);
         when(sessions.findByStudentIdAndCompletedAtGreaterThanEqual(eq(st.getId()), any())).thenReturn(List.of(review, practice));
-        assertEquals(0.6, service.insights(st.getId()).srs().reviewAccuracy30d(), 1e-9); // 3 correct of 5
+        assertEquals(3.0 / 7, service.insights(st.getId()).srs().reviewAccuracy30d(), 1e-9); // 3 correct of 7
     }
 
     @Test

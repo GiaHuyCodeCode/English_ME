@@ -424,6 +424,7 @@ class SubmissionServiceTest {
         SubmissionService.gradeComprehension(sub, a, null);
         assertNull(sub.getDetails());
         assertFalse(SubmissionService.comprehensionAnswerMatches(Map.of("id", 1, "answer", "A"), ""));
+        assertFalse(SubmissionService.comprehensionAnswerMatches(Map.of("id", 1, "answer", "$10"), "\u00a310"));
     }
 
     private SubmissionEntity submitQuiz(List<Map<String, Object>> questions, List<Map<String, Object>> answers) {
