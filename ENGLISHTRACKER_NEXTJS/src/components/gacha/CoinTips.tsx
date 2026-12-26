@@ -7,10 +7,10 @@ import { getGachaState, subscribeGacha } from '@/lib/gacha/store';
 import { CoinAmount } from './Stars';
 
 const tips = (r: CoinRates) => [
-  `Làm bài được giao: xong một bài nhận +${r.base} coin, mỗi từ đúng thêm +${r.perCorrect} coin.`,
-  `Luyện tập lại một bài trong ngày: lần 1, 2, 3 nhận ${r.practice1}%, ${r.practice2}%, ${r.practice3}% số coin.`,
+  `Làm bài từ vựng được giao: xong một bài nhận +${r.base} coin (đúng dưới một nửa thì ít hơn), mỗi từ đúng thêm +${r.perCorrect} coin.`,
+  `Luyện lại cùng một bài từ vựng trong ngày: lần 1, 2, 3 nhận ${r.practice1}%, ${r.practice2}%, ${r.practice3}% số coin.`,
   'Giữ chuỗi đúng liên tiếp 5, 10, 15, 20 để nhận thưởng thêm.',
-  'Đủ 50 từ mỗi ngày: +100 coin. Duy trì 7 ngày liền được tặng 1 rương Khám phá.',
+  'Đủ 50 từ vựng đúng mỗi ngày: +100 coin. Duy trì 7 ngày liền được tặng 1 rương Khám phá.',
 ];
 
 /** The coin chip (lobby and Túi Mê header). Tapping it lists the quickest ways to earn more coins. */
@@ -57,7 +57,7 @@ export function CoinTips({ coins, className }: { coins: number; className?: stri
         >
           <p className="mb-2 inline-flex items-center gap-1.5 font-bold">
             <Coins size={16} className="text-[#f1c583]" aria-hidden="true" />
-            Luyện tập để kiếm thêm coin
+            Học từ vựng để kiếm coin
           </p>
           <ul className="space-y-1.5 text-[#c4c9dc]">
             {tips(rates).map((t) => (
