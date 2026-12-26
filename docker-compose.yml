@@ -28,6 +28,8 @@ services:
       postgres:
         condition: service_healthy
     environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      AI_FALLBACK_API_KEY: ${AI_FALLBACK_API_KEY:-}
       SERVER_PORT: 8080
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-englishtracker}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-englishtracker}
@@ -64,7 +66,6 @@ services:
       NODE_ENV: production
       BACKEND_INTERNAL_URL: http://backend:8080
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       TZ: Asia/Ho_Chi_Minh
     ports:
       - "3000:3000"

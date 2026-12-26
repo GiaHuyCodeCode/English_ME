@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, AlertCircle, RotateCcw, BookOpen, ChevronRight, FileText, Headphones, Layers, ListChecks, NotebookText, MessageCircle, Mic, PencilLine, RefreshCw, ScrollText } from 'lucide-react';
+import { ArrowLeft, AlertCircle, RotateCcw, BookOpen, ChevronRight, FileText, Headphones, Layers, ListChecks, NotebookText, MessageCircle, Mic, PencilLine, RefreshCw, ScrollText, Lightbulb } from 'lucide-react';
 import { getAssignments, hydrateFromBackend, seedIfEmpty, type Assignment } from '@/lib/local-store';
 import type { LessonKind } from '@/lib/types';
 import { countAssignmentItems, getPracticeHref, isAssignmentVisibleToStudent } from '@/lib/quest-map';
@@ -97,6 +97,7 @@ export default function LessonsPage() {
               <h2 id="lessons-review" className="text-lg font-bold">Xem lại những gì đã học</h2>
               <ul className="mt-3 grid border-t border-border lg:grid-cols-2 lg:gap-x-10">
                 <FolderRow href="/student/library" Icon={Layers} title="Kho từ vựng" task="Tra từ đã học, xem từ nào đến hạn ôn." />
+                <FolderRow href="/student/explain" Icon={Lightbulb} title="Giảng lại" task="Tự giải thích một điều vừa học để tìm chỗ còn hổng." />
                 <FolderRow href="/student/listening-errors" Icon={AlertCircle} title="Sổ lỗi nghe" task="Bạn hay nghe sai kiểu nào, luyện lại các câu đó." />
                 {mistakes > 0 && <FolderRow href="/student/mistakes" Icon={RotateCcw} title="Sổ câu sai" task="Làm lại câu hỏi và câu viết em đã làm sai." count={mistakes} unit="câu" />}
               </ul>

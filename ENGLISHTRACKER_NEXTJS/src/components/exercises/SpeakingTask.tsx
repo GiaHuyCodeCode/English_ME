@@ -2,17 +2,22 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Clock, Loader2, Mic, Square } from 'lucide-react';
+import { AI_NOTICE, AskAi, useAiStatus } from '@/components/ai/AskAi';
 import { useTalkRecorder } from '@/components/exercises/vocabulary-blocks/useSpeechRecorder';
 import { WaveformBars } from '@/components/exercises/vocabulary-blocks/WaveformBars';
 import { FormError } from '@/components/forms/FormError';
 import { Button } from '@/components/ui/button';
+import { askSpeaking, recordingToMp3 } from '@/lib/ai';
 import { formatDurationCompact } from '@/lib/copy';
 import type { WritingEssay } from '@/lib/types';
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
 /** Prepare, speak, then hear yourself. Only the words heard and the time leave this component; the recording never does. */
-export function SpeakingTask({ essay, text, seconds, onDone, onBusy }: {
+export function SpeakingTask({ assignmentId, questionId, essay, text, seconds, onDone, onBusy }: {
+  /** With both set, the learner can ask an AI about the try. */
+  assignmentId?: string;
+  questionId?: string;
   essay: WritingEssay;
   /** The words heard in the last try; undefined before the first one. */
   text?: string;
@@ -29,6 +34,9 @@ export function SpeakingTask({ essay, text, seconds, onDone, onBusy }: {
   const recorder = useTalkRecorder();
   const here = useRef(true);
   const done = text !== undefined;
+  const ai = useAiStatus();
+  /** A new try gets a new question to the AI. */
+  const [take, setTake] = useState(0);
 
   useEffect(() => {
     here.current = true;
@@ -51,6 +59,7 @@ export function SpeakingTask({ essay, text, seconds, onDone, onBusy }: {
     recorder
       .start(speak, (talk) => {
         setVoice(talk.audioUrl);
+        setTake((n) => n + 1);
         setPhase('ready');
         onDone(talk.transcript, talk.seconds);
       })
@@ -148,6 +157,20 @@ export function SpeakingTask({ essay, text, seconds, onDone, onBusy }: {
             </div>
           ) : recorder.canRecognise && (
             <p className="text-sm text-secondary-foreground">Máy không nghe được chữ nào. Bạn có thể nói lại gần micro hơn, hoặc cứ nộp với thời gian đã nói.</p>
+          )}
+          {assignmentId && questionId && (text || (voice && ai.audio)) && (
+            <AskAi
+              key={take}
+              label={voice && ai.audio ? 'Gửi bản ghi cho AI nghe và góp ý' : 'Nhờ AI góp ý bài nói'}
+              notice={voice && ai.audio ? `Chỉ khi bấm nút này, bản ghi mới được gửi đi. ${AI_NOTICE}` : AI_NOTICE}
+              ask={async () => askSpeaking({
+                assignmentId,
+                questionId,
+                transcript: text ?? '',
+                seconds,
+                audio: voice && ai.audio ? await recordingToMp3(voice) : undefined,
+              })}
+            />
           )}
         </div>
       )}

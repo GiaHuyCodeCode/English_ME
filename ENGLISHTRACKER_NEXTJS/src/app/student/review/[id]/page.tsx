@@ -335,6 +335,7 @@ export default function StudentReviewPage() {
                 questions={assignment.questions ?? []}
                 answers={submission.quizAnswers}
                 details={submission.details}
+                submissionId={submission.id}
                 hideTyped={!Number(submission.durationMs)}
               />
             </Card>

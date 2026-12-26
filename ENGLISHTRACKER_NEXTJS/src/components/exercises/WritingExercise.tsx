@@ -259,6 +259,8 @@ export function WritingExercise({ assignmentId, studentName, isPracticeOnly = fa
         <div key={id} className="space-y-4">
           <TaskPrompt question={question} essay={essay} />
           <SpeakingTask
+            assignmentId={assignmentId}
+            questionId={id}
             essay={essay}
             text={text}
             seconds={seconds.current[id] ?? 0}

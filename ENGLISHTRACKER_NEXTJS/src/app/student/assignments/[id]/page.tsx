@@ -684,6 +684,7 @@ function ExercisePageContent() {
                     questions={assignment.questions ?? []}
                     answers={displayResult.quizAnswers}
                     details={displayResult.details}
+                    submissionId={displayResult.id}
                     feedback={displayResult.feedback}
                     hideTyped={!Number(displayResult.durationMs)}
                   />
