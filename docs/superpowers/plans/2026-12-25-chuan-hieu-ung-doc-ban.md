@@ -20,7 +20,7 @@ Yêu cầu của người dùng (25/12/2026): cải tiến tới khi mọi chiê
 
 ## Tiến độ B3
 
-Đợt = mục "Đợt N" trong bảng nhận diện. Đã gộp: đợt 1–6. Đang làm: 7, 8, 9.
+Đợt = mục "Đợt N" trong bảng nhận diện. Đã gộp: đợt 1–7. Đang làm: 8, 9, 10.
 
 Làm lại ở B4 (đợt 1): đòn kết và ulti ★2–★4 mới soi một lượt; kỹ thuật ★2–★4 còn dùng hình đòn thường; Maka Chop, Fire Gun và Fireflies của Ace chưa rõ nhận diện.
 
@@ -29,6 +29,8 @@ Làm lại ở B4 (đợt 3): ulti ★2–★4 của Sanji còn sơ sài; Shino 
 Làm lại ở B4 (đợt 6): Senku, Rimuru, Mustang nhiều đòn thường dùng chung hình; đòn thường ★2–★4 và đòn kết từng sao chưa soi riêng; ulti Khun ★1–★2, Subaru ★3 khó đoán. Cả đợt 4: đòn của dungeon_farmer còn na ná nhau.
 
 Làm lại ở B4 (đợt 5): đòn kết và ulti ★2–★4 mới soi một lượt; đòn kết ★2–★4 còn là đòn kết ★1 chồng hình kỹ thuật cũ; đo lại chi phí Strike (3,8–5,9 ms).
+
+Làm lại ở B4 (đợt 7): mở đầu ulti mờ/trống; nhiều đòn ★2–★4 dùng chung hình; finisher Murim Log, Desir còn một khuôn; Rukia ulti ★1 sơ sài; hình ném mới chưa làm hero lùi; Rukia, Yamato chưa vẽ đòn thường mới.
 
 ## Kiểm tra
 
