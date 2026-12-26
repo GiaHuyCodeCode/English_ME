@@ -34,6 +34,7 @@ spring:
           batch_size: 50
   flyway:
     enabled: true
+    # config/LanguageConfig adds db/migration-en on the English server
     locations: classpath:db/migration
   servlet:
     multipart:
