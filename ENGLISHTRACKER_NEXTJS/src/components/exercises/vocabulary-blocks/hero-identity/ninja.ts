@@ -150,10 +150,10 @@ export const NINJA: Record<string, HeroIdentityData> = {
     techniques: [
       t('slashDown', 'SUPER BEAST IMITATING DRAWING!', c('inkPainterStrike', { opts: { dance: 'birds' } }), c('inkPainterMark')),
       t('slashUp', 'INK SNAKES!', c('inkPainterStrike', { opts: { dance: 'snakes' } }), c('inkPainterMark')),
-      t('launcher', 'INK LIONS!', c('inkPainterStrike', { opts: { dance: 'birds' } }), c('inkPainterMark')),
-      t('phantomDash', 'INK MIST!', c('inkPainterStrike', { opts: { dance: 'snakes' } }), c('inkPainterMark')),
+      t('launcher', 'INK LIONS!', c('inkPainterStrike', { opts: { dance: 'lions' } }), c('inkPainterMark')),
+      t('phantomDash', 'INK MIST!', c('inkPainterStrike', { opts: { dance: 'mist' } }), c('inkPainterMark')),
       t('spinSlash', 'INK BIRDS!', c('inkPainterStrike', { opts: { dance: 'birds' } }), c('inkPainterMark')),
-      t('diveSlam', 'INK SEAL!', c('inkPainterStrike', { opts: { dance: 'snakes' } }), c('inkPainterMark')),
+      t('diveSlam', 'INK SEAL!', c('inkPainterStrike', { opts: { dance: 'inkSeal' } }), c('inkPainterMark')),
     ],
     finisher: fin('SECRET TECHNIQUE: INK DRAGON!', c('inkPainterFinish'), c('inkPainterMark', { opts: { grow: 1 } })),
     stars: [

@@ -25,7 +25,7 @@ import { scriptPictures } from "./std-d5-c.js";
 import { redrawBatch6 } from "./std-b6.js";
 import { redrawBatch7 } from "./std-b7.js";
 import * as heroines from "../heroines/index.js";
-import { SANJI, SHINO, SIMON, dumplingStar2, dumplingStar3, dumplingStar4 } from "./f1.js";
+import { SANJI, SHINO, SIMON, GOJO, SAITAMA, SAI, DIO, SUKUNA, MIKU, dumplingStar2, dumplingStar3, dumplingStar4 } from "./f1.js";
 import { B1, crimsonMoonStar1, solarFluxStar1, steelVanguardStar1 } from "./b1-dances.js";
 
 const of = (family) => Object.fromEntries(Object.entries(family).map(([id, def]) => [id, hero(id, def)]));
@@ -37,7 +37,6 @@ for (const [id, list] of Object.entries({ ...jump, ...blades, ...brawl })) pictu
 for (const [id, list] of Object.entries({ ...alchemyPictures, ...hunterPictures, ...breathingPictures, ...d4aPictures, ...d4bPictures, ...d4cPictures })) pictures(all[id].strike, list);
 for (const [id, list] of Object.entries({ ...alchemyPictures, ...hunterPictures, ...breathingPictures })) pictures(all[id].strike, list);
 for (const [id, list] of Object.entries({ ...towerPictures, ...cosmoPictures, ...scriptPictures })) pictures(all[id].strike, list);
-for (const [id, list] of Object.entries({ dumpling_chef: SANJI, insect_shifter: SHINO, mecha_pilot: SIMON })) pictures(all[id].strike, list);
 // Cid's first payoff keeps the name "iAmAtomic" in the catalog; here it is filed as his own first star.
 export { shadowAtomicStar1, towerRakStar1 } from "./std-b6.js";
 export { crimsonMoonStar1, solarFluxStar1, steelVanguardStar1 };
@@ -232,3 +231,6 @@ export { frostDemonMaidStar2, frostSpiritStar4, iceGeneralStar4, snowDancerStar4
 import { redrawBatch10 } from "./b10.js";
 redrawBatch10(heroines);
 export { byakuganPrincessStar3, redDivaStar4, crimsonExplosionStar2, titaniaKnightStar3, lycorisAceStar3, electroArchonStar2, jadeLightningStar2, crimsonArcherStar1, crimsonArcherStar4, scarfSentinelStar2, scarfSentinelStar3, zeninBladeStar3, bambooDemonStar2, bloodFiendStar4, controlDevilStar3 } from "./b10.js";
+
+// Laid last, over whatever an earlier dress gave these strikes.
+for (const [id, list] of Object.entries({ dumpling_chef: SANJI, insect_shifter: SHINO, mecha_pilot: SIMON, infinity_sorcerer: GOJO, caped_puncher: SAITAMA, ink_painter: SAI, time_sage: DIO, abyss_king: SUKUNA, idol_mage: MIKU })) pictures(all[id].strike, list);

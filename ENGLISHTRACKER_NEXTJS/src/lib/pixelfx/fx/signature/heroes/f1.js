@@ -131,3 +131,127 @@ const breaker = d(
   () => { hush(up(0, 0.08, 0.68, 0.92), 100); shock(0.34, 0, -10, 82, X.green, 8); for (let i = 0; i < 2; i++) { const g = s(0.36 + i * 0.1, 0.8 + i * 0.1); if (g > 0 && g < 1) { let last = null; for (let j = 0; j <= 26; j++) { const n = at(0, -10, j * 0.4 + u * 12 + i * PI, (6 + j * 2.6) * g); if (last) B(...last, ...n, 3 * (1 - g) + 0.6, X.green); last = n; } } } },
 );
 export const SIMON = { lance, stomp, breaker };
+
+// ---- Gojo: two orbs, a wall nothing crosses, the uncovered eyes
+const orb = (x, y, r, c, hi) => { if (r < 2) return; G(x, y, r * 2.2, c, 0.6); D(x, y, r + 2, X.black); D(x, y, r, c); D(x, y, r * 0.55, hi); D(x - r * 0.25, y - r * 0.25, r * 0.22, WHITE); };
+const mugen = d(
+  // Infinity: what is thrown slows, stops short of an unseen sphere and drops.
+  () => { gone(0.72, 0.94, () => { for (let i = 0; i < 11; i++) { const an = PI * 0.55 + i * PI * 0.09, f = 1 - (1 - so(0, 0.3)) * 1, R0 = 118 - 76 * f + 4 * (i % 2), fall = si(0.55, 0.9) * 40, x = cos(an) * R0, y = min(22, -8 + sin(an) * R0 * 0.75 + fall); P([[x - cos(an) * 9, y - sin(an) * 7], [x + 3, y - 4], [x + cos(an) * 9, y + sin(an) * 7], [x - 3, y + 4]], i % 2 ? X.iron : X.black); if (u > 0.2 && u < 0.55) E(x - cos(an) * 8, y - sin(an) * 6, 3, 8, X.ice, 0.8); } }); contact(0.55, -34, -8, 9); },
+  () => { hush(up(0, 0.1, 0.68, 0.92), 92); for (let i = 0; i < 3; i++) { const g = s(0.12 + i * 0.12, 0.52 + i * 0.12); if (g > 0 && g < 1) E(-8, -9, 44 - 8 * i, 40 - 8 * i, X.ice, 0.35 * (1 - g)); } gone(0.7, 0.9, () => O(0, -9, 40 * so(0, 0.3), 1.6, WHITE)); },
+);
+const aka = d(
+  // Reversal red: a small red orb at the fingertips, then everything in front of it is thrown away.
+  () => { const f = si(0.04, HIT), x = -64 + 60 * f; if (u < HIT) { orb(x, -10, 8 + 4 * sin(u * 60), X.red, X.pink); } contact(HIT, 0, -10, 16); gone(0.55, 0.8, () => { if (u > HIT) for (let i = 0; i < 9; i++) { const an = -1.1 + i * 0.27, g = so(HIT, HIT + 0.3); B(...at(0, -10, an, 14 + 30 * g), ...at(0, -10, an, 30 + 82 * g), 6 * (1 - g) + 1.6, i % 2 ? X.red : X.wine); } }); },
+  () => { hush(up(0, 0.06, 0.55, 0.84), 84); for (let i = 0; i < 2; i++) { const g = s(HIT + i * 0.08, 0.6 + i * 0.08); if (g > 0 && g < 1) E(4 + 34 * g, -10, 8 + 26 * g, 16 + 42 * g, i ? X.pink : X.red, 1 - g); } },
+);
+const eyes = d(
+  // Six Eyes: the blindfold slides off two blazing blue eyes above, and the target is read through.
+  () => { const g = so(0, 0.2); gone(0.74, 0.94, () => { for (const q of [-1, 1]) { const x = q * 30, y = -56; P([[x - 20, y], [x, y - 10 * g - 1], [x + 20, y], [x, y + 9 * g + 1]], X.black); P([[x - 16, y], [x, y - 7 * g - 0.5], [x + 16, y], [x, y + 6 * g + 0.5]], WHITE); D(x, y, 7 * g, X.blue); D(x, y, 4 * g, X.ice); D(x, y, 1.8 * g, X.black); D(x - 2, y - 2, 1.6 * g, WHITE); } const off = so(0.14, 0.5); B(-58 - 20 * off, -56 + 40 * off, 58 - 20 * off, -56 + 48 * off, 7, X.black, 1 - off); }); contact(0.4, 0, -10, 13); },
+  () => { hush(up(0, 0.1, 0.68, 0.92), 100); if (u > 0.3) gone(0.6, 0.86, () => { for (const q of [-1, 1]) { const g = so(0.3, 0.42); B(q * 30, -56, q * 30 * (1 - g), -56 + 46 * g, 4, X.ice); B(q * 30, -56, q * 30 * (1 - g), -56 + 46 * g, 1.6, WHITE); } }); shock(0.42, 0, -10, 60, X.blue, 6); },
+);
+export const GOJO = { mugen, aka, eyes };
+
+// ---- Saitama: a plain red glove, a bald head, the floor turned like a table
+const glove = (x, y, k) => W(x, y, k, 0, () => { B(-34, 0, -10, 0, 12, X.gold); B(-13, 0, -8, 0, 16, WHITE); D(0, 0, 12, X.black); D(0, 0, 10, X.red); for (let i = 0; i < 4; i++) D(8, -6 + i * 4, 3.4, X.red); B(-6, 7, 5, 7, 6, X.red); L(5, -6, 8, 6, X.wine); });
+const serious = d(
+  // One punch: a single straight fist, then the whole air behind the target is carved away in a cone.
+  () => { const f = si(0.02, HIT); gone(0.55, 0.76, () => glove(-68 + 58 * f, -10, 1.5)); contact(HIT, 0, -10, 18); },
+  () => { hush(up(0, 0.06, 0.6, 0.86), 90); if (u > HIT) gone(0.6, 0.92, () => { const g = so(HIT, HIT + 0.18); P([[4, -12], [4 + 116 * g, -10 - 56 * g], [4 + 116 * g, -10 + 34 * g], [4, -8]], X.bone, 0.85); P([[8, -11], [8 + 108 * g, -10 - 34 * g], [8 + 108 * g, -10 + 18 * g], [8, -9]], WHITE); for (let i = 0; i < 5; i++) L(-6, -10, 110 * g, -60 + i * 22, X.iron, 0.6); }); },
+);
+const flip = d(
+  // Serious table flip: a slab of the floor heaved up on its edge, pebbles and all.
+  () => { const g = so(0.06, 0.3), an = -g * 1.5; gone(0.7, 0.92, () => { const hx = -52, hy = 25, q = (l, w) => [hx + cos(an) * l - sin(an) * w, hy + sin(an) * l + cos(an) * w]; P([q(0, -3), q(84, -3), q(84, 9), q(0, 9)], X.black); P([q(2, -2), q(82, -2), q(82, 5), q(2, 5)], X.iron); for (let i = 1; i < 6; i++) L(...q(i * 14, -2), ...q(i * 14 + 5, 5), X.black); }); contact(0.2, 4, 0, 12); thrown(0.16, 18, -PI / 2, 2.4, 96, (x, y, i, k) => R(x - 3, y - 3, 6 - 3 * k, 6 - 3 * k, i % 2 ? X.iron : X.brown), { x: 4, y: 14, fall: 80 }); },
+  () => { hush(up(0, 0.06, 0.6, 0.86), 82); roll(0.16, 0, 10, 92); cracks(0.14, 8, 60); },
+);
+const head = d(
+  // Serious headbutt: a gleaming bald head dropped from above.
+  () => { const f = si(0.04, 0.24), y = -88 + 68 * f - 10 * so(0.24, 0.5); gone(0.6, 0.82, () => { for (let i = -1; i <= 1; i++) L(i * 9, y - 40 + abs(i) * 6, i * 9, y - 20, WHITE); D(0, y, 17, X.black); D(0, y, 15.4, X.skin); E(-5, y - 8, 4, 2.4, WHITE); for (const q of [-1, 1]) { B(q * 3, y + 1, q * 10, y - 1, 2, X.black); D(q * 6, y + 4, 1.6, X.black); } B(-4, y + 10, 4, y + 10, 1.6, X.black); }); contact(0.24, 0, -14, 16); burst(0.24, 0, -14, 76, 14, X.gold, 4); if (u > 0.24) gone(0.7, 0.9, () => star(24, -40, 10 * so(0.24, 0.34), u * 3, WHITE, 4, 0.2)); },
+  () => { hush(up(0, 0.06, 0.6, 0.86), 86); shock(0.24, 0, -12, 68, X.gold, 7); cracks(0.26, 7, 48); },
+);
+export const SAITAMA = { serious, flip, head };
+
+// ---- Sai: brush, paper, ink beasts, the red seal
+const brush = (x, y, an) => W(x, y, 1, an, () => { B(-28, 0, 2, 0, 4, X.brown); B(2, 0, 6, 0, 6, X.gold); P([[6, -5], [20, 0], [6, 5]], X.black); });
+const lion = (x, y, k, flipped) => W(x, y, k, 0, () => { for (let i = 0; i < 9; i++) D(cos(i * TAU / 9) * 12, sin(i * TAU / 9) * 12, 6, i % 2 ? X.black : X.iron); D(0, 0, 10, WHITE); for (const q of [-1, 1]) { D(q * 4 + 2, -3, 1.8, X.black); P([[q * 6 - 3, -9], [q * 9, -17], [q * 6 + 3, -9]], X.black); } P([[0, 2], [11, 4], [3, 9]], X.black); P([[3, 3], [5, 6], [7, 3]], WHITE); swath((t) => [-10 - 26 * t, 4 + 6 * sin(t * 5 + u * 20)], 12, 0, 1, X.black, X.iron, WHITE, 8); B(-4, 10, 6, 18, 5, X.black); B(-18, 12, -24, 20, 5, X.black); }, 1, flipped);
+const lions = d(
+  () => { gone(0.62, 0.84, () => { const f = so(0.02, HIT + 0.04); lion(-78 + 62 * f, -6 - 26 * sin(f * PI), 1.25); const g = so(0.08, HIT + 0.1); lion(-104 + 82 * g, 10 - 14 * sin(g * PI), 0.9); }); contact(HIT + 0.04, 0, -8, 13); thrown(HIT + 0.04, 14, 0, 6.3, 70, (x, y, i, g) => D(x, y, 3.6 * (1 - g) + 0.6, X.black), { y: -8 }); },
+  () => { hush(up(0, 0.06, 0.55, 0.82), 80); gone(0.6, 0.9, () => swath((k) => [-100 + 96 * k, 20 - 8 * sin(k * PI)], 9, 0, so(0, 0.3), X.black, X.iron, WHITE, 12)); },
+);
+const mist = d(
+  () => { const g = so(0, 0.4); gone(0.6, 0.94, () => { for (let i = 0; i < 16; i++) { const x = -70 + 92 * g * h(i + 2) + (i % 4) * 8 - 10, y = -28 + 46 * h(i + 7) - 6 * u; D(x, y, 6 + 9 * g * h(i), i % 3 ? X.black : X.iron, 0.85); } for (let i = 0; i < 3; i++) { const t = 0.16 + i * 0.1; swath((k) => [-20 + 44 * k, -34 + i * 16 + 18 * k - 8 * sin(k * PI)], 4, 0, so(t, t + 0.1), WHITE, X.bone, X.black, 10); } }); brush(-62 + 74 * g, -44 + 8 * sin(g * 9), 0.7); contact(0.34, 0, -8, 9); },
+  () => { hush(up(0, 0.1, 0.65, 0.92), 92); },
+);
+const inkSeal = d(
+  // A square seal comes down and leaves its red characters stamped on the target.
+  () => { const f = si(0.04, 0.24), lift = so(0.34, 0.56), y = -84 + 70 * f - 46 * lift; gone(0.46, 0.64, () => { R(-20, y - 16, 40, 14, X.black); R(-17, y - 13, 34, 8, X.brown); R(-7, y - 30, 14, 15, X.brown); D(0, y - 32, 8, X.wine); R(-22, y - 3, 44, 5, X.red); }); contact(0.24, 0, -12, 14); if (u >= 0.25) gone(0.78, 0.96, () => { R(-20, -32, 40, 40, X.red); R(-15, -27, 30, 30, X.bone); for (const [x, y2, w, k] of [[-12, -24, 24, 4], [-12, -14, 24, 4], [-12, -3, 24, 4], [-2, -24, 4, 25], [-12, -14, 4, 15], [8, -14, 4, 15]]) R(x, y2, w, k, X.red); }); thrown(0.25, 14, 0, 6.3, 76, (x, y2, i, g) => D(x, y2, 4 * (1 - g) + 0.6, i % 3 ? X.black : X.red), { y: -10 }); },
+  () => { hush(up(0, 0.06, 0.62, 0.9), 86); shock(0.24, 0, -10, 60, X.black, 7); },
+);
+export const SAI = { lions, mist, inkSeal };
+
+// ---- DIO: thrown knives, the golden stand's fists, stopped time, frost from the fingertips
+const dknife = (x, y, an) => W(x, y, 1, an, () => { B(-12, 0, -3, 0, 4, X.black); B(-3, -4, -3, 4, 2.4, X.gold); P([[-2, -3], [13, -1], [16, 0], [-2, 3]], X.steel); L(0, -1, 12, 0, WHITE); });
+const volley = d(
+  () => { gone(0.66, 0.9, () => { for (let i = 0; i < 9; i++) { const t = 0.02 + (i % 3) * 0.05, f = si(t, t + 0.16), y = -38 + i * 7.5; dknife(-92 + 84 * f + (i % 2) * 6, y, (-8 - y) * 0.008 * f); if (f > 0 && f < 1) L(-112 + 84 * f, y, -102 + 84 * f, y, X.gold, 0.8); } }); contact(0.2, 0, -10, 10); contact(0.3, -2, 4, 9); },
+  () => { hush(up(0, 0.06, 0.6, 0.86), 84); gone(0.7, 0.9, () => { const g = so(0, 0.1); O(-86, -10, 20 * g, 2.4, X.gold); for (let i = 0; i < 12; i++) { const an = i * TAU / 12; L(...at(-86, -10, an, 15 * g), ...at(-86, -10, an, 20 * g), X.gold); } L(-86, -10, -86, -24, WHITE); L(-86, -10, -78, -10, WHITE); }); },
+);
+const sfist = (x, y, k) => W(x, y, k, 0, () => { B(-26, 0, -6, 0, 9, X.gold); R(-16, -7, 8, 14, X.wine); D(-12, -8, 3, X.green); D(0, 0, 10, X.black); D(0, 0, 8.4, X.gold); for (let i = 0; i < 4; i++) D(6, -5 + i * 3.4, 2.8, X.straw); });
+const muda = d(
+  () => { for (let i = 0; i < 9; i++) { const t = 0.03 + i * 0.05, f = so(t, t + 0.05), y = -10 + [-22, 8, -6, 18, -30, 2, -16, 14, -10][i]; if (f > 0 && u < t + 0.1) { sfist(-46 + 40 * f, y, 1.15); contact(t + 0.05, 0, y, 6); } } if (u > 0.5) gone(0.66, 0.86, () => sfist(-34 + 34 * so(0.5, 0.56), -10, 2.2)); contact(0.56, 0, -10, 16); burst(0.56, 0, -10, 70, 14, X.gold, 4); },
+  () => { hush(up(0, 0.06, 0.66, 0.9), 88); shock(0.56, 0, -10, 70, X.purple, 7); },
+);
+const wryyy = d(
+  // WRYYYY: a golden aura climbs and two fangs snap shut over the target.
+  () => { const shut = si(0.1, 0.3); gone(0.66, 0.88, () => { for (const q of [-1, 1]) { const y = -10 + q * (46 - 36 * shut); P([[-32, y + q * 10], [32, y + q * 10], [28, y], [-28, y]], X.wine); for (let i = 0; i < 5; i++) { const x = -22 + i * 11, len = i === 0 || i === 4 ? 22 : 9; P([[x - 5, y], [x + 5, y], [x, y - q * len]], WHITE); } } }); contact(0.3, 0, -10, 13); thrown(0.3, 10, PI / 2, 2.4, 50, (x, y, i, g) => D(x, y, 3 * (1 - g) + 0.8, X.red), { y: -6, fall: 70 }); },
+  () => { hush(up(0, 0.08, 0.68, 0.92), 100); gone(0.6, 0.86, () => { for (let i = 0; i < 9; i++) { const x = -48 + i * 12, g = so(0, 0.3), ht = (40 + 46 * h(i)) * g; P([[x - 8, 26], [x + 3 * sin(u * 30 + i), 26 - ht], [x + 8, 26]], i % 2 ? X.gold : X.purple, 0.8); } }); },
+);
+const freeze = d(
+  // Vaporisation freezing: frost creeps up from a touch and sheathes the target's lower half.
+  () => { const g = so(0.1, 0.5); gone(0.76, 0.95, () => { B(-56, 4, -34, 0, 7, X.skin); for (let i = 0; i < 4; i++) B(-34, -3 + i * 3, -22 + 10 * so(0, 0.1), -6 + i * 5, 2.6, X.skin); for (let i = 0; i < 11; i++) { const x = -28 + i * 6, ht = (16 + 30 * h(i)) * min(1, g * 1.6 - i * 0.05); if (ht > 1) { P([[x - 6, 25], [x + (h(i + 4) - 0.5) * 10, 25 - ht], [x + 6, 25]], i % 2 ? X.ice : X.blue); L(x, 24, x + (h(i + 4) - 0.5) * 9, 27 - ht, WHITE); } } }); contact(0.14, -16, -2, 9); for (let i = 0; i < 6; i++) { const t = 0.3 + i * 0.06, k = s(t, t + 0.18); if (k > 0 && k < 1) star(-30 + 60 * h(i + 2), -30 + 30 * h(i + 9), 6 * (1 - k), k * 4, WHITE, 4, 0.2); } },
+  () => { hush(up(0, 0.08, 0.68, 0.92), 86); E(0, 25, 56 * so(0.1, 0.5), 7, X.ice, 0.7 * (1 - s(0.8, 1))); },
+);
+export const DIO = { volley, muda, wryyy, freeze };
+
+// ---- Sukuna: the webbed cleave, the bone-mouthed shrine, the fire arrow, black sparks
+const slit = (x0, y0, x1, y1, t0) => { const g = so(t0, t0 + 0.05); if (g <= 0) return; const x = x0 + (x1 - x0) * g, y = y0 + (y1 - y0) * g; B(x0, y0, x, y, 3.6, X.black); L(x0, y0, x, y, u < t0 + 0.12 ? WHITE : X.red); };
+const web = d(
+  // Cleave: the cuts answer the target's own shape, spoke and ring, like a web.
+  () => { gone(0.66, 0.9, () => { for (let i = 0; i < 8; i++) { const an = i * PI / 8; slit(cos(an) * -52, -10 + sin(an) * -52, cos(an) * 52, -10 + sin(an) * 52, 0.04 + i * 0.016); } for (const r of [17, 34]) for (let i = 0; i < 10; i++) slit(...at(0, -10, i * TAU / 10, r), ...at(0, -10, (i + 1) * TAU / 10, r), 0.18 + r * 0.002 + i * 0.008); }); contact(0.3, 0, -10, 14); thrown(0.3, 14, 0, 6.3, 64, (x, y, i, g) => R(x, y, 5 * (1 - g) + 1, 2.4, i % 2 ? X.red : X.wine), { y: -10 }); },
+  () => { hush(up(0, 0.06, 0.66, 0.9), 90); },
+);
+const shrine = d(
+  () => { slit(-46, -34, 46, 14, 0.36); slit(46, -34, -46, 14, 0.42); contact(0.38, 0, -10, 12); },
+  () => { hush(up(0, 0.08, 0.68, 0.92), 104); const g = so(0, 0.26); gone(0.7, 0.92, () => W(0, 25, 1, 0, () => { const H = 74 * g; for (const q of [-1, 1]) B(q * 34, 0, q * 34, -H * 0.66, 8, X.wine); R(-30, -H * 0.62, 60, H * 0.62, X.black); for (let i = 0; i < 6; i++) { const x = -25 + i * 10; P([[x - 4, -H * 0.62], [x + 4, -H * 0.62], [x, -H * 0.62 + 11]], X.bone); P([[x - 4, 0], [x + 4, 0], [x, -10]], X.bone); } for (const [y, w] of [[-H * 0.66, 50], [-H * 0.9, 36]]) { P([[-w - 8, y + 2], [-w * 0.6, y - 9], [w * 0.6, y - 9], [w + 8, y + 2], [w * 0.5, y - 1], [-w * 0.5, y - 1]], X.red); } for (const q of [-1, 1]) { P([[q * 20, -H * 0.9 - 8], [q * 34, -H * 1.1], [q * 27, -H * 0.9 - 6]], X.bone); D(q * 40, -5, 6, X.bone); D(q * 38, -6, 1.6, X.black); D(q * 43, -6, 1.6, X.black); } })); },
+);
+const blackFlash = d(
+  () => { for (let i = 0; i < 5; i++) { const t = 0.04 + i * 0.08, x = [-10, 12, -4, 16, 0][i], y = [-22, -2, 6, -18, -9][i], g = s(t, t + 0.2); if (g > 0 && g < 1) { const r = (i === 4 ? 40 : 24) * (0.5 + g); for (let j = 0; j < 6; j++) { const an = j * TAU / 6 + i; Z(x, y, ...at(x, y, an, r), 7, i * 7 + j, 1.5 * (1 - g), X.red); L(x, y, ...at(x, y, an + 0.25, r * 0.7), X.black); } D(x, y, r * 0.34 * (1 - g), X.black); contact(t, x, y, 6); } } },
+  () => { hush(up(0, 0.06, 0.66, 0.9), 96); shock(0.36, 0, -9, 64, X.red, 6); },
+);
+const fuga = d(
+  // Open the furnace: a drawn arrow of fire looses and blooms.
+  () => { const f = si(0.2, 0.34), x = -62 + 62 * f; if (u < 0.36) { for (let i = 0; i < 6; i++) flame(x - 8 - i * 8, -10, 9 - i, i % 2 ? 1 : -1); B(x - 30, -10, x + 8, -10, 5, X.orange); L(x - 28, -10, x + 6, -10, WHITE); P([[x + 6, -18], [x + 24, -10], [x + 6, -2]], X.gold); for (const q of [-1, 1]) swath((k) => [-70 + 14 * sin(k * PI / 2), -10 + q * 30 * (1 - k)], 4, 0, 1, X.red, X.gold, X.black, 10); } contact(0.34, 0, -10, 17); burst(0.34, 0, -10, 76, 14, X.gold, 4); },
+  () => { hush(up(0, 0.08, 0.68, 0.92), 100); if (u > 0.34) gone(0.66, 0.9, () => { const g = so(0.34, 0.46); column(0, 22 * g, 82 * g, [X.wine, X.red, X.orange]); for (const x of [-44, 44]) column(x, 9 * g, 36 * g, [X.wine, X.red, X.orange]); }); shock(0.34, 0, -8, 78, X.orange, 8); },
+);
+export const SUKUNA = { web, shrine, blackFlash, fuga };
+
+// ---- Miku: the leek, two long teal tails, a little tiara, a speaker stack
+const negi = (x, y, an, k = 1) => W(x, y, k, an, () => { B(-6, 0, 24, 0, 9, X.black); B(-6, 0, 22, 0, 6.4, WHITE); for (const [q, len] of [[-1, 34], [0, 42], [1, 30]]) { B(22, q * 2, 22 + len, q * 11, 6, X.green); L(24, q * 2, 20 + len, q * 10, X.leaf); } for (let i = 0; i < 4; i++) L(-6, -3 + i * 2, -13, -5 + i * 3.4, X.bone); });
+const leek = d(
+  () => { const a0 = -2.5 + 2.9 * si(0.02, HIT), a1 = a0 - 1.2 * s(HIT + 0.1, 0.42); const an = u < HIT + 0.1 ? a0 : a1 + 2 * so(0.36, 0.5); gone(0.62, 0.82, () => { swath((k) => at(-22, -6, -2.5 + (an + 2.5) * k, 44), 8, 0, 1, X.leaf, WHITE, X.green, 14); negi(-22, -6, an, 1.15); }); contact(HIT, 12, -6, 13); contact(0.48, 12, -6, 10); thrown(HIT, 10, 0, 6.3, 74, (x, y, i, g) => P([[x, y - 5 * (1 - g) - 1], [x + 3, y + 3], [x - 3, y + 2]], i % 2 ? X.leaf : X.bone), { x: 8, y: -6 }); },
+  () => { hush(up(0, 0.06, 0.55, 0.82), 80); shock(HIT, 4, -6, 54, X.leaf, 6); },
+);
+const teal = X.ice;
+const tails = d(
+  () => { const spin = so(0, 0.55) * 9; gone(0.64, 0.88, () => { for (let i = 0; i < 2; i++) { const a0 = spin + i * PI; swath((k) => [cos(a0 - k * 2.6) * (8 + 46 * k), -10 + sin(a0 - k * 2.6) * (5 + 22 * k)], 13, 0, 1, X.green, teal, X.black, 18); D(cos(a0) * 8, -10 + sin(a0) * 5, 5.4, X.black); R(cos(a0) * 8 - 3, -13 + sin(a0) * 5, 6, 6, X.pink); } }); contact(0.24, 0, -10, 13); },
+  () => { hush(up(0, 0.06, 0.6, 0.86), 86); shock(0.24, 0, -10, 62, teal, 6); },
+);
+const tiara = d(
+  // World is mine: a tiara drops from above and hearts burst off the target.
+  () => { const f = si(0.04, 0.24); gone(0.66, 0.88, () => { const y = -92 + 46 * f; P([[-26, y + 8], [-28, y - 10], [-13, y], [0, y - 16], [13, y], [28, y - 10], [26, y + 8]], X.black); P([[-23, y + 6], [-25, y - 6], [-12, y + 3], [0, y - 11], [12, y + 3], [25, y - 6], [23, y + 6]], X.gold); D(0, y - 1, 3.4, X.pink); D(-14, y + 3, 2.4, teal); D(14, y + 3, 2.4, teal); }); contact(0.24, 0, -12, 12); thrown(0.24, 14, -PI / 2, TAU, 70, (x, y, i, g) => { const r = 5 * (1 - g) + 2; D(x - r * 0.5, y, r * 0.6, X.pink); D(x + r * 0.5, y, r * 0.6, X.pink); P([[x - r, y + 0.5], [x + r, y + 0.5], [x, y + r * 1.3]], X.pink); }, { y: -12, fall: 20 }); },
+  () => { hush(up(0, 0.06, 0.62, 0.9), 88); shock(0.24, 0, -12, 58, X.pink, 6); },
+);
+const encore = d(
+  // Encore drop: a stack of stage speakers slams down and the bass rolls out.
+  () => { const f = si(0.04, 0.24), y = -96 + 82 * f; gone(0.6, 0.82, () => { R(-22, y - 30, 44, 42, X.black); R(-19, y - 27, 38, 36, X.iron); for (const [cy, r] of [[y - 17, 7], [y + 1, 9]]) { D(0, cy, r, X.black); D(0, cy, r * 0.65, teal); D(0, cy, r * 0.25, X.black); } L(-19, y - 7, 19, y - 7, teal); }); contact(0.24, 0, -6, 15); if (u > 0.24) gone(0.6, 0.86, () => { for (let i = 0; i < 12; i++) { const x = -66 + i * 12, ht = (10 + 30 * h(i)) * abs(sin(u * 26 + i * 1.7)); R(x - 4, 25 - ht, 8, ht, i % 2 ? teal : X.pink); } }); },
+  () => { hush(up(0, 0.06, 0.62, 0.9), 88); shock(0.24, 0, -6, 70, teal, 8); shock(0.34, 0, -6, 56, X.pink, 5); },
+);
+export const MIKU = { leek, tails, tiara, encore };
