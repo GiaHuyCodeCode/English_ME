@@ -174,19 +174,6 @@ test('the pilot signature moves paint pixels across their whole life', () => {
 
 /** Star payoffs that have no newer picture to take their place: each is drawn for that hero and stays as its ultimate's blow. */
 const KEPT_PAYOFF = {
-  giant_maiden: { 2: 'gideonQuake' },
-  slug_hokage: { 2: 'byakugoImpact' },
-  obsidian_guardian: { 4: 'ginnungagapWall' },
-  quantum_bunny: { 2: 'quantumParadox' },
-  time_rebel: { 2: 'chronoShield' },
-  clock_spirit: { 2: 'quantumClock' },
-  goddess_hope: { 2: 'roseArrow' },
-  hydro_actress: { 3: 'operaDeluge' },
-  storm_navigator: { 3: 'zeusTempest' },
-  water_goddess: { 4: 'sacredDeluge' },
-  water_king_mage: { 3: 'cumulonimbusCast' },
-  auto_memory_doll: { 4: 'memoryLetter' },
-  cyborg_eighteen: { 3: 'destructoDisc' },
   phantom_sniper: { 1: 'hecateSnipe' },
   imperial_apothecary: { 4: 'elixirBloom' },
   bloom_scholar: { 1: 'cienFleur' },

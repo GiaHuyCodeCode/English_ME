@@ -28,3 +28,9 @@ export * from "./d1-d.js";
 export * from "./d2-a.js";
 export * from "./d2-b.js";
 export * from "./d2-c.js";
+
+// Batch 8 (heroes 106-120): own payoffs, and redraws of the pictures that did not say whose they were.
+import * as all from "./index.js";
+import { redrawBatch8 } from "./b8.js";
+redrawBatch8(all);
+export { giantMaidenStar2, slugHokageStar2, obsidianGuardianStar4, quantumBunnyStar2, timeRebelStar2, clockSpiritStar2, goddessHopeStar2, hydroActressStar3, stormNavigatorStar3, waterGoddessStar4, waterKingMageStar3, autoMemoryDollStar4, cyborgEighteenStar3 } from "./b8.js";
