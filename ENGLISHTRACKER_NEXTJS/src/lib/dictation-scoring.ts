@@ -3,6 +3,8 @@
  * (I'm = I am, 15 = fifteen, £15 = fifteen pounds, centre = center). Both sentences are turned into the same
  * canonical words, then lined up with the fewest edits, so one missing word costs one word.
  */
+import { displayWords, foldWidth, hasCjk, joinWords, spaceCjk } from './cjk';
+
 export type DictationOp = {
   type: 'correct' | 'missing' | 'extra' | 'substitute';
   /** Words of the original sentence, as written. */
@@ -86,7 +88,7 @@ const BETWEEN_WORDS = new RegExp("[^\\p{L}\\p{N}']+", 'u');
 
 /** Splits one written word into lower-case pieces: money, clock times, contractions and hyphens. */
 function pieces(raw: string, lenient: boolean): string[] {
-  let w = raw.toLowerCase().replace(/[’‘`´]/g, "'").replace(/^'+|'+$/g, '');
+  let w = foldWidth(raw).toLowerCase().replace(/[’‘`´]/g, "'").replace(/^'+|'+$/g, '');
   w = w.replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
   const money = MONEY.exec(w);
   if (money) {
@@ -98,7 +100,7 @@ function pieces(raw: string, lenient: boolean): string[] {
   if (/^(?:[a-z]\.)+[a-z]$/.test(w)) return [w.replace(/\./g, '')]; // a.m, U.K
   w = w.replace(/(\d)[:.](\d\d)(?!\d)/g, '$1$2').replace(/(\d)\.(\d)/g, '$1 point $2').replace(/%/g, ' percent ');
   w = w.replace(/(\d)(?!st\b|nd\b|rd\b|th\b)([a-z])/g, '$1 $2');
-  return w
+  return spaceCjk(w)
     .split(BETWEEN_WORDS)
     .map((p) => p.replace(/^'+|'+$/g, ''))
     .filter(Boolean)
@@ -180,7 +182,7 @@ function readCardinal(list: Token[], i: number): { value: number; next: number; 
 const CURRENCY: Record<string, string> = dict({ pounds: 'pound', dollars: 'dollar', euros: 'euro' });
 
 function tokenize(text: string, lenient = true): { words: string[]; tokens: Token[] } {
-  const words = text.normalize('NFC').trim().split(/\s+/).filter(Boolean);
+  const words = displayWords(text.normalize('NFC'));
   const flat: Token[] = [];
   words.forEach((w, i) => pieces(w, lenient).forEach((key) => flat.push({ key, from: i, to: i })));
 
@@ -281,7 +283,7 @@ function toDisplay(raw: RawOp[], targetWords: string[], typedWords: string[]): D
   const span = (words: string[], list: (Token | undefined)[]) => {
     const real = list.filter((t): t is Token => Boolean(t));
     if (!real.length) return undefined;
-    return words.slice(Math.min(...real.map((t) => t.from)), Math.max(...real.map((t) => t.to)) + 1).join(' ');
+    return joinWords(words.slice(Math.min(...real.map((t) => t.from)), Math.max(...real.map((t) => t.to)) + 1));
   };
   return groups.map((g) => {
     const target = span(targetWords, g.map((o) => o.t));
@@ -316,10 +318,12 @@ export function describeErrors(ops: DictationOp[]): string[] {
   );
 }
 
-const LETTER = /[A-Za-z0-9\u00C0-\u024F]/;
+const LETTER = /[A-Za-z0-9\u00C0-\u024F\uFF10-\uFF19\uFF21-\uFF3A\uFF41-\uFF5A]/;
 const mask = (word: string, showFirst: boolean) => {
   let shown = !showFirst;
   return Array.from(word, (ch) => {
+    // A CJK character is the whole word, so there is no first letter to give away.
+    if (hasCjk(ch)) return '*';
     if (!LETTER.test(ch)) return ch;
     if (!shown) { shown = true; return ch; }
     return '*';
@@ -333,9 +337,9 @@ const mask = (word: string, showFirst: boolean) => {
 export function buildDictationHint(target: string, typed: string, attempts: number): string | null {
   if (attempts <= 0 || !target) return null;
   if (attempts >= 6) return target;
-  const words = target.trim().split(/\s+/).filter(Boolean);
+  const words = displayWords(target);
   const { ops } = alignDictation(target, typed);
-  const masked = (at: number) => words.map((w, i) => (i < at ? w : mask(w, i === at))).join(' ');
+  const masked = (at: number) => joinWords(words.map((w, i) => (i < at ? w : mask(w, i === at))), words);
   const wrong = ops.find((o) => (o.type === 'missing' || o.type === 'substitute') && o.targetIndex !== undefined);
   if (wrong) return masked(wrong.targetIndex!);
   const first = ops.findIndex((o) => o.type === 'extra');

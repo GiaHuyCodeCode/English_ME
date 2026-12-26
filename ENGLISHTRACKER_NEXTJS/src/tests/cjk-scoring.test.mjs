@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { alignDictation, buildDictationHint, canonicalWords, describeErrors } from '../lib/dictation-scoring.ts';
+
+// The server runs the same file (CjkScoringTest.java).
+const cases = JSON.parse(readFileSync(new URL('../../../ENGLISHTRACKER_BACKEND/src/test/resources/cjk-word-cases.json', import.meta.url), 'utf8'));
+
+test('each Chinese or Japanese character is one word, punctuation and width aside', () => {
+  for (const c of cases.words) assert.deepEqual(canonicalWords(c.text), c.words, c.text);
+  for (const c of cases.dictation) assert.equal(alignDictation(c.target, c.typed).perfect, c.perfect, JSON.stringify(c));
+});
+
+test('CJK is scored by character and shown without spaces', () => {
+  const r = alignDictation('我喜欢喝茶。', '我喜喝茶了');
+  assert.deepEqual([r.correct, r.total, r.extra, r.accuracy], [4, 5, 1, 67]);
+  assert.deepEqual(r.ops.filter((o) => o.type !== 'correct'), [
+    { type: 'missing', target: '欢', targetIndex: 2 },
+    { type: 'extra', typed: '了' },
+  ]);
+  assert.deepEqual(describeErrors(alignDictation('你好吗', '你号码').ops), ['号 → 好', '码 → 吗']);
+});
+
+test('the hint never shows a character that was not typed right', () => {
+  assert.equal(buildDictationHint('我喜欢喝茶。', 'x', 1), '*****。');
+  assert.equal(buildDictationHint('我喜欢喝茶。', '我喜', 1), '我喜***。');
+  assert.equal(buildDictationHint('好', '', 2), '*');
+  assert.equal(buildDictationHint('コーヒーを飲みます。', 'コーヒー', 1), 'コーヒー*****。');
+  assert.equal(buildDictationHint('我喜欢 Python。', '我喜欢', 1), '我喜欢P*****。');
+  assert.equal(buildDictationHint('「你好」', '你好吗', 1), 'Em gõ thừa từ "吗" ở cuối câu.');
+});

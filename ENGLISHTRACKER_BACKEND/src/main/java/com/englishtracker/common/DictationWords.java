@@ -63,6 +63,7 @@ public final class DictationWords {
     public static List<String> words(String text, boolean lenient) {
         List<String> flat = new ArrayList<>();
         String plain = Normalizer.normalize(text == null ? "" : text, Normalizer.Form.NFC);
+        if (Cjk.has(plain)) plain = Cjk.space(plain).replaceAll("\\p{Z}", " ");
         for (String raw : plain.split("[\\s\\u00a0]+")) flat.addAll(pieces(raw, lenient));
 
         List<String> out = new ArrayList<>();
@@ -112,7 +113,7 @@ public final class DictationWords {
 
     /** Splits one written word into lower-case pieces: money, clock times, contractions and hyphens. */
     private static List<String> pieces(String raw, boolean lenient) {
-        String w = raw.toLowerCase(Locale.ROOT).replaceAll("[’‘`´]", "'").replaceAll("^'+|'+$", "");
+        String w = Cjk.foldWidth(raw).toLowerCase(Locale.ROOT).replaceAll("[’‘`´]", "'").replaceAll("^'+|'+$", "");
         w = w.replaceAll("(\\d),(?=\\d{3}(?!\\d))", "$1");
         Matcher money = MONEY.matcher(w);
         if (money.find()) {
@@ -126,7 +127,7 @@ public final class DictationWords {
         w = w.replaceAll("(\\d)(?!st\\b|nd\\b|rd\\b|th\\b)([a-z])", "$1 $2");
 
         List<String> out = new ArrayList<>();
-        for (String part : w.split("[^\\p{L}\\p{N}']+")) {
+        for (String part : Cjk.space(w).split("[^\\p{L}\\p{N}']+")) {
             String p = part.replaceAll("^'+|'+$", "");
             if (p.isEmpty()) continue;
             String word = lenient ? NO_APOSTROPHE.getOrDefault(p, p) : p;
