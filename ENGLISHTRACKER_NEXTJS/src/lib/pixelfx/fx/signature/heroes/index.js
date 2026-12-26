@@ -225,3 +225,8 @@ redrawBatch6(all, first);
 // Batch 7 (heroes 91-105).
 redrawBatch7(all, heroines);
 export { frostDemonMaidStar2, frostSpiritStar4, iceGeneralStar4, snowDancerStar4, oniPrincessStar1, oniPrincessStar2 } from "./std-b7.js";
+
+// Batch 10 (heroes 136-150).
+import { redrawBatch10 } from "./b10.js";
+redrawBatch10(heroines);
+export { byakuganPrincessStar3, redDivaStar4, crimsonExplosionStar2, titaniaKnightStar3, lycorisAceStar3, electroArchonStar2, jadeLightningStar2, crimsonArcherStar1, crimsonArcherStar4, scarfSentinelStar2, scarfSentinelStar3, zeninBladeStar3, bambooDemonStar2, bloodFiendStar4, controlDevilStar3 } from "./b10.js";

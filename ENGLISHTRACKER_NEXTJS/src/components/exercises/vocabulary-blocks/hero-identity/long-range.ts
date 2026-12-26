@@ -37,6 +37,7 @@ export const LONG_RANGE_FX: ReadonlySet<PixelFxId> = new Set<PixelFxId>([
   'flameBrawlerStar2', 'fireFist', 'dungeonFarmerStar2', 'heroAcademyStar2', 'stormAvengerStar4', 'crimsonMagusStar1', 'bombDevilStar2', 'skyScoutStar3',
   'moonSailorStar2', 'moonSailorStar3', 'scarletSharinganStar4', 'returnerMagicStar2', 'nineTailsStar3', 'solarFluxStar3', 'constellationWriterStar3',
   'soloMonarchStar2', 'alchemyPrincessStar2', 'blackFlameInk', 'inkBeasts', 'iceCavalry', 'chronoShield', 'greenwoodVolley', 'lycorisFlash',
+  'crimsonExplosionStar2', 'lycorisAceStar3', 'crimsonArcherStar1', 'crimsonArcherStar4', 'bambooDemonStar2',
   // Bulma fights with what comes out of her capsules, never with her hands.
   'capsulePoof', 'greatestBuilderStar2', 'greatestBuilderStar3', 'greatestBuilderStar4',
   // Spells cast from a distance: the caster keeps away from its own explosion, falling sun or storm.

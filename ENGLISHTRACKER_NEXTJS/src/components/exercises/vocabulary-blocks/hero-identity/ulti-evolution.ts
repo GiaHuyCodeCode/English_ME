@@ -1,3 +1,4 @@
+import type { PixelFxId } from '../pixel-fx-catalog';
 // A hero's ultimate at a star: ★1 is its base ultimate; ★2/★3/★4 play the canon move of that form (its name) staged by the
 // hero's theme (ulti-themes) in the form's colours, so each level's ultimate looks and reads differently.
 import { HERO_ARCS } from '../../../../lib/hero-arcs';
@@ -42,7 +43,24 @@ const HAND_STAGED: Readonly<Record<string, Partial<Record<2 | 3 | 4, UltiCast>>>
 
 const cache = new Map<string, HeroIdentity['ulti']>();
 
+/** Heroes whose ultimate fills the pause after its first blow with a picture of their own (the `omen` dance). */
+const OMEN_HEROES = new Set('byakugan_princess red_diva crimson_explosion titania_knight lycoris_ace electro_archon jade_lightning railgun_ace crimson_archer scarf_sentinel bamboo_demon control_devil starlight_idol zenin_blade blood_fiend'.split(' '));
+const opened = new Map<string, HeroIdentity['ulti']>();
 export function heroUltiAt(id: string, form: number): HeroIdentity['ulti'] | undefined {
+  const ulti = stagedUltiAt(id, form);
+  if (!ulti || !OMEN_HEROES.has(id)) return ulti;
+  const key = id + ':' + form;
+  let hit = opened.get(key);
+  if (!hit) {
+    const fx = (id.replace(/_(\w)/g, (_, ch: string) => ch.toUpperCase()) + 'Strike') as PixelFxId;
+    const omen = { fx, start: 0.22, at: 'boss' as const, opts: { dance: 'omen' } };
+    hit = { ...ulti, phases: [...ulti.phases, omen].sort((a, b) => a.start - b.start) };
+    opened.set(key, hit);
+  }
+  return hit;
+}
+
+function stagedUltiAt(id: string, form: number): HeroIdentity['ulti'] | undefined {
   const base = HERO_IDENTITY[id]?.ulti;
   if (!base || form < 2) return base;
   const tier = Math.min(4, form) as 2 | 3 | 4;

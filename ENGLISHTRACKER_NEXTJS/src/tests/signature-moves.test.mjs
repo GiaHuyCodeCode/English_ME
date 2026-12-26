@@ -200,19 +200,6 @@ const KEPT_PAYOFF = {
   psychic_gyaru: { 3: 'moeTriBeam' },
   king_of_knights: { 2: 'excaliburBeam' },
   dancer_hunter: { 2: 'swordWaltz' },
-  byakugan_princess: { 3: 'twinLionFists' },
-  red_diva: { 4: 'totMusica' },
-  crimson_explosion: { 2: 'megaExplosion' },
-  titania_knight: { 3: 'heavensWheel' },
-  lycoris_ace: { 3: 'lycorisFlash' },
-  electro_archon: { 2: 'musouSlash' },
-  jade_lightning: { 2: 'stellarThunder' },
-  crimson_archer: { 1: 'windScars', 4: 'moonlightArrow' },
-  scarf_sentinel: { 2: 'crimsonScarfSpin', 3: 'thunderSpear' },
-  zenin_blade: { 3: 'splitSoulCut' },
-  bamboo_demon: { 2: 'explodingBlood' },
-  blood_fiend: { 4: 'bloodCarnage' },
-  control_devil: { 3: 'controlChains' },
 };
 
 const camel = (id) => id.replace(/_(\w)/g, (_, ch) => ch.toUpperCase());
