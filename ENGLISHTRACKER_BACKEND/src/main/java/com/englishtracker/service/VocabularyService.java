@@ -30,6 +30,8 @@ import java.util.*;
 @Service
 public class VocabularyService {
     public static final int[] STAGE_INTERVALS = {1, 3, 7, 14, 30};
+    /** Marks a stored direct rating made under the current rules; older rows keep their old meaning on replay. */
+    private static final String RULES_PREFIX = "v2:";
     private static final String IMPORT_SOURCE_PREFIX = "independent:";
     private static final String INVALIDATED_WORDS = "invalidatedVocabularyWords";
 
@@ -373,9 +375,9 @@ public class VocabularyService {
                     return created;
                 });
 
-        applyRating(vp, rating, Instant.now());
+        applyRating(vp, rating, Instant.now(), true);
         jdbc.update("INSERT INTO vocab_review_events (student_id, word_id, reviewed_at, rating) VALUES (?, ?, ?, ?)",
-                studentId, wordId, Timestamp.from(vp.getLastReviewed()), rating == null ? "good" : rating);
+                studentId, wordId, Timestamp.from(vp.getLastReviewed()), RULES_PREFIX + (rating == null ? "good" : rating));
         return toProgressDto(vocabProgressRepository.save(vp));
     }
 
@@ -384,7 +386,8 @@ public class VocabularyService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Student was not found."));
     }
 
-    private void applyRating(VocabProgressEntity vp, String rating, Instant now) {
+    /** {@code currentRules}: false only when replaying history recorded before early successes stopped counting. */
+    private void applyRating(VocabProgressEntity vp, String rating, Instant now, boolean currentRules) {
         String normRating = rating != null ? rating.trim().toLowerCase(Locale.ROOT) : "good";
         int prevStage = vp.getStage();
         int nextStage;
@@ -397,6 +400,14 @@ public class VocabularyService {
                 vp.setIntervalDays(1);
                 vp.setNextReviewDate(tomorrow);
             }
+            return;
+        }
+
+        // Recalling a word before its day proves little: the schedule waits for the due day. Forgetting always counts.
+        if (currentRules && !"again".equals(normRating) && !"lapse".equals(normRating)
+                && prevStage >= 1 && vp.getLastReviewed() != null
+                && DateTimeUtils.toLocalDateVn(vp.getNextReviewDate()).isAfter(DateTimeUtils.toLocalDateVn(now))) {
+            vp.setLastReviewed(now);
             return;
         }
 
@@ -499,7 +510,8 @@ public class VocabularyService {
                 item.setLastReviewed(baseline.reviewedAt());
                 item.setNextReviewDate(baseline.nextReviewDate());
             } else {
-                applyRating(item, guardRating(event.rating(), item.getStage(), event.anchored()), event.at());
+                applyRating(item, guardRating(event.rating(), item.getStage(), event.anchored()), event.at(),
+                        event.currentRules());
             }
         }
 
@@ -546,7 +558,7 @@ public class VocabularyService {
                     baselines.put(card.getId(), new Baseline(item.getStage(), item.getIntervalDays(),
                             item.getRepetitions(), reviewed, item.getNextReviewDate()));
                 }
-                applyRating(item, sessionRating(answer), session.getCompletedAt());
+                applyRating(item, sessionRating(answer), session.getCompletedAt(), answer.srsRating() != null);
                 vocabProgressRepository.save(item);
             });
         }
@@ -554,7 +566,7 @@ public class VocabularyService {
     }
 
     private record ReviewEvent(VocabCardEntity card, Instant at, UUID sourceId, String rating, Baseline baseline,
-                               boolean anchored) {}
+                               boolean anchored, boolean currentRules) {}
 
     private List<ReviewEvent> reviewHistory(UUID studentId, UUID excludedSession) {
         Map<String, VocabCardEntity> cardsByWord = new HashMap<>();
@@ -578,13 +590,15 @@ public class VocabularyService {
                 if (verified && answer.get("cardId") instanceof String id && !card.getId().toString().equals(id)) continue;
                 boolean anchored = submission.getCompletedAt() != null;
                 String rating = verified && answer.get("srsRating") instanceof String graded ? graded : null;
+                boolean currentRules = rating != null;
                 if (rating == null) {
                     rating = sessionRating(Boolean.TRUE.equals(answer.get("isCorrect")),
                             verified && Boolean.TRUE.equals(answer.get("corrected")));
                 } else if (anchored && "again".equals(rating)) {
                     rating = "lapse"; // so guardRating still brings the word back tomorrow
                 }
-                events.add(new ReviewEvent(card, reviewTime(submission), submission.getId(), rating, null, anchored));
+                events.add(new ReviewEvent(card, reviewTime(submission), submission.getId(), rating, null, anchored,
+                        currentRules));
             }
         }
         for (VocabularyReviewSession session : sessionRepository.findByStudentIdAndAssignmentIdIsNullAndCompletedAtIsNotNull(studentId)) {
@@ -594,10 +608,10 @@ public class VocabularyService {
                 if (card == null) continue;
                 Baseline baseline = session.getBaselines() == null ? null : session.getBaselines().get(card.getId());
                 if (baseline != null) {
-                    events.add(new ReviewEvent(card, baseline.reviewedAt(), session.getId(), null, baseline, false));
+                    events.add(new ReviewEvent(card, baseline.reviewedAt(), session.getId(), null, baseline, false, false));
                 }
                 events.add(new ReviewEvent(card, session.getCompletedAt(), session.getId(),
-                        sessionRating(answer), null, false));
+                        sessionRating(answer), null, false, answer.srsRating() != null));
             }
         }
         jdbc.query("SELECT * FROM vocab_review_events WHERE student_id = ?", rs -> {
@@ -607,7 +621,10 @@ public class VocabularyService {
             String rating = rs.getString("rating");
             Baseline baseline = rating != null ? null : new Baseline(rs.getInt("stage"), rs.getInt("interval_days"),
                     rs.getInt("repetitions"), at, rs.getTimestamp("next_review_date").toInstant());
-            events.add(new ReviewEvent(card, at, rs.getObject("id", UUID.class), rating, baseline, false));
+            boolean currentRules = rating != null && rating.startsWith(RULES_PREFIX);
+            if (currentRules) rating = rating.substring(RULES_PREFIX.length());
+            events.add(new ReviewEvent(card, at, rs.getObject("id", UUID.class), rating, baseline, false,
+                    currentRules));
         }, studentId);
         events.sort(Comparator.comparing(ReviewEvent::at).thenComparing(ReviewEvent::sourceId));
         return events;
