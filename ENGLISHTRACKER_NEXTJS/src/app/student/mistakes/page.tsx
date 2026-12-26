@@ -16,7 +16,7 @@ import { Textarea } from '@/components/ui/input';
 import { hydrateFromBackend, seedIfEmpty } from '@/lib/local-store';
 import type { Mistake } from '@/lib/mistakes';
 import { bestAnswer } from '@/lib/sentence-scoring';
-import { currentStudentName, getMistakes, rememberFixed } from '@/lib/student-practice';
+import { currentStudentName, getDueMistakes, getMistakes, rememberAnswer } from '@/lib/student-practice';
 import type { QuizQuestion } from '@/lib/types';
 
 export default function MistakesPage() {
@@ -38,10 +38,9 @@ function MistakesContent() {
     seedIfEmpty();
     const who = currentStudentName();
     setName(who);
-    const cached = getMistakes(who);
-    if (cached.length) return setItems(cached);
+    if (getMistakes(who).length) return setItems(getDueMistakes(who));
     let active = true;
-    const load = () => { if (active) setItems(getMistakes(currentStudentName())); };
+    const load = () => { if (active) setItems(getDueMistakes(currentStudentName())); };
     void hydrateFromBackend().then(load, load);
     return () => { active = false; };
   }, []);
@@ -56,7 +55,7 @@ function MistakesContent() {
         </button>
         <div className="min-w-0">
           <h1 className="tower-heading">Sổ câu sai</h1>
-          <p className="tower-info mt-1 text-sm">Làm lại các câu em đã sai gần đây. Lượt này không tính điểm.</p>
+          <p className="tower-info mt-1 text-sm">Làm đúng ngay ở 2 ngày khác nhau thì câu rời sổ. Lượt này không tính điểm.</p>
         </div>
       </header>
 
@@ -66,17 +65,19 @@ function MistakesContent() {
         ) : items.length === 0 ? (
           <EmptyState
             icon={<CheckCircle2 className="h-5 w-5" />}
-            title="Không có câu nào cần làm lại"
-            description="Câu hỏi hoặc câu viết em làm sai trong bài học sẽ vào sổ này."
+            title={getMistakes().length ? 'Hôm nay em đã làm đúng hết' : 'Không có câu nào cần làm lại'}
+            description={getMistakes().length
+              ? `Còn ${getMistakes().length} câu cần đúng thêm một ngày nữa. Ngày mai quay lại nhé.`
+              : 'Câu hỏi hoặc câu viết em làm sai trong bài học sẽ vào sổ này.'}
             action={<Button variant="secondary" className="min-h-11" onClick={leave}>Về trang tự luyện</Button>}
           />
         ) : (
           <Practice
             key={round}
             items={items}
-            onFixed={(item) => rememberFixed(name || currentStudentName(), item)}
-            countLeft={() => getMistakes().length}
-            onAgain={() => { setItems(getMistakes()); setRound((n) => n + 1); }}
+            onResult={(item, correct) => rememberAnswer(name || currentStudentName(), item, correct)}
+            countLeft={() => ({ due: getDueMistakes().length, all: getMistakes().length })}
+            onAgain={() => { setItems(getDueMistakes()); setRound((n) => n + 1); }}
             onLeave={leave}
           />
         )}
@@ -85,16 +86,17 @@ function MistakesContent() {
   );
 }
 
-function Practice({ items, onFixed, countLeft, onAgain, onLeave }: {
+function Practice({ items, onResult, countLeft, onAgain, onLeave }: {
   items: Mistake[];
-  onFixed: (item: Mistake) => void;
-  countLeft: () => number;
+  onResult: (item: Mistake, correct: boolean) => void;
+  countLeft: () => { due: number; all: number };
   onAgain: () => void;
   onLeave: () => void;
 }) {
   const [queue, setQueue] = useState(items);
   const [index, setIndex] = useState(0);
   const [checked, setChecked] = useState(false);
+  const [correctNow, setCorrectNow] = useState(false);
   const [right, setRight] = useState({ first: 0, second: 0 });
   const topRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
@@ -107,11 +109,12 @@ function Practice({ items, onFixed, countLeft, onAgain, onLeave }: {
 
   const answered = useCallback((correct: boolean) => {
     setChecked(true);
-    if (correct) {
-      setRight((r) => (second ? { ...r, second: r.second + 1 } : { ...r, first: r.first + 1 }));
-      onFixed(item);
-    } else if (!second) setQueue((q) => [...q, item]);
-  }, [item, onFixed, second]);
+    setCorrectNow(correct);
+    if (correct) setRight((r) => (second ? { ...r, second: r.second + 1 } : { ...r, first: r.first + 1 }));
+    else if (!second) setQueue((q) => [...q, item]);
+    // Only the first round counts: a retry comes right after seeing the answer.
+    if (!second) onResult(item, correct);
+  }, [item, onResult, second]);
 
   const next = () => {
     setChecked(false);
@@ -128,11 +131,11 @@ function Practice({ items, onFixed, countLeft, onAgain, onLeave }: {
         <div role="status" className="space-y-1">
           <p className="text-base font-semibold">Làm đúng ngay {right.first}/{items.length} câu</p>
           {right.second > 0 && <p className="text-sm text-secondary-foreground">Làm lại lần hai đúng thêm {right.second} câu.</p>}
-          <p className="text-sm text-secondary-foreground">{left > 0 ? `Trong sổ còn ${left} câu cần làm lại.` : 'Em đã làm đúng hết các câu trong sổ.'}</p>
+          <p className="text-sm text-secondary-foreground">{left.all > 0 ? `Trong sổ còn ${left.all} câu. Mỗi câu cần làm đúng ngay ở 2 ngày khác nhau.` : 'Trong sổ không còn câu nào.'}</p>
         </div>
         <div className="flex flex-wrap justify-center gap-2">
-          {left > 0 && <Button className="min-h-11" onClick={onAgain}>Làm tiếp {left} câu</Button>}
-          <Button variant={left > 0 ? 'secondary' : 'primary'} className="min-h-11" onClick={onLeave}>Về trang tự luyện</Button>
+          {left.due > 0 && <Button className="min-h-11" onClick={onAgain}>Làm tiếp {left.due} câu</Button>}
+          <Button variant={left.due > 0 ? 'secondary' : 'primary'} className="min-h-11" onClick={onLeave}>Về trang tự luyện</Button>
         </div>
       </div>
     );
@@ -145,6 +148,15 @@ function Practice({ items, onFixed, countLeft, onAgain, onLeave }: {
         <Badge variant={second ? 'warning' : 'success'}>
           {second ? `Làm lại ${index - items.length + 1}/${queue.length - items.length}` : `Câu ${index + 1}/${items.length}`}
         </Badge>
+        {!second && (
+          <p role="status" className="text-sm text-secondary-foreground">
+            {!checked
+              ? `Tiến độ: ${item.days.length}/2 ngày đúng`
+              : !correctNow
+                ? 'Chưa đúng: tiến độ về 0/2.'
+                : item.days.length ? 'Đúng 2/2 ngày: câu này đã rời sổ.' : 'Đúng 1/2 ngày. Làm đúng thêm một ngày khác nữa.'}
+          </p>
+        )}
         <h2 className="break-words text-base font-semibold">{item.assignmentTitle}</h2>
       </div>
 

@@ -1,5 +1,6 @@
 import { getAssignments, getCurrentUser, getSubmissionsByStudent, safeLocalStorageGet, safeLocalStorageSet } from './local-store';
-import { collectMistakes, type Mistake, type MistakeLog } from './mistakes';
+import { vnDay } from './listening-errors';
+import { collectMistakes, recordMistake, type Mistake, type MistakeLog } from './mistakes';
 
 /** How far back the listening book looks. */
 export const PRACTICE_DAYS = 30;
@@ -32,6 +33,9 @@ export function getMistakes(name = currentStudentName()): Mistake[] {
   return collectMistakes(getSubmissionsByStudent(name), getAssignments(), { done: readPracticeLog<MistakeLog>(MISTAKE_BOOK, name) });
 }
 
-export function rememberFixed(name: string, item: Pick<Mistake, 'key' | 'attempt'>): void {
-  savePracticeLog(MISTAKE_BOOK, name, { ...readPracticeLog<MistakeLog>(MISTAKE_BOOK, name), [item.key]: item.attempt });
+/** The mistakes not yet answered right today: only those can still make progress. */
+export const getDueMistakes = (name = currentStudentName()) => getMistakes(name).filter((m) => !m.days.includes(vnDay()));
+
+export function rememberAnswer(name: string, item: Pick<Mistake, 'key' | 'attempt'>, correct: boolean): void {
+  savePracticeLog(MISTAKE_BOOK, name, recordMistake(readPracticeLog<MistakeLog>(MISTAKE_BOOK, name), item, correct, vnDay()));
 }

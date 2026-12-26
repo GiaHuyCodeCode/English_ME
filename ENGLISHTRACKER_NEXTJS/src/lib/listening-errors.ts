@@ -135,9 +135,17 @@ export type PracticeLog = Record<string, string[]>;
 
 export const sentenceKey = (assignmentId: string, sentenceId: string | number) => `${assignmentId}:${sentenceId}`;
 
-/** `day` is a local day such as 2026-12-22. */
+const VN_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+
+/** The calendar day in Vietnam, such as 2026-12-22, whatever the device's time zone. */
+export const vnDay = (date = new Date()) => VN_DAY.format(date);
+
+/** `day` comes from vnDay. A wrong answer starts the count again. */
 export function recordPractice(log: PracticeLog, key: string, correct: boolean, day: string): PracticeLog {
-  if (!correct) return log;
+  if (!correct) {
+    const { [key]: _cleared, ...rest } = log;
+    return rest;
+  }
   const days = log[key] ?? [];
   return days.includes(day) ? log : { ...log, [key]: [...days, day] };
 }
