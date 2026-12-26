@@ -80,12 +80,15 @@ final class VocabCardFormat {
         if (card.detail() != null && card.detail().get("answer") instanceof String form && !form.isBlank()) {
             return normalize(form);
         }
-        String word = normalize(card.word());
+        // As written, for looking it up in the example; answers are compared in their normalized form.
+        String word = card.word().trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
         String example = card.example() == null ? "" : card.example();
         Matcher blank = BLANK.matcher(example);
-        if (blank.find()) return word + blank.group(1).toLowerCase(Locale.ROOT);
-        Matcher spelled = Pattern.compile("\\b" + Pattern.quote(word) + "[a-z]*", Pattern.CASE_INSENSITIVE).matcher(example);
-        return spelled.find() ? normalize(spelled.group()) : word;
+        if (blank.find()) return normalize(word + blank.group(1));
+        // Chinese and Japanese have no spaces between words and no endings, so the word is looked up as written.
+        String source = Cjk.has(word) ? Pattern.quote(word) : "\\b" + Pattern.quote(word) + "[a-z]*";
+        Matcher spelled = Pattern.compile(source, Pattern.CASE_INSENSITIVE).matcher(example);
+        return normalize(spelled.find() ? spelled.group() : word);
     }
 
     /** Trimmed, single-spaced, lower case: how the typing screen compares answers. */

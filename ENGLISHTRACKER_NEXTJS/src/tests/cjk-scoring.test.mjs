@@ -9,6 +9,7 @@ import { markPieces, scoreSpeaking } from '../lib/speaking-score.ts';
 import { classifyDictationErrors, troubleWords } from '../lib/listening-errors.ts';
 import { classifyAnswer } from '../lib/vocab-typing.ts';
 import { blankedSentence, toTypingCard } from '../lib/vocab-card.ts';
+import { vocabLessonFrom } from '../lib/vocab-from-lesson.ts';
 
 // The server runs the same file (CjkScoringTest.java).
 const cases = JSON.parse(readFileSync(new URL('../../../ENGLISHTRACKER_BACKEND/src/test/resources/cjk-word-cases.json', import.meta.url), 'utf8'));
@@ -81,4 +82,13 @@ test('a different Chinese word is not a spelling slip', () => {
   assert.equal(classifyAnswer('学生', card, []).kind, 'unknown');
   assert.equal(classifyAnswer('校', card, []).kind, 'unknown');
   assert.equal(classifyAnswer('ｺｰﾋｰ', toTypingCard({ word: 'コーヒー', meaning: 'cà phê' }), []).kind, 'correct');
+});
+
+test('an example that writes the Chinese word out is blanked', () => {
+  const card = { word: '喝茶', meaning: 'uống trà', example: '我喜欢喝茶。' };
+  assert.deepEqual(toTypingCard(card).sentence, ['我喜欢', '。']);
+  assert.equal(blankedSentence(card), '我喜欢___。');
+  const lesson = vocabLessonFrom({ title: 't', vocabulary: [{ word: '喜欢', sentenceId: '1' }], sentences: [{ id: 1, text: '我喜欢喝茶。' }] });
+  assert.equal(JSON.parse(lesson.json).cards[0].example, '我___喝茶。');
+  assert.equal(JSON.parse(lesson.json).cards[0].answer, '喜欢');
 });

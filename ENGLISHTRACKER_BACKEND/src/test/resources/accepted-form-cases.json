@@ -7,5 +7,8 @@
   { "name": "word only inside another word", "word": "art", "example": "They will start soon.", "accepted": "art" },
   { "name": "blank wins over a written word", "word": "rate", "example": "The ___s rate high.", "accepted": "rates" },
   { "name": "no example", "word": "invoice", "example": "", "accepted": "invoice" },
-  { "name": "stored answer wins", "word": "designate", "example": "He ___s it.", "answer": "Designated", "accepted": "designated" }
+  { "name": "stored answer wins", "word": "designate", "example": "He ___s it.", "answer": "Designated", "accepted": "designated" },
+  { "name": "Chinese word written out", "word": "喝茶", "example": "我喜欢喝茶。", "accepted": "喝茶" },
+  { "name": "Chinese word before Latin letters", "word": "喜欢", "example": "我喜欢abc。", "accepted": "喜欢" },
+  { "name": "Japanese word written out", "word": "コーヒー", "example": "毎朝コーヒーを飲みます。", "accepted": "コーヒー" }
 ]
