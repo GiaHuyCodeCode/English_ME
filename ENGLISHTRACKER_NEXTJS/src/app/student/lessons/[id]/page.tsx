@@ -12,6 +12,8 @@ import {
   FileText,
   LayoutGrid,
   Mic,
+  Music,
+  Car,
 } from 'lucide-react';
 import {
   getAssignment,
@@ -41,6 +43,10 @@ import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/empty-state';
 import { HeroGateGuard } from '@/components/onboarding/HeroGateGuard';
 import { HelpButton } from '@/components/onboarding/HelpButton';
+import dynamic from 'next/dynamic';
+import type { SoloMode } from '@/lib/pvp/solo';
+
+const OfflineGame = dynamic(() => import('@/components/pvp/OfflineGame').then((m) => m.OfflineGame), { ssr: false });
 
 const STUDY_MODES = [
   { id: 'flashcard', label: 'Flashcard', desc: 'Lật thẻ ghi nhớ', Icon: Layers },
@@ -82,6 +88,8 @@ function LessonDetailPageContent() {
     session?: VocabularySubmissionSession;
   } | null>(null);
   const online = useOnlineStatus();
+  // A dance or race chosen with no network; it stays on screen if the network comes back.
+  const [game, setGame] = useState<SoloMode | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -274,6 +282,10 @@ function LessonDetailPageContent() {
     setAttemptKey((k) => k + 1);
   };
 
+  if (game) {
+    return <OfflineGame mode={game} cards={vocabCards} studentName={studentName} onExit={() => setGame(null)} />;
+  }
+
   if (activeMode) {
     const modeLabel = STUDY_MODES.find((m) => m.id === activeMode)?.label || 'Luyện tập';
     return (
@@ -353,6 +365,16 @@ function LessonDetailPageContent() {
         </div>
         <HelpButton defaultTopic="submit" variant="tower" compact enableShortcut={!result} />
       </header>
+
+      {!online && (
+        <section className="tower-paper tower-workbench space-y-3" aria-labelledby="offline-games-title">
+          <h2 id="offline-games-title" className="text-base font-semibold text-foreground">Làm bài bằng game</h2>
+          <div className="grid grid-cols-2 gap-3">
+            <Button size="lg" className="min-h-11" onClick={() => setGame('AUDITION')}><Music className="h-4 w-4" aria-hidden="true" />Nhảy</Button>
+            <Button size="lg" className="min-h-11" onClick={() => setGame('RACING')}><Car className="h-4 w-4" aria-hidden="true" />Đua xe</Button>
+          </div>
+        </section>
+      )}
 
       {/* Study Modes */}
       <section className="tower-paper tower-workbench space-y-3">
