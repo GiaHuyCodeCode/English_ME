@@ -1,5 +1,6 @@
 package com.englishtracker.service;
 
+import com.englishtracker.common.Cjk;
 import com.englishtracker.dto.TrackingAndVocabDtos.VocabCardDto;
 
 import java.nio.charset.StandardCharsets;
@@ -89,7 +90,10 @@ final class VocabCardFormat {
 
     /** Trimmed, single-spaced, lower case: how the typing screen compares answers. */
     static String normalize(String text) {
-        return text.trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+        String s = Cjk.foldWidth(text).trim().toLowerCase(Locale.ROOT);
+        // In Chinese and Japanese neither punctuation nor spaces count.
+        if (Cjk.has(s)) return s.replaceAll("[\\p{P}\\p{Z}\\s]", "");
+        return s.replaceAll("\\s+", " ");
     }
 
     private static boolean isEmpty(Object value) {

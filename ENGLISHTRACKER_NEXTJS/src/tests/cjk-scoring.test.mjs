@@ -7,6 +7,8 @@ import { gapAnswerMatches } from '../lib/quiz-json.ts';
 import { parseLessonJson } from '../lib/lesson-json.ts';
 import { markPieces, scoreSpeaking } from '../lib/speaking-score.ts';
 import { classifyDictationErrors, troubleWords } from '../lib/listening-errors.ts';
+import { classifyAnswer } from '../lib/vocab-typing.ts';
+import { blankedSentence, toTypingCard } from '../lib/vocab-card.ts';
 
 // The server runs the same file (CjkScoringTest.java).
 const cases = JSON.parse(readFileSync(new URL('../../../ENGLISHTRACKER_BACKEND/src/test/resources/cjk-word-cases.json', import.meta.url), 'utf8'));
@@ -71,4 +73,12 @@ test('shadowing in Chinese or Japanese is marked character by character', () => 
 
 test('listening mistakes keep the missed character', () => {
   assert.deepEqual(troubleWords(classifyDictationErrors('我喜欢喝茶', '我喜欢喝水')).map((t) => t.word), ['茶']);
+});
+
+test('a different Chinese word is not a spelling slip', () => {
+  const card = toTypingCard({ word: '学校', meaning: 'trường học' });
+  assert.equal(classifyAnswer('学校。', card, []).kind, 'correct');
+  assert.equal(classifyAnswer('学生', card, []).kind, 'unknown');
+  assert.equal(classifyAnswer('校', card, []).kind, 'unknown');
+  assert.equal(classifyAnswer('ｺｰﾋｰ', toTypingCard({ word: 'コーヒー', meaning: 'cà phê' }), []).kind, 'correct');
 });

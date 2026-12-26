@@ -1,5 +1,6 @@
 package com.englishtracker.service;
 
+import com.englishtracker.common.Cjk;
 import com.englishtracker.common.ApiException;
 import com.englishtracker.common.DateTimeUtils;
 import com.englishtracker.dto.TrackingAndVocabDtos.*;
@@ -673,13 +674,15 @@ public class VocabularySessionService {
     }
 
     /** Mirrors the typing screen's "spelling" verdict: close to the word, and not another word it knows. */
-    private static boolean spellingSlip(VocabCardDto card, Set<String> deckWords, String typed) {
+    static boolean spellingSlip(VocabCardDto card, Set<String> deckWords, String typed) {
         if (deckWords.contains(typed) || card.synonyms() != null
                 && card.synonyms().stream().anyMatch(s -> normalize(s).equals(typed))) return false;
         if (card.detail() != null && card.detail().get("word_family") instanceof List<?> family
                 && family.stream().anyMatch(item -> item instanceof Map<?, ?> entry
                         && entry.get("word") instanceof String word && normalize(word).equals(typed))) return false;
+        // A different character is a different word, so Chinese and Japanese have no spelling tolerance.
         return Stream.of(normalize(card.word()), VocabCardFormat.answer(card))
+                .filter(target -> !Cjk.has(target))
                 .anyMatch(target -> editDistance(typed, target) <= (target.length() <= 4 ? 1 : 2));
     }
 
@@ -765,7 +768,8 @@ public class VocabularySessionService {
     }
 
     private static String normalize(String word) {
-        return word.trim().toLowerCase(Locale.ROOT);
+        String text = Cjk.foldWidth(word);
+        return Cjk.has(text) ? VocabCardFormat.normalize(text) : word.trim().toLowerCase(Locale.ROOT);
     }
 
     private static ApiException invalid(String message) {

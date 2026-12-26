@@ -1,4 +1,5 @@
 import type { VocabFamilyWord } from './types';
+import { foldWidth, hasCjk } from './cjk';
 import type { TypingCard } from './vocab-card';
 
 // The rules of the word-typing screen, free of any UI: how an answer is judged, which state follows, which hint opens.
@@ -11,7 +12,13 @@ export type AnswerResult =
   | { kind: 'spelling'; typed: string; target: string }
   | { kind: 'unknown'; typed: string };
 
-export const normalizeAnswer = (value: string) => value.trim().replace(/\s+/g, ' ').toLowerCase();
+const CJK_IGNORED = new RegExp('[\\p{P}\\s]', 'gu');
+
+/** Same rule as `VocabCardFormat.normalize` in Java. In Chinese and Japanese neither punctuation nor spaces count. */
+export const normalizeAnswer = (value: string) => {
+  const text = foldWidth(value).trim().toLowerCase();
+  return hasCjk(text) ? text.replace(CJK_IGNORED, '') : text.replace(/\s+/g, ' ');
+};
 
 function levenshtein(a: string, b: string) {
   let row = Array.from({ length: b.length + 1 }, (_, j) => j);
@@ -43,7 +50,8 @@ export function classifyAnswer(value: string, card: TypingCard, deck: readonly {
   const other = deck.find((item) => normalizeAnswer(item.word) === typed);
   if (other) return { kind: 'other', typed, meaning: other.meaning };
   const target = spellingTarget(typed, card);
-  if (levenshtein(typed, target) <= (target.length <= 4 ? 1 : 2)) return { kind: 'spelling', typed, target };
+  // A different character is a different word, so Chinese and Japanese have no spelling tolerance.
+  if (!hasCjk(target) && levenshtein(typed, target) <= (target.length <= 4 ? 1 : 2)) return { kind: 'spelling', typed, target };
   return { kind: 'unknown', typed };
 }
 
