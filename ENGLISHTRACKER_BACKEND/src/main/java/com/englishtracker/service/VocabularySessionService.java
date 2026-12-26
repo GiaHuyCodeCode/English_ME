@@ -31,6 +31,8 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
 import java.util.*;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 @Service
 public class VocabularySessionService {
@@ -639,10 +641,44 @@ public class VocabularySessionService {
             }
             if (test && !words.contains(first)) throw invalid("Choice is outside this session's word set.");
             boolean isCorrect = first.equals(expected);
-            results.add(new SessionAnswerResult(card.id(), card.word(), last, isCorrect,
-                    !isCorrect && !test && normalize(last).equals(expected), attempts.size(), card.word()));
+            boolean corrected = !isCorrect && !test && normalize(last).equals(expected);
+            results.add(new SessionAnswerResult(card.id(), card.word(), last, isCorrect, corrected, attempts.size(),
+                    card.word(), srsRating(card, words, first, isCorrect, corrected)));
         }
         return results;
+    }
+
+    /** A word the student had to be shown is forgotten ("lapse"); a small spelling slip on it is only "hard". */
+    private static String srsRating(VocabCardDto card, Set<String> deckWords, String first, boolean isCorrect,
+                                    boolean corrected) {
+        if (isCorrect) return "good";
+        if (!corrected) return "again";
+        return spellingSlip(card, deckWords, first) ? "hard" : "lapse";
+    }
+
+    /** Mirrors the typing screen's "spelling" verdict: close to the word, and not another word it knows. */
+    private static boolean spellingSlip(VocabCardDto card, Set<String> deckWords, String typed) {
+        if (deckWords.contains(typed) || card.synonyms() != null
+                && card.synonyms().stream().anyMatch(s -> normalize(s).equals(typed))) return false;
+        if (card.detail() != null && card.detail().get("word_family") instanceof List<?> family
+                && family.stream().anyMatch(item -> item instanceof Map<?, ?> entry
+                        && entry.get("word") instanceof String word && normalize(word).equals(typed))) return false;
+        return Stream.of(normalize(card.word()), VocabCardFormat.answer(card))
+                .anyMatch(target -> editDistance(typed, target) <= (target.length() <= 4 ? 1 : 2));
+    }
+
+    private static int editDistance(String a, String b) {
+        int[] row = IntStream.rangeClosed(0, b.length()).toArray();
+        for (int i = 1; i <= a.length(); i++) {
+            int[] next = new int[b.length() + 1];
+            next[0] = i;
+            for (int j = 1; j <= b.length(); j++) {
+                next[j] = Math.min(Math.min(row[j] + 1, next[j - 1] + 1),
+                        row[j - 1] + (a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1));
+            }
+            row = next;
+        }
+        return row[b.length()];
     }
 
     static Optional<VocabularyOpponent> legacyOpponent(SubmissionEntity submission, UUID studentId,

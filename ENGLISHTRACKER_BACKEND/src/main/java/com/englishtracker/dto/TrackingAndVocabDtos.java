@@ -92,7 +92,14 @@ public class TrackingAndVocabDtos {
     }
 
     public record SessionAnswerResult(UUID cardId, String word, String studentAnswer, boolean isCorrect,
-                                        boolean corrected, int attempts, String correctAnswer) {}
+                                        boolean corrected, int attempts, String correctAnswer,
+                                        /** How the review schedule reads this answer; null on answers stored before it was recorded. */
+                                        String srsRating) {
+        public SessionAnswerResult(UUID cardId, String word, String studentAnswer, boolean isCorrect,
+                                   boolean corrected, int attempts, String correctAnswer) {
+            this(cardId, word, studentAnswer, isCorrect, corrected, attempts, correctAnswer, null);
+        }
+    }
 
     public record VocabularySessionResult(UUID id, String mode, int score, int durationMs,
                                           List<SessionAnswerResult> answers, List<Integer> milestonesMs,

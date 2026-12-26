@@ -223,4 +223,91 @@ class VocabularyServiceTest {
         when(session.getCompletedAt()).thenReturn(Instant.parse(at));
         vocabulary.recordSessionReviews(student, session);
     }
+
+    @Test
+    void aForgottenWordDropsTwoStagesAndComesBackTomorrow() {
+        VocabProgressEntity item = review(learnedItem(4, "2026-12-01T03:00:00Z"), "lapse", "2026-12-20T03:00:00Z");
+        assertEquals(2, item.getStage());
+        assertEquals(Instant.parse("2026-12-21T03:00:00Z"), item.getNextReviewDate());
+        assertEquals(1, review(learnedItem(2, "2026-12-01T03:00:00Z"), "lapse", "2026-12-20T03:00:00Z").getStage());
+    }
+
+    @Test
+    void storedAnswersWithoutAScheduleRatingKeepTheirOldMeaning() {
+        VocabProgressEntity item = review(learnedItem(4, "2026-12-01T03:00:00Z"), null, "2026-12-20T03:00:00Z");
+        assertEquals(4, item.getStage(), "corrected was hard before: same stage");
+        assertEquals(Instant.parse("2027-01-03T03:00:00Z"), item.getNextReviewDate());
+    }
+
+    @Test
+    void replayOfAVerifiedLessonOnlyDemotesAnswersGradedUnderTheNewRules() {
+        for (String rating : new String[]{null, "lapse"}) {
+            StudentEntity student = new StudentEntity();
+            student.setId(UUID.randomUUID());
+            VocabCardEntity word = card("apple");
+            Map<String, Object> answer = new HashMap<>(Map.of("word", "apple", "isCorrect", false, "corrected", true));
+            if (rating != null) answer.put("srsRating", rating);
+            when(students.findByIdForVocabularyUpdate(student.getId())).thenReturn(Optional.of(student));
+            when(cards.findAllByOrderByCreatedAtAsc()).thenReturn(List.of(word));
+            when(submissions.findByStudentIdWithRefs(student.getId())).thenReturn(List.of(
+                    lesson(student, "2026-12-01T03:00:00Z", Map.of("word", "apple", "isCorrect", true)),
+                    lesson(student, "2026-12-03T03:00:00Z", Map.of("word", "apple", "isCorrect", true)),
+                    lesson(student, "2026-12-20T03:00:00Z", Map.of("word", "apple", "isCorrect", true)),
+                    lesson(student, "2026-12-28T03:00:00Z", answer)));
+            vocabulary.recalculateForStudent(student.getId());
+            int expected = rating == null ? 3 : 1;
+            verify(progress).saveAll(argThat(items -> items.iterator().next().getWord() == word
+                    && items.iterator().next().getStage() == expected));
+        }
+    }
+
+    @Test
+    void anOldLessonInPersonalModeBringsAForgottenWordBackWithoutLoweringIt() {
+        assertEquals("recheck", VocabularyService.guardRating("lapse", 3, true));
+        assertEquals("lapse", VocabularyService.guardRating("lapse", 3, false));
+        assertEquals("lapse", VocabularyService.guardRating("lapse", 0, true));
+        VocabProgressEntity item = review(learnedItem(4, "2026-12-30T03:00:00Z"), "recheck", "2026-12-20T03:00:00Z");
+        assertEquals(4, item.getStage());
+        assertEquals(Instant.parse("2026-12-21T03:00:00Z"), item.getNextReviewDate());
+    }
+
+    private static SubmissionEntity lesson(StudentEntity student, String at, Map<String, Object> answer) {
+        AssignmentEntity assignment = new AssignmentEntity();
+        assignment.setId("lesson");
+        assignment.setType("vocabulary");
+        SubmissionEntity submission = new SubmissionEntity();
+        submission.setId(UUID.randomUUID());
+        submission.setStudent(student);
+        submission.setAssignment(assignment);
+        submission.setSubmittedAt(Instant.parse(at));
+        submission.setDetails(Map.of("ghostSessionId", "s"));
+        submission.setVocabAnswers(List.of(answer));
+        return submission;
+    }
+
+    private static VocabProgressEntity learnedItem(int stage, String due) {
+        VocabProgressEntity item = new VocabProgressEntity();
+        item.setWord(card("apple"));
+        item.setStage((short) stage);
+        item.setRepetitions(stage);
+        item.setLastReviewed(Instant.parse("2026-11-01T03:00:00Z"));
+        item.setNextReviewDate(Instant.parse(due));
+        return item;
+    }
+
+    /** A self-review where the word was typed wrong first and then corrected, carrying the given schedule rating. */
+    private VocabProgressEntity review(VocabProgressEntity item, String rating, String at) {
+        StudentEntity student = new StudentEntity();
+        student.setId(UUID.randomUUID());
+        item.setStudent(student);
+        when(cards.findAllById(any())).thenReturn(List.of(item.getWord()));
+        when(progress.findByStudentIdWithRefs(student.getId())).thenReturn(List.of(item));
+        var session = mock(com.englishtracker.entity.VocabularyReviewSession.class);
+        when(session.getId()).thenReturn(UUID.randomUUID());
+        when(session.getAnswers()).thenReturn(List.of(new com.englishtracker.dto.TrackingAndVocabDtos.SessionAnswerResult(
+                item.getWord().getId(), "apple", "apple", false, true, 2, "apple", rating)));
+        when(session.getCompletedAt()).thenReturn(Instant.parse(at));
+        vocabulary.recordSessionReviews(student, session);
+        return item;
+    }
 }

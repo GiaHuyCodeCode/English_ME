@@ -46,6 +46,21 @@ class VocabularySessionServiceTest {
     }
 
     @Test
+    void theScheduleRatingSeparatesForgettingFromASpellingSlip() {
+        assertEquals("good", rate("dictation", "accommodate"));
+        assertEquals("hard", rate("dictation", "acomodate", "accommodate"), "a small spelling slip");
+        assertEquals("lapse", rate("dictation", "house", "accommodate"), "had to be shown the word");
+        assertEquals("again", rate("dictation", "house", "home"), "never corrected");
+        assertEquals("lapse", rate("dictation", "relieve", "accommodate"), "another word of the deck is no slip");
+    }
+
+    private static String rate(String mode, String... attempts) {
+        return VocabularySessionService.grade(mode, List.of(FIRST, SECOND), List.of(
+                new SessionAnswer(FIRST.id(), List.of(attempts)),
+                new SessionAnswer(SECOND.id(), List.of(SECOND.word())))).get(0).srsRating();
+    }
+
+    @Test
     void testRejectsCardsAndChoicesOutsideTheSessionAndMultipleSelections() {
         assertThrows(ApiException.class, () -> VocabularySessionService.grade("test", List.of(FIRST), List.of(
                 new SessionAnswer(UUID.randomUUID(), List.of(FIRST.word())))));

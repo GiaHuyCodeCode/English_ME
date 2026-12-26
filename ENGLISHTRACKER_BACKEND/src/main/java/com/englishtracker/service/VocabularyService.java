@@ -57,7 +57,10 @@ public class VocabularyService {
      * reset it: it counts as "hard" (same stage). Only for reviews anchored to a real hand-in time.
      */
     static String guardRating(String rating, int currentStage, boolean anchoredToRealTime) {
-        return anchoredToRealTime && currentStage >= 1 && "again".equals(rating) ? "hard" : rating;
+        if (!anchoredToRealTime || currentStage < 1) return rating;
+        if ("again".equals(rating)) return "hard";
+        // A forgotten word keeps its stage here too, but still comes back tomorrow.
+        return "lapse".equals(rating) ? "recheck" : rating;
     }
 
     public VocabularyService(
@@ -387,9 +390,23 @@ public class VocabularyService {
         int nextStage;
         int nextReps = vp.getRepetitions();
 
+        if ("recheck".equals(normRating)) {
+            vp.setLastReviewed(now);
+            Instant tomorrow = now.plus(1, ChronoUnit.DAYS);
+            if (vp.getNextReviewDate().isAfter(tomorrow)) {
+                vp.setIntervalDays(1);
+                vp.setNextReviewDate(tomorrow);
+            }
+            return;
+        }
+
         switch (normRating) {
             case "again" -> {
                 nextStage = 1;
+                nextReps = 0;
+            }
+            case "lapse" -> {
+                nextStage = Math.max(1, prevStage - 2);
                 nextReps = 0;
             }
             case "hard" -> {
@@ -406,7 +423,7 @@ public class VocabularyService {
             }
         }
 
-        int interval = STAGE_INTERVALS[Math.max(0, Math.min(4, nextStage - 1))];
+        int interval = "lapse".equals(normRating) ? 1 : STAGE_INTERVALS[Math.max(0, Math.min(4, nextStage - 1))];
         vp.setStage((short) nextStage);
         vp.setIntervalDays(interval);
         vp.setRepetitions(nextReps);
@@ -529,7 +546,7 @@ public class VocabularyService {
                     baselines.put(card.getId(), new Baseline(item.getStage(), item.getIntervalDays(),
                             item.getRepetitions(), reviewed, item.getNextReviewDate()));
                 }
-                applyRating(item, sessionRating(answer.isCorrect(), answer.corrected()), session.getCompletedAt());
+                applyRating(item, sessionRating(answer), session.getCompletedAt());
                 vocabProgressRepository.save(item);
             });
         }
@@ -559,10 +576,15 @@ public class VocabularyService {
                 VocabCardEntity card = cardsByWord.get(normalized);
                 if (card == null) continue;
                 if (verified && answer.get("cardId") instanceof String id && !card.getId().toString().equals(id)) continue;
-                events.add(new ReviewEvent(card, reviewTime(submission), submission.getId(),
-                        sessionRating(Boolean.TRUE.equals(answer.get("isCorrect")),
-                                verified && Boolean.TRUE.equals(answer.get("corrected"))), null,
-                        submission.getCompletedAt() != null));
+                boolean anchored = submission.getCompletedAt() != null;
+                String rating = verified && answer.get("srsRating") instanceof String graded ? graded : null;
+                if (rating == null) {
+                    rating = sessionRating(Boolean.TRUE.equals(answer.get("isCorrect")),
+                            verified && Boolean.TRUE.equals(answer.get("corrected")));
+                } else if (anchored && "again".equals(rating)) {
+                    rating = "lapse"; // so guardRating still brings the word back tomorrow
+                }
+                events.add(new ReviewEvent(card, reviewTime(submission), submission.getId(), rating, null, anchored));
             }
         }
         for (VocabularyReviewSession session : sessionRepository.findByStudentIdAndAssignmentIdIsNullAndCompletedAtIsNotNull(studentId)) {
@@ -575,7 +597,7 @@ public class VocabularyService {
                     events.add(new ReviewEvent(card, baseline.reviewedAt(), session.getId(), null, baseline, false));
                 }
                 events.add(new ReviewEvent(card, session.getCompletedAt(), session.getId(),
-                        sessionRating(answer.isCorrect(), answer.corrected()), null, false));
+                        sessionRating(answer), null, false));
             }
         }
         jdbc.query("SELECT * FROM vocab_review_events WHERE student_id = ?", rs -> {
@@ -589,6 +611,10 @@ public class VocabularyService {
         }, studentId);
         events.sort(Comparator.comparing(ReviewEvent::at).thenComparing(ReviewEvent::sourceId));
         return events;
+    }
+
+    private String sessionRating(SessionAnswerResult answer) {
+        return answer.srsRating() != null ? answer.srsRating() : sessionRating(answer.isCorrect(), answer.corrected());
     }
 
     private String sessionRating(boolean firstCorrect, boolean corrected) {
