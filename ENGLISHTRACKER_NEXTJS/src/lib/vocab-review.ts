@@ -7,6 +7,8 @@ export type VocabularyReviewMode = 'dictation' | 'test';
 export interface VocabularySessionAnswer {
   cardId: string;
   attempts: string[];
+  /** Hint or audio used before the first answer: affects the review schedule only. */
+  hinted?: boolean;
 }
 
 export interface VocabularyReviewSession {

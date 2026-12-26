@@ -61,6 +61,25 @@ class VocabularySessionServiceTest {
     }
 
     @Test
+    void aHintedAnswerIsNotUnaidedSuccessButKeepsItsScore() {
+        var answers = VocabularySessionService.grade("dictation", List.of(FIRST, SECOND), List.of(
+                new SessionAnswer(FIRST.id(), List.of("accommodate"), true),
+                new SessionAnswer(SECOND.id(), List.of("relieve"))));
+        assertEquals("hard", answers.get(0).srsRating());
+        assertTrue(answers.get(0).isCorrect());
+        assertEquals("good", answers.get(1).srsRating(), "a client that sends no flag means no hint");
+    }
+
+    @Test
+    void anAnswerWithoutTheHintFlagReadsAsUnhinted() throws Exception {
+        var json = new com.fasterxml.jackson.databind.ObjectMapper();
+        String id = FIRST.id().toString();
+        assertFalse(json.readValue("{\"cardId\":\"" + id + "\",\"attempts\":[\"a\"]}", SessionAnswer.class).hinted());
+        assertTrue(json.readValue("{\"cardId\":\"" + id + "\",\"attempts\":[\"a\"],\"hinted\":true}",
+                SessionAnswer.class).hinted());
+    }
+
+    @Test
     void testRejectsCardsAndChoicesOutsideTheSessionAndMultipleSelections() {
         assertThrows(ApiException.class, () -> VocabularySessionService.grade("test", List.of(FIRST), List.of(
                 new SessionAnswer(UUID.randomUUID(), List.of(FIRST.word())))));

@@ -83,7 +83,10 @@ public class TrackingAndVocabDtos {
     public record VocabularyLeaderboard(LocalDate weekStart, List<VocabularyLeaderboardEntry> entries,
                                        VocabularyLeaderboardChallenge challenge) {}
 
-    public record SessionAnswer(UUID cardId, List<String> attempts) {}
+    /** {@code hinted}: a hint was opened, or the word was played, before the first attempt. Affects the review schedule only. */
+    public record SessionAnswer(UUID cardId, List<String> attempts, boolean hinted) {
+        public SessionAnswer(UUID cardId, List<String> attempts) { this(cardId, attempts, false); }
+    }
 
     public record FinishVocabularySessionRequest(List<SessionAnswer> answers, List<Integer> milestonesMs,
                                                  java.util.Map<String, List<String>> wordIdsByHero) {

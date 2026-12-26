@@ -614,11 +614,13 @@ public class VocabularySessionService {
     static List<SessionAnswerResult> grade(String mode, List<VocabCardDto> cards, List<SessionAnswer> answers) {
         if (answers == null || answers.size() != cards.size()) throw invalid("Answer every card in the session.");
         Map<UUID, List<String>> attemptsByCard = new HashMap<>();
+        Set<UUID> hinted = new HashSet<>();
         for (SessionAnswer answer : answers) {
             if (answer == null || answer.cardId() == null || answer.attempts() == null
                     || attemptsByCard.putIfAbsent(answer.cardId(), answer.attempts()) != null) {
                 throw invalid("Each card must have one answer record.");
             }
+            if (answer.hinted()) hinted.add(answer.cardId());
         }
         boolean test = "test".equals(mode);
         Set<String> words = new HashSet<>();
@@ -643,15 +645,15 @@ public class VocabularySessionService {
             boolean isCorrect = first.equals(expected);
             boolean corrected = !isCorrect && !test && normalize(last).equals(expected);
             results.add(new SessionAnswerResult(card.id(), card.word(), last, isCorrect, corrected, attempts.size(),
-                    card.word(), srsRating(card, words, first, isCorrect, corrected)));
+                    card.word(), srsRating(card, words, first, isCorrect, corrected, hinted.contains(card.id()))));
         }
         return results;
     }
 
     /** A word the student had to be shown is forgotten ("lapse"); a small spelling slip on it is only "hard". */
     private static String srsRating(VocabCardDto card, Set<String> deckWords, String first, boolean isCorrect,
-                                    boolean corrected) {
-        if (isCorrect) return "good";
+                                    boolean corrected, boolean hinted) {
+        if (isCorrect) return hinted ? "hard" : "good";
         if (!corrected) return "again";
         return spellingSlip(card, deckWords, first) ? "hard" : "lapse";
     }
