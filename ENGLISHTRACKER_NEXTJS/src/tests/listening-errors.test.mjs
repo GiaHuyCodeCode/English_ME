@@ -81,3 +81,11 @@ test('a practice day is the day in Vietnam', () => {
   assert.equal(vnDay(new Date('2026-12-21T16:59:00Z')), '2026-12-21');
   assert.equal(vnDay(new Date('2026-12-21T17:00:00Z')), '2026-12-22');
 });
+
+test('a lesson handed in late counts from the day it was done, not the day it was set', () => {
+  const since = { sinceMs: Date.parse('2026-12-01') };
+  const old = { submittedAt: '2026-10-01T00:00:00Z' };
+  assert.equal(collectListeningErrors([sub(old)], [assignment], since).length, 0);
+  assert.equal(collectListeningErrors([sub({ ...old, details: { handedInAt: '2026-12-20T00:00:00Z' } })], [assignment], since).length, 2);
+  assert.equal(collectListeningErrors([sub({ ...old, completedAt: '2026-12-20T00:00:00Z' })], [assignment], since).length, 2);
+});

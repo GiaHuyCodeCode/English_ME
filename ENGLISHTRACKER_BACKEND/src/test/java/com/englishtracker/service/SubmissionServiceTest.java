@@ -132,6 +132,27 @@ class SubmissionServiceTest {
     }
 
     @Test
+    void aDictationKeepsItsRealHandInTimeWithoutMovingTheSchedule() {
+        StudentEntity student = student("Trễ");
+        AssignmentEntity assign = mcAssignment("dic-1", false, Instant.now().minusSeconds(40 * 86_400L));
+        assign.setType("dictation");
+        when(assignments.findById("dic-1")).thenReturn(Optional.of(assign));
+        when(studentService.resolveRequired(student.getId(), null)).thenReturn(student);
+        when(submissions.findByAssignmentIdAndStudentId("dic-1", student.getId())).thenReturn(Optional.empty());
+        when(submissions.save(any(SubmissionEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Instant before = Instant.now();
+        service.submit(mcRequest("dic-1", 1, "A", 10_000), student.getId(), false, null);
+
+        var captor = org.mockito.ArgumentCaptor.forClass(SubmissionEntity.class);
+        verify(submissions).save(captor.capture());
+        SubmissionEntity saved = captor.getValue();
+        assertFalse(Instant.parse((String) saved.getDetails().get("handedInAt")).isBefore(before));
+        assertNull(saved.getCompletedAt());
+        assertTrue(saved.getSubmittedAt().isBefore(before.minusSeconds(86_400)));
+    }
+
+    @Test
     void studentSubmissionMarksCatchupCompletedButAdminSubmissionDoesNot() {
         var catchup = mock(CatchupService.class);
         service.setCatchup(catchup);

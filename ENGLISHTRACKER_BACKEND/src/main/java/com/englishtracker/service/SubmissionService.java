@@ -175,6 +175,13 @@ public class SubmissionService {
                 candidate.setDetails(req.details());
             }
             scoreAndPopulate(candidate, assignment, req, null);
+            // submittedAt is the class-calendar day, so the listening book needs the real time of these typed sentences.
+            // It lives in `details` and drives no schedule (completedAt does).
+            if ("dictation".equals(assignment.getType())) {
+                Map<String, Object> details = new LinkedHashMap<>(candidate.getDetails() != null ? candidate.getDetails() : Map.of());
+                details.put("handedInAt", now.toString());
+                candidate.setDetails(details);
+            }
         } else {
             VocabularySessionService.complete(session, req.sessionAnswers(), req.sessionMilestonesMs(), now);
             reward = vocabularySessions.awardSession(student, session, now);

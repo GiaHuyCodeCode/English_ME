@@ -79,7 +79,9 @@ export function collectListeningErrors(
   const events: ErrorEvent[] = [];
   for (const sub of submissions) {
     if (options.student && sub.studentName !== options.student) continue;
-    const at = new Date(sub.submittedAt).getTime() || 0;
+    // submittedAt is the day the lesson was set, so work handed in late would fall outside the period.
+    const handedIn = (sub.details as { handedInAt?: string } | null | undefined)?.handedInAt;
+    const at = new Date(handedIn || sub.completedAt || sub.submittedAt).getTime() || 0;
     if (options.sinceMs !== undefined && at < options.sinceMs) continue;
     const assignment = byId.get(sub.assignmentId);
     if (!assignment || assignment.type !== 'dictation' || !sub.dictationResults?.length) continue;
