@@ -1,7 +1,9 @@
+# One stack teaches one language. A second language is a second stack with its own env file and project name,
+# see doc/HUONG_DAN_SERVER_NGON_NGU.md.
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: englishtracker-postgres
+    container_name: ${STACK_NAME:-englishtracker}-postgres
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-englishtracker}
@@ -22,7 +24,7 @@ services:
     build:
       context: ./ENGLISHTRACKER_BACKEND
       dockerfile: Dockerfile
-    container_name: englishtracker-backend
+    container_name: ${STACK_NAME:-englishtracker}-backend
     restart: unless-stopped
     depends_on:
       postgres:
@@ -39,7 +41,8 @@ services:
       STORAGE_ROOT: /app/storage
       APP_SEED_ADMIN_PASSWORD: ${APP_SEED_ADMIN_PASSWORD:?Set APP_SEED_ADMIN_PASSWORD in .env}
       APP_SEED_STUDENT_PIN: ${APP_SEED_STUDENT_PIN:-1234}
-      CORS_ALLOWED_ORIGINS: http://localhost:3000
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
+      APP_LANGUAGE: ${APP_LANGUAGE:-en}
       TZ: Asia/Ho_Chi_Minh
     volumes:
       - media_storage:/app/storage
@@ -57,7 +60,9 @@ services:
       dockerfile: Dockerfile
       args:
         NEXT_PUBLIC_PVP_WS_URL: ${NEXT_PUBLIC_PVP_WS_URL:-ws://localhost:8080}
-    container_name: englishtracker-frontend
+        # Same variable as the backend, so the two sides of a stack cannot disagree.
+        NEXT_PUBLIC_APP_LANGUAGE: ${APP_LANGUAGE:-en}
+    container_name: ${STACK_NAME:-englishtracker}-frontend
     restart: unless-stopped
     depends_on:
       backend:
@@ -68,7 +73,7 @@ services:
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       TZ: Asia/Ho_Chi_Minh
     ports:
-      - "3000:3000"
+      - "${FRONTEND_PORT:-3000}:3000"
     networks:
       - englishtracker-net
 
