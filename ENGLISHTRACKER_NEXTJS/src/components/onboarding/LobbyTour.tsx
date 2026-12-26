@@ -11,7 +11,6 @@ import {
   updateOnboarding,
 } from '@/lib/onboarding/store';
 import { cn } from '@/lib/utils';
-import { IS_ENGLISH } from '@/lib/language';
 
 interface TourStep {
   selector: string;
@@ -42,8 +41,8 @@ const TOUR_STEPS: readonly TourStep[] = [
   },
   {
     selector: '[data-tour="help-button"]',
-    title: IS_ENGLISH ? 'Trợ giúp ? & Sân Tập 2 từ' : 'Trợ giúp ?',
-    body: 'Chạm nút Hướng dẫn (hoặc bấm phím ?) bất cứ lúc nào để xem lại luật chơi, bảng phím tắt đầy đủ, xem lại Tour Sảnh' + (IS_ENGLISH ? ' hoặc mở Sân Tập 2 từ.' : '.'),
+    title: 'Trợ giúp ?',
+    body: 'Chạm nút Hướng dẫn (hoặc bấm phím ?) bất cứ lúc nào để xem lại luật chơi, bảng phím tắt đầy đủ, xem lại Tour Sảnh.',
   },
 ];
 

@@ -811,3 +811,5 @@
 {"timestamp": "2026-12-26T03:53:04.459413+00:00", "event": "revoke", "reason": "Task completed"}
 {"timestamp": "2026-12-26T04:18:23.440447+00:00", "event": "approve", "entity": "Assignment", "mode": "mode3", "scopes": ["ENGLISHTRACKER_NEXTJS/src/**", "ENGLISHTRACKER_BACKEND/src/**", "docker-compose.yml", ".env.example"], "summary": "Per-language instances (zh, ja). Risks and guards in docs/superpowers/plans/2026-12-26-server-tieng-trung.md. V24 is moved, not edited."}
 {"timestamp": "2026-12-26T05:28:10.279267+00:00", "event": "revoke", "reason": "Task completed"}
+{"timestamp": "2026-12-26T05:49:56.076353+00:00", "event": "approve", "entity": "Assignment", "mode": "mode3", "scopes": ["ENGLISHTRACKER_NEXTJS/**"], "summary": "Owner request: remove the 2-word sandbox and the IELTS tower. UI and static files only; onboarding DB columns stay (no migration). Guard: no remaining link to a removed route."}
+{"timestamp": "2026-12-26T06:00:10.806637+00:00", "event": "revoke", "reason": "Task completed"}

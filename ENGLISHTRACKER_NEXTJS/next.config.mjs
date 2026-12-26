@@ -9,11 +9,6 @@ const nextConfig = {
     const backend = (process.env.BACKEND_INTERNAL_URL || 'http://backend:8080').replace(/\/+$/, '');
     return [{ source: '/ws/pvp', destination: `${backend}/ws/pvp` }];
   },
-  // The practice tower is English only: other language servers send it home.
-  async redirects() {
-    const code = (process.env.NEXT_PUBLIC_APP_LANGUAGE || 'en').trim().toLowerCase();
-    return code === 'en' ? [] : [{ source: '/thap-ielts/:path*', destination: '/', permanent: false }];
-  },
   async headers() {
     return [
       {

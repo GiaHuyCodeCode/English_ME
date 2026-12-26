@@ -114,7 +114,6 @@ Bài ngữ pháp: câu ví dụ tiếng Trung vẫn ghi vào khóa `"en"`. Bài 
 
 - Giọng đọc AI (chỉ có tiếng Anh).
 - Tra từ bôi đen, phiên âm tự động, tự sinh pinyin hoặc kana.
-- Sân Tập 2 từ và Tháp IELTS (nội dung tiếng Anh).
 - PvP: chưa chỉnh cho chữ Hán, kana (thời gian trận, gợi ý theo chữ cái).
 - Gợi ý "bắt đầu bằng chữ cái, có bao nhiêu chữ cái" khi gõ từ vẫn viết theo kiểu tiếng Anh.
 - JSON mẫu trong trang giáo viên vẫn là ví dụ tiếng Anh; dùng đúng khung đó và thay nội dung.

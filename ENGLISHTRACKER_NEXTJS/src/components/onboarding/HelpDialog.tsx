@@ -19,7 +19,6 @@ import {
 import { Dialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { getCurrentUser } from '@/lib/local-store';
-import { sanitizeReturnTo } from '@/lib/hero-gate';
 import { isOfflineGuest } from '@/lib/offline';
 import { getHelpTopic, HELP_TOPICS } from '@/lib/onboarding/help-topics';
 import { updateOnboarding } from '@/lib/onboarding/store';
@@ -77,19 +76,6 @@ export function HelpDialog({ open, onClose, defaultTopic = 'lobby' }: HelpDialog
     }
   };
 
-  const handleOpenSandbox = () => {
-    onClose();
-    if (pathname === '/student/sandbox') {
-      const existingReturnTo =
-        typeof window !== 'undefined'
-          ? sanitizeReturnTo(new URLSearchParams(window.location.search).get('returnTo'), '/')
-          : '/';
-      router.push(`/student/sandbox?returnTo=${encodeURIComponent(existingReturnTo)}`);
-      return;
-    }
-    router.push(`/student/sandbox?returnTo=${encodeURIComponent(pathname || '/')}`);
-  };
-
   const handleResetAll = async () => {
     setBusyAction('reset');
     setStatusMessage(null);
@@ -126,19 +112,6 @@ export function HelpDialog({ open, onClose, defaultTopic = 'lobby' }: HelpDialog
                 <Compass className="h-4 w-4" aria-hidden="true" />
                 Xem lại Tour Sảnh
               </Button>
-              {IS_ENGLISH && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  disabled={busyAction !== null}
-                  onClick={handleOpenSandbox}
-                  className="min-h-[44px]"
-                >
-                  <Swords className="h-4 w-4" aria-hidden="true" />
-                  Tập trận Sân Tập (2 từ)
-                </Button>
-              )}
               <Button
                 type="button"
                 variant="ghost"
