@@ -120,5 +120,8 @@ export function readLobbySchedule(studentName: string, studentId?: string) {
       return isRepetitionDueForStudent(a.id, studentName);
     }), ...reviewMissions],
     done: visible.filter((a) => submitted.has(a.id) && a.type !== 'repetition'),
+    // Practice > SR: today's due personal review, then the SR decks already handed in, newest first.
+    srPractice: guest ? [] : [...reviewMissions, ...visible.filter((a) =>
+      a.type === 'repetition' && submitted.has(a.id) && !(owedOpts.personal && isClassReviewDeck(a)))],
   };
 }

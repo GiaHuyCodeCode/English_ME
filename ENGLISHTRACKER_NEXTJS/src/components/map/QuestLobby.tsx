@@ -42,10 +42,11 @@ import {
   type ClassLeaderboardResponse,
 } from '@/lib/local-store';
 import type { SpriteDirection } from '@/lib/pixel-sprites';
-import { getPracticeHref, getQuestHref } from '@/lib/quest-map';
+import { getPracticeHref, getQuestHref, PERSONAL_SR_PREFIX } from '@/lib/quest-map';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { isNetworkFailure, isOffline, isOfflineGuest, isServerWaking, NEEDS_NETWORK_LABEL, requiresNetwork } from '@/lib/offline';
 import { warmOfflinePractice } from '@/lib/offline-warm';
+import { warmSoloAssets } from '@/lib/pvp/solo-assets';
 import { useScrollLock } from '@/lib/use-scroll-lock';
 import styles from './QuestLobby.module.css';
 import { LANGUAGE } from '@/lib/language';
@@ -69,6 +70,7 @@ export function QuestLobby() {
   const [authState, setAuthState] = useState<'checking' | 'needs_student' | 'ready' | 'error'>('checking');
   const [active, setActive] = useState<Station | null>(null);
   const [contentPage, setContentPage] = useState(0);
+  const [practiceTab, setPracticeTab] = useState<'vocab' | 'sr'>('vocab');
   const [walkingTo, setWalkingTo] = useState<Station | null>(null);
   const [walkerPos, setWalkerPos] = useState<{ x: number; y: number }>({
     x: LOBBY_SPAWN.x,
@@ -96,6 +98,7 @@ export function QuestLobby() {
       .filter((a) => a.type !== 'repetition' && !requiresNetwork(a.type))
       .map(getPracticeHref);
     void warmOfflinePractice(['/', ...done, ...pending, ...rest]);
+    void warmSoloAssets();
   }, [schedule]);
   const [classProgress, setClassProgress] = useState<ClassAssignmentProgressResponse | null>(null);
   const [classBoard, setClassBoard] = useState<ClassLeaderboardResponse | null>(null);
@@ -413,11 +416,12 @@ export function QuestLobby() {
     .filter((a) => a.type === 'vocabulary' && a.vocabCards?.length);
   const offlineLessons = (schedule?.visible ?? []).filter((a) => a.type !== 'repetition');
   const quickPageCount = Math.ceil(quickLessons.length / 3);
-  const practicePageCount = schedule?.done.length ?? 0;
+  const practiceList = (practiceTab === 'sr' ? schedule?.srPractice : schedule?.done) ?? [];
+  const practicePageCount = Math.ceil(practiceList.length / 3);
   const fallbackTotalStudents = classProgress?.totalStudents ?? studentNames.length;
 
   const summary = {
-    practice: schedule ? `${schedule.done.length} bài đã xong để luyện lại` : 'Luyện lại bài đã xong',
+    practice: schedule ? `${schedule.done.length} bài từ vựng · ${schedule.srPractice.length} bài SR` : 'Luyện lại bài đã xong',
     missions: schedule
       ? `${schedule.pendingAll.length} bài chưa làm${heroMission ? ` · ${heroMission.title}` : ''}`
       : 'Bài được giao',
@@ -731,20 +735,45 @@ export function QuestLobby() {
               retry('Không tải được danh sách bài.')
             ) : !schedule ? (
               <p role="status">Đang tải bài đã xong…</p>
-            ) : schedule.done.length === 0 ? (
-              <p>Chưa có bài nào hoàn thành. Làm xong một nhiệm vụ để luyện lại ở đây.</p>
             ) : (
               <>
-                {schedule.done[contentPage] && <MissionCard
-                  assignment={schedule.done[contentPage]}
-                  hasSubmission
-                  hasDraft={false}
-                  score={schedule.bestScoreById[schedule.done[contentPage].id] ?? null}
-                  classProgress={classProgress?.progressByAssignment[schedule.done[contentPage].id]}
-                  totalStudents={fallbackTotalStudents}
-                  practice
-                  onStart={handleMissionStart}
-                />}
+                <div className={styles.practiceTabs} role="group" aria-label="Loại bài luyện tập">
+                  {([['vocab', 'Từ vựng', schedule.done.length], ['sr', 'SR', schedule.srPractice.length]] as const).map(([tab, label, count]) => (
+                    <button
+                      key={tab}
+                      type="button"
+                      aria-pressed={practiceTab === tab}
+                      onClick={() => {
+                        setPracticeTab(tab);
+                        setContentPage(0);
+                      }}
+                    >
+                      {label} ({count})
+                    </button>
+                  ))}
+                </div>
+                {practiceList.length === 0 && (
+                  <p>{practiceTab === 'sr'
+                    ? 'Chưa có bài SR để luyện. Bài SR đến hạn hoặc đã làm sẽ hiện ở đây.'
+                    : 'Chưa có bài nào hoàn thành. Làm xong một nhiệm vụ để luyện lại ở đây.'}</p>
+                )}
+                {practiceList.slice(contentPage * 3, contentPage * 3 + 3).map((a) => {
+                  // The due personal review is the real review, not a replay of a handed-in deck.
+                  const dueReview = a.id.startsWith(PERSONAL_SR_PREFIX);
+                  return (
+                    <MissionCard
+                      key={a.id}
+                      assignment={a}
+                      hasSubmission={!dueReview}
+                      hasDraft={false}
+                      score={schedule.bestScoreById[a.id] ?? null}
+                      classProgress={classProgress?.progressByAssignment[a.id]}
+                      totalStudents={fallbackTotalStudents}
+                      practice={!dueReview}
+                      onStart={handleMissionStart}
+                    />
+                  );
+                })}
                 {pageControls(practicePageCount)}
               </>
             )}

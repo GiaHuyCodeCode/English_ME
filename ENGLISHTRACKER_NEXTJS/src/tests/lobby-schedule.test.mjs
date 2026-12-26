@@ -204,3 +204,22 @@ test('next mission order: draft, then due review, then overdue lessons (oldest d
   assert.deepEqual(ids([]).slice(0, 3), ['personal-sr:today', 'late-a', 'late-b']);
   assert.equal(pending[0].id, 'newest', 'the input list is not reordered');
 });
+
+test('practice has its own SR list: the due personal card first, then only SR decks really handed in', () => {
+  const deck = (id, daysAgo) => lesson(id, 'repetition', daysAgo, { vocabCards: [{ id: 'c1', word: 'apple' }] });
+  const sub = (assignmentId, assignmentType, durationMs) => ({
+    id: `s-${assignmentId}`, assignmentId, assignmentType, studentId: 'S1', studentName: 'Mới', score: 80, durationMs, submittedAt: at(0),
+  });
+  syncAllFromCloud({
+    students: [{ id: 'S1', name: 'Mới', color: '#fff', avatar: 'M', createdAt: at(30), srsMode: 'personal' }],
+    assignments: [lesson('voc', 'vocabulary', 5), deck('rep-done-old', 4), deck('rep-done-new', 2), deck('rep-untimed', 3),
+      deck('rep-never', 1), deck('daily-review-2026-12-01', 6)],
+    submissions: [sub('voc', 'vocabulary', 900), sub('rep-done-old', 'repetition', 900), sub('rep-done-new', 'repetition', 900),
+      sub('rep-untimed', 'repetition', 0), sub('daily-review-2026-12-01', 'repetition', 900)],
+    dailyTracking: [], vocabulary: [], badges: [], ghostPace: {}, catchup: { open: [], remaining: 0 },
+    vocabProgress: [{ studentName: 'Mới', wordId: 'c1', word: 'apple', stage: 1, interval: 1, repetitions: 1, lastReviewed: at(1), nextReviewDate: at(0) }],
+  });
+  const s = readLobbySchedule('Mới', 'S1');
+  assert.deepEqual(s.srPractice.map((a) => a.id), ['personal-sr:today', 'rep-done-new', 'rep-done-old']);
+  assert.deepEqual(s.done.map((a) => a.id), ['voc']);
+});
