@@ -50,6 +50,8 @@ export const LONG_RANGE_FX: ReadonlySet<PixelFxId> = new Set<PixelFxId>([
   'psychicCrush', 'esperChildStar1', 'blastHeroStar1', 'spiritHands', 'threefoldPull', 'esperChildStar2', 'esperChildStar3', 'esperChildStar4',
   'infinitySorcererStar2', 'infinitySorcererStar3', 'chainHunterStar3',
   'fireball', 'iceLance', 'boulder', 'grenade', 'energyDisc', 'rasenshuriken', 'destructoDisc',
+  // B4: Rem swings the flail out on its chain and Yamato lets the white wolf go.
+  'frostDemonMaidStar2', 'oniPrincessStar2',
   'timeRebelStar2', 'goddessHopeStar2', 'waterKingMageStar3', 'cyborgEighteenStar3',
 ]);
 

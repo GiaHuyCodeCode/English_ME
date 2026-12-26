@@ -233,4 +233,5 @@ export { byakuganPrincessStar3, redDivaStar4, crimsonExplosionStar2, titaniaKnig
 
 // B4 (heroes 46-105): pictures for blows that still shared one.
 import { redrawF2 } from "./f2.js";
-redrawF2(all);
+redrawF2(all, first);
+export { snowDancerStar1 } from "./f2.js";

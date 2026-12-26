@@ -1,6 +1,6 @@
 // B4, group 2 (heroes 46-105): a picture of its own for every basic blow that was still sharing one.
 // Drawn around the point of contact; the hero's hand is at about x = -80 and the floor is y = 25.
-import { u, C, h, X, s, so, si, up, at, B, L, D, E, O, P as Q, S as P, G, W, F, pictures, glint, sin, cos, PI, min, TAU, WHITE } from "./_kit.js";
+import { u, C, h, X, s, so, si, up, at, B, L, D, E, O, P as Q, S as P, G, W, F, pictures, move, glint, star, max, sin, cos, PI, min, TAU, WHITE } from "./_kit.js";
 import { contact, hush, thrown } from "./_blow.js";
 import { IN, gone } from "./_lead.js";
 import { d, circle, column, shock, burst } from "./std-d3-kit.js";
@@ -98,11 +98,113 @@ const descent = d(
   () => { hush(up(0, 0.06, 0.55, 0.84), 82); const g = so(IN, IN + 0.1); if (g > 0) gone(0.7, 0.94, () => { E(0, 25, 34 * g, 5 * g, X.black); for (const q of [-1, 1]) { L(0, 25, q * 30 * g, 21, X.black); L(q * 30 * g, 21, q * 58 * g, 27, X.black); L(q * 16 * g, 23, q * 38 * g, 31, X.brown); } }); },
 );
 
+// ---- Kenshiro: what closes his higher-star combos
+const DIPPER = [[-20, -30], [-8, -22], [3, -18], [10, -6], [6, 8], [20, 12], [24, -4]];
+const knuckles = (x, y, k, rot = 0) => W(x, y, k, rot, () => { B(-26, 2, -6, 1, 12, X.black); B(-26, 2, -8, 1, 8, X.skin); E(2, 0, 11, 10, X.black); E(2, 0, 9.4, 8.4, X.skin); for (let i = 0; i < 4; i++) { B(6, -6 + i * 4, 12, -6 + i * 4, 4.6, X.black); B(6, -6 + i * 4, 11, -6 + i * 4, 2.6, X.skin); } });
+const sevenStars = d(
+  // The seven points of the Dipper light one after another on the target and are joined, then all flare at once.
+  () => { gone(0.3, 0.45, () => knuckles(-70, -10, 1.2)); DIPPER.forEach(([x, y], i) => { const t = 0.06 + i * 0.035; if (u > t) gone(0.72, 0.94, () => { if (i) L(...DIPPER[i - 1], x, y, X.gold); D(x, y, 4, X.red); glint(x, y, 7 + 5 * (1 - s(t, t + 0.12)), X.gold); }); }); if (u > 0.36) { DIPPER.forEach(([x, y]) => burst(0.36, x, y, 16, 6, X.red, 2.6)); contact(0.36, 0, -8, 12); } },
+  () => { hush(up(0, 0.06, 0.66, 0.9), 88); shock(0.36, 0, -8, 56, X.red, 4); },
+);
+const palmStrike = d(
+  // One open palm lands; a ring of pressure comes out of the far side, late.
+  () => { const [x, y, f] = fly(0.02, IN, -84, -6, -16, -8); gone(0.5, 0.7, () => { for (let i = 3; i >= 1; i--) F(0.3, () => knuckles(x - i * 11 * f, y, 1.5)); knuckles(x, y, 1.8); }); contact(IN, 0, -8, 13); if (u > 0.4) gone(0.7, 0.92, () => { const g = so(0.4, 0.6); for (let i = 0; i < 3; i++) E(18 + 20 * g + i * 9, -8, 4 + 3 * g, 14 + 14 * g - i * 4, i ? X.red : X.gold, 0.8); for (let i = -2; i <= 2; i++) B(14, -8 + i * 7, 22 + 46 * g, -8 + i * 13, 3.4 - Math.abs(i) * 0.6, WHITE); }); },
+  () => { hush(up(0, 0.06, 0.66, 0.9), 84); gone(0.6, 0.85, () => E(0, 25, 46 * so(IN, IN + 0.14), 6, X.black)); },
+);
+const heavenFist = d(
+  // The fist that pierces heaven: one rising blow with the column of his fighting spirit.
+  () => { const f = si(0.02, IN), x = -34 + 34 * f, y = 40 - 52 * so(0.02, IN + 0.12); gone(0.62, 0.86, () => knuckles(x, y, 1.9, -1.25)); contact(IN, 0, -8, 14); thrown(IN, 14, -PI / 2, 2.6, 84, (X0, Y0, i) => glint(X0, Y0, 5, i % 2 ? X.gold : WHITE), { y: -8 }); },
+  () => { hush(up(0, 0.06, 0.66, 0.9), 96); gone(0.66, 0.9, () => column(0, 30 * so(0.1, IN), 110 * so(0.1, IN + 0.1), [X.red, X.gold, WHITE])); shock(IN, 0, 18, 60, X.gold, 5); },
+);
+
+// ---- Desir Arman: what closes his higher-star combos
+const sigil = (x, y, r, rot, c, n = 6) => { if (r < 3) return; O(x, y, r, 2.2, c); O(x, y, r * 0.72, 1.2, c); for (let i = 0; i < n; i++) { const a0 = rot + i * TAU / n, a1 = rot + (i + 2) * TAU / n; L(x + cos(a0) * r * 0.72, y + sin(a0) * r * 0.72, x + cos(a1) * r * 0.72, y + sin(a1) * r * 0.72, c); } };
+const manaBlade = (x, y, an, k) => W(x, y, k, an, () => { P([[30, 0], [20, -4], [-6, -4], [-6, 4], [20, 4]], X.blue); P([[27, 0], [19, -2], [-5, -2], [-5, 2], [19, 2]], X.ice); B(-7, -9, -7, 9, 3.4, X.purple); B(-8, 0, -18, 0, 4, X.black); });
+const shatter = d(
+  // The enemy's own circle: caught in a net of lines, turned backwards, then broken to pieces.
+  () => { const turn = u < IN + 0.1 ? -u * 9 : -(IN + 0.1) * 9; if (u < 0.4) { sigil(0, -8, 34 * so(0, 0.14), turn, X.purple); for (let i = -2; i <= 2; i++) { L(i * 13, -40, i * 13, -40 + 64 * so(0.08, IN), X.ice); L(-32, -8 + i * 13, -32 + 64 * so(0.08, IN), -8 + i * 13, X.ice); } } contact(0.4, 0, -8, 14); thrown(0.4, 18, 0, TAU, 66, (x, y, i, k) => W(x, y, 1 - k * 0.5, i + k * 7, () => { Q([[-6, -2], [6, -3], [1, 5]], i % 2 ? X.purple : X.ice); }), { y: -8, fall: 60 }); },
+  () => { hush(up(0, 0.06, 0.66, 0.9), 90); shock(0.4, 0, -8, 62, X.purple, 4); },
+);
+const tower = d(
+  // Five concentric circles stack above the target and drop on it one by one.
+  () => { for (let i = 0; i < 5; i++) { const t = 0.04 + i * 0.03, g = so(t, t + 0.08), f = si(IN + i * 0.04, IN + 0.14 + i * 0.04), y = -58 + i * 9 + (20 - (-58 + i * 9)) * f, r = (30 - i * 3) * g; if (g > 0) gone(0.72, 0.94, () => { E(0, y, r + 2, r * 0.3 + 2, i % 2 ? X.purple : X.blue, 0.25); for (let j = 0; j < 20; j++) { const a0 = j * TAU / 20 + u * (i % 2 ? 4 : -4); if (j % 5) B(cos(a0) * r, y + sin(a0) * r * 0.3, cos(a0 + 0.3) * r, y + sin(a0 + 0.3) * r * 0.3, 2.4, i % 2 ? X.purple : X.ice); } }); } burst(IN + 0.3, 0, 14, 52, 12, X.purple, 4); contact(IN + 0.3, 0, 8, 13); },
+  () => { hush(up(0, 0.06, 0.7, 0.92), 90); shock(IN + 0.3, 0, 22, 60, X.ice, 5); },
+);
+const swords = d(
+  // Mana swords ring the target and run in together.
+  () => { for (let i = 0; i < 6; i++) { const an = i * TAU / 6 + 0.5, g = so(0.02 + i * 0.02, 0.1 + i * 0.02), f = si(IN + 0.06, IN + 0.18), r = 56 - 40 * f; if (g > 0) gone(0.68, 0.9, () => manaBlade(cos(an) * r, -8 + sin(an) * r * 0.8, an + PI, g)); } contact(IN + 0.18, 0, -8, 16); burst(IN + 0.18, 0, -8, 50, 12, X.ice, 4); },
+  () => { hush(up(0, 0.06, 0.66, 0.9), 86); gone(0.6, 0.88, () => sigil(0, -8, 62 * so(0, IN), u * 3, X.blue, 8)); },
+);
+
+// ---- Rukia's first ultimate: the white moon. A circle cut with the sword, the pillar to the sky, the ice that breaks.
+const whiteSword = (x, y, an, k) => W(x, y, k, an, () => { for (let i = 0; i < 16; i++) B(-18 - i * 3.4, 9 * sin(i * 0.55 - u * 20) * (i / 16), -21.4 - i * 3.4, 9 * sin((i + 1) * 0.55 - u * 20) * ((i + 1) / 16), 4.4 - i * 0.2, WHITE); Q([[42, -4], [30, -3], [-4, -3], [-4, 3], [34, 3]], X.ice); L(-3, -1, 34, -1, WHITE); O(-7, 0, 4.4, 2.6, WHITE); B(-11, 0, -19, 0, 4, X.bone); });
+export const snowDancerStar1 = move('snow_dancer star 1', {
+  is: 'Tsukishiro: the white sword draws a circle, a pillar of ice stands to the sky and shatters.', d: 1.15,
+  front: () => {
+    const turn = so(0.02, 0.26), an = PI * 0.75 + turn * TAU;
+    gone(0.34, 0.46, () => { whiteSword(cos(an) * 56, 20 + sin(an) * 12, an + PI / 2, 1.1); });
+    contact(0.4, 0, -8, 18);
+    if (u > 0.4) gone(0.66, 0.74, () => { const g = so(0.4, 0.5); for (const [x, w, top] of [[-24, 9, -30], [24, 9, -38], [-36, 7, -6], [36, 7, -12]]) { P([[x - w, 25], [x, 25 + (top - 25) * g], [x + w, 25]], X.blue); P([[x - w * 0.3, 25], [x, 30 + (top - 25) * g], [x + w * 0.5, 25]], X.ice); L(x, 23, x, 28 + (top - 25) * g, WHITE); } });
+    thrown(0.7, 20, 0, TAU, 80, (x, y, i, k) => W(x, y, 1 - k * 0.5, i + k * 6, () => P([[-5, 0], [0, -8], [5, 0], [0, 5]], i % 2 ? X.ice : WHITE)), { y: -16, fall: 60 });
+    for (let i = 0; i < 9; i++) { const k = (u * 0.9 + h(i)) % 1; gone(0.82, 0.96, () => star(-52 + i * 13 + 4 * sin(u * 7 + i), -62 + 86 * k, 3.4, i + u * 3, WHITE, 6, 0.2)); }
+  },
+  back: () => {
+    hush(up(0, 0.08, 0.82, 0.98), 108);
+    const c = s(0.02, 0.26), rise = so(0.28, 0.42);
+    gone(0.82, 0.96, () => { for (let i = 0; i < 30; i++) { if (i / 30 >= c) break; const a0 = PI * 0.75 + i * TAU / 30, a1 = a0 + TAU / 30; B(cos(a0) * 54, 20 + sin(a0) * 12, cos(a1) * 54, 20 + sin(a1) * 12, 4.4, WHITE); } });
+    // The white moon that names the dance.
+    gone(0.7, 0.9, () => { const g = so(0.14, 0.3); D(-46, -46, 13 * g, WHITE); D(-41, -49, 12 * g, C[0]); });
+    if (rise > 0) gone(0.68, 0.78, () => { const H = 130 * rise; P([[-22, 22], [-18, 22 - H], [18, 22 - H], [22, 22]], X.blue, 0.7); P([[-13, 22], [-10, 22 - H], [10, 22 - H], [13, 22]], X.ice, 0.8); L(-6, 20, -5, 24 - H, WHITE); L(7, 20, 5, 30 - H, WHITE); });
+    shock(0.7, 0, -8, 76, X.ice, 6);
+  },
+}, 7711);
+
+// ---- Khun's first and second star: the floating lighthouses do the work
+const lighthouse = (x, y, k) => W(x, y, k, 0, () => { Q([[0, -12], [12, -6], [0, 0], [-12, -6]], X.ice); Q([[-12, -6], [0, 0], [0, 14], [-12, 8]], X.blue); Q([[12, -6], [0, 0], [0, 14], [12, 8]], X.iron); L(0, 0, 0, 14, WHITE); L(-12, -6, 0, 0, WHITE); L(12, -6, 0, 0, WHITE); D(6, 4, 3, X.black); D(6, 4, 1.8, WHITE); G(6, 4, 8, X.ice, 0.7); });
+const POSTS = [[-52, -36], [52, -36], [-56, 8], [56, 8]];
+const khunLattice = {
+  front: () => {
+    POSTS.forEach(([x, y], i) => { const f = so(i * 0.04, 0.16 + i * 0.04); gone(0.86, 0.97, () => lighthouse(-86 + (x + 86) * f, -6 + (y + 6) * f, 1.1)); });
+    const n = (u * 20) | 0;
+    if (u > 0.26 && u < 0.62) POSTS.forEach(([x, y], i) => { const [bx, by] = POSTS[[1, 3, 0, 2][i]]; if (i < s(0.26, 0.4) * 4) bolt(x, y, bx, by, 10, n + i, X.blue, WHITE, 3.4); });
+    if (u > 0.5) POSTS.forEach(([x, y], i) => { if (u < 0.74) bolt(x, y, 0, -8, 14, n + i + 7, X.blue, WHITE, 5); });
+    contact(0.56, 0, -8, 18);
+    if (u > 0.56) gone(0.78, 0.95, () => { const g = so(0.56, 0.72); for (let i = 0; i < 7; i++) { const an = -PI / 2 + i * TAU / 7, x = cos(an) * 40 * g, y = -8 + sin(an) * 34 * g; bolt(0, -8, x, y, 9, i + 2, X.blue, WHITE, 3); Q([[x + cos(an) * 10, y + sin(an) * 10], [x + cos(an + 1.9) * 6, y + sin(an + 1.9) * 6], [x + cos(an - 1.9) * 6, y + sin(an - 1.9) * 6]], X.ice); } });
+  },
+  back: () => { hush(up(0, 0.08, 0.8, 0.97), 104); if (u > 0.2) gone(0.7, 0.9, () => POSTS.forEach(([x, y], i) => { const [bx, by] = POSTS[[1, 3, 0, 2][i]]; L(x, y, bx, by, X.ice); })); shock(0.56, 0, -8, 70, X.blue, 5); },
+};
+const khunWinds = {
+  front: () => {
+    // Three lighthouses circle him like a gale and each lets its ice blades go from where it is.
+    for (let i = 0; i < 3; i++) { const an = u * 7 + i * TAU / 3, x = -66 + cos(an) * 20, y = -12 + sin(an) * 30; gone(0.78, 0.94, () => lighthouse(x, y, 1)); }
+    for (let i = 0; i < 9; i++) { const t = 0.2 + i * 0.05, an = t * 7 + i * TAU / 3, [x, y, f] = fly(t, t + 0.14, -66 + cos(an) * 20, -12 + sin(an) * 30, 0, -26 + (i % 4) * 12); if (f > 0 && f < 1) W(x, y - 14 * sin(f * PI) * (i % 2 ? 1 : -1), 1.1, 0, () => { Q([[16, 0], [-6, -5], [-10, 0], [-6, 5]], X.ice); L(-6, 0, 12, 0, WHITE); L(-22, 0, -10, 0, X.blue); }); contact(t + 0.14, 2, -26 + (i % 4) * 12, 8); }
+    burst(0.74, 0, -8, 56, 14, X.ice, 4);
+  },
+  back: () => { hush(up(0, 0.08, 0.8, 0.97), 96); for (let i = 0; i < 3; i++) gone(0.76, 0.94, () => { const k = (u * 2.4 + i / 3) % 1; E(-66, -12, 14 + 16 * k, 24 + 14 * k, X.ice, 0.25 * (1 - k)); }); shock(0.74, 0, -8, 60, X.blue, 4); },
+};
+
+// ---- Subaru: the unseen hands rise behind the last scene of "Big Brother"
+const shadowHands = () => { hush(up(0, 0.1, 0.8, 0.97), 100); const g = so(0.1, 0.5); gone(0.82, 0.97, () => { for (let i = 0; i < 6; i++) { const q = i % 2 ? 1 : -1, x0 = q * (58 - (i >> 1) * 13), x1 = q * (30 - (i >> 1) * 8) + 5 * sin(u * 11 + i), y1 = 26 - (44 + (i >> 1) * 11) * g; B(x0, 28, (x0 + x1) / 2 + q * 12, (28 + y1) / 2, 7, X.black); B((x0 + x1) / 2 + q * 12, (28 + y1) / 2, x1, y1, 5.4, X.black); L(x0, 26, (x0 + x1) / 2 + q * 12, (28 + y1) / 2, X.purple); D(x1, y1, 5, X.black); for (let j = -2; j <= 1; j++) { B(x1, y1, x1 - q * 8 + j * 1.5, y1 + j * 4.4 - 4, 2.6, X.black); L(x1 - q * 8 + j * 1.5, y1 + j * 4.4 - 4, x1 - q * 11, y1 + j * 4.4 - 3, X.purple); } } }); };
+
 export const F2 = {
   slime_king: { sage, blackFlame, blackBolt, gluttony },
   alchemist_flame: { snap, emberRain, incinerate },
   stone_scientist: { tesla, powder, stoneRay },
   dungeon_farmer: { liaris, argonaut, volley, descent },
+  murim_log: { sevenStars, palmStrike, heavenFist },
+  returner_magic: { shatter, tower, swords },
 };
 /** Adds the pictures to the strikes of the heroes named. */
-export const redrawF2 = (all) => { for (const [id, list] of Object.entries(F2)) { const strike = all[id].strike, behind = strike.drawBack; pictures(strike, list); const mine = strike.drawBack; strike.drawBack = (pp, t, o) => (list[o.dance] ? mine : behind)?.(pp, t, o); } };
+export const redrawF2 = (all, first) => {
+  for (const [effect, pic, seed] of [[first.tower_khun.star1, khunLattice, 7712], [all.tower_khun.ultis[2], khunWinds, 7713]]) {
+    const drawn = move(effect.meta.name, { is: effect.meta.desc, d: effect.meta.duration, front: pic.front, back: pic.back }, seed);
+    Object.assign(effect.meta, { size: [240, 180], origin: [120, 112] });
+    // The wind-up asked for with { tell } stays the one the hero had.
+    const old = effect.draw, under = effect.drawBack;
+    effect.draw = (pp, t, o) => (o.tell ? old : drawn.draw)(pp, t, o);
+    effect.drawBack = (pp, t, o) => (o.tell ? under : drawn.drawBack)?.(pp, t, o);
+  }
+  const big = all.time_leaper.ultis[3], under = big.drawBack, hands = move(big.meta.name, { is: big.meta.desc, d: big.meta.duration, front: () => {}, back: shadowHands }, 7714);
+  big.drawBack = (pp, t, o) => { under?.(pp, t, o); hands.drawBack(pp, t, o); };
+  for (const [id, list] of Object.entries(F2)) { const strike = all[id].strike, behind = strike.drawBack; pictures(strike, list); const mine = strike.drawBack; strike.drawBack = (pp, t, o) => (list[o.dance] ? mine : behind)?.(pp, t, o); }
+};
