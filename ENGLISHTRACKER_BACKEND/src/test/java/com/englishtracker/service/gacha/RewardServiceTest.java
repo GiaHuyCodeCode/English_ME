@@ -24,6 +24,22 @@ class RewardServiceTest {
         return rewards.awardSession(student, UUID.randomUUID(), SessionKind.PRACTICE, lesson, correct, correct, streak, at);
     }
 
+    private RewardResult review(String batch, int correct, Instant at) {
+        return rewards.awardSession(student, UUID.randomUUID(), SessionKind.REVIEW, batch, correct, correct, 0, at);
+    }
+
+    @Test
+    void selfReviewBatchesShareOneBasePayPerDay() {
+        // 60 base + 40 x 5 = 260, at 80 % for the first run of a word set.
+        assertEquals(208, review("batch-1", 40, BEFORE_MIDNIGHT).coins());
+        // Later batches that day earn their correct answers only: 200 at 80 %.
+        assertEquals(160, review("batch-2", 40, BEFORE_MIDNIGHT).coins());
+        assertEquals(160, review("batch-3", 40, BEFORE_MIDNIGHT).coins());
+        assertEquals(528, coins.balance(student));
+        // A new day pays the base again.
+        assertEquals(208, review("batch-4", 40, BEFORE_MIDNIGHT.plusSeconds(86_400)).coins());
+    }
+
     @Test
     void aPerfectQuestPays235() {
         RewardResult r = rewards.awardSession(student, UUID.randomUUID(), SessionKind.QUEST, "quest-1", 24, 24, 20, BEFORE_MIDNIGHT);

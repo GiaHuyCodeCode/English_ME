@@ -51,8 +51,12 @@ public final class GachaEconomy {
         if (streakMax >= 10) bonus += 10;
         if (streakMax >= 15) bonus += 15;
         if (streakMax >= 20) bonus += 25;
-        int base = total == 0 ? 0 : (int) Math.round(rates.base() * Math.min(1.0, 2.0 * correct / total));
-        return base + rates.perCorrect() * correct + bonus;
+        return baseCoins(correct, total, rates) + rates.perCorrect() * correct + bonus;
+    }
+
+    /** The base part of {@link #questCoins}. */
+    public static int baseCoins(int correct, int total, CoinRates rates) {
+        return total == 0 ? 0 : (int) Math.round(rates.base() * Math.min(1.0, 2.0 * correct / total));
     }
 
     /** Coins for a practice battle: a percent of the quest-equivalent total, nothing from the fourth attempt. */

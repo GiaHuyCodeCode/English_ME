@@ -49,7 +49,7 @@ Nhánh `claude/ecstatic-meitner-pjr84m`. Kế hoạch và bảng rủi ro: `docs
 ## Cần anh quyết
 | Việc | Hiện trạng | Đề xuất |
 |---|---|---|
-| Chia đợt 40 từ làm tăng xu | 200 từ đúng hết: 892 → 1260 xu | Chỉ trả xu cơ bản một lần mỗi ngày |
+| Chia đợt 40 từ làm tăng xu | **Đã sửa:** xu cơ bản của tự ôn chỉ trả một lần mỗi ngày | Xong |
 | Mục tiêu ngày | Làm lại cùng bài vẫn được tính | Đếm từ không trùng |
 | Quiz, dictation, shadowing, writing | Không có xu | Trả xu cho quiz do máy chủ chấm |
 | Vocab-in-context | Học sinh tự bấm "Chấm đúng" được tính điểm | Không tính điểm phần tự chấm |
