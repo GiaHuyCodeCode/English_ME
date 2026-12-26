@@ -5,6 +5,8 @@ import { alignDictation, buildDictationHint, canonicalWords, describeErrors } fr
 import { answerMatches, normalizeAnswer } from '../lib/listening-questions.ts';
 import { gapAnswerMatches } from '../lib/quiz-json.ts';
 import { parseLessonJson } from '../lib/lesson-json.ts';
+import { markPieces, scoreSpeaking } from '../lib/speaking-score.ts';
+import { classifyDictationErrors, troubleWords } from '../lib/listening-errors.ts';
 
 // The server runs the same file (CjkScoringTest.java).
 const cases = JSON.parse(readFileSync(new URL('../../../ENGLISHTRACKER_BACKEND/src/test/resources/cjk-word-cases.json', import.meta.url), 'utf8'));
@@ -53,4 +55,20 @@ test('an answer with nothing to compare never picks an option', () => {
   assert.throws(() => right({ question: '?', options: ['≤', '≥'], answer: '=' }), 'a symbol alone must not match the first symbol');
   assert.throws(() => right({ question: '?', options: ['水', '茶'], answer: '？' }));
   assert.throws(() => right({ question: '?', kind: 'tfng', answer: '？' }));
+});
+
+test('shadowing in Chinese or Japanese is marked character by character', () => {
+  assert.equal(scoreSpeaking('我喜欢喝茶。', '天气很好').accuracy, 0);
+  assert.equal(scoreSpeaking('我喜欢喝茶。', '我喜欢喝茶').accuracy, 100);
+  const r = scoreSpeaking('我喜欢喝茶。', '我喜欢喝水');
+  assert.equal(r.accuracy, 80);
+  assert.deepEqual(r.words.map((w) => [w.word, w.ok]), [['我', true], ['喜', true], ['欢', true], ['喝', true], ['茶。', false]]);
+  assert.equal(scoreSpeaking('３時です', '3時です').accuracy, 100);
+
+  const tokens = [['我', true], ['喜欢', true], ['喝水', true], ['。', false]].map(([text, isWord]) => ({ text, isWord }));
+  assert.deepEqual(markPieces(tokens, scoreSpeaking('我喜欢喝水。', '我喜欢喝茶').words).map((t) => t.ok), [true, true, false, undefined]);
+});
+
+test('listening mistakes keep the missed character', () => {
+  assert.deepEqual(troubleWords(classifyDictationErrors('我喜欢喝茶', '我喜欢喝水')).map((t) => t.word), ['茶']);
 });

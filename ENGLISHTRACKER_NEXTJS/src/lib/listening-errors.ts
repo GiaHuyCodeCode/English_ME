@@ -1,3 +1,4 @@
+import { cjkChars, hasCjk } from './cjk';
 import { alignDictation } from './dictation-scoring';
 import type { Assignment, DictationSentence, Submission } from './types';
 
@@ -22,7 +23,7 @@ const FUNCTION_WORDS = new Set(
     "than then too very just also into over under up out off about").split(' '),
 );
 
-const clean = (w: string) => w.toLowerCase().replace(/[^a-z0-9']/g, '');
+const clean = (w: string) => (hasCjk(w) ? cjkChars(w).join('') : w.toLowerCase().replace(/[^a-z0-9']/g, ''));
 
 function stem(w: string): string {
   const cut = (x: string, suffix: RegExp, to = '') => (x.length > 3 && suffix.test(x) ? x.replace(suffix, to) : x);
