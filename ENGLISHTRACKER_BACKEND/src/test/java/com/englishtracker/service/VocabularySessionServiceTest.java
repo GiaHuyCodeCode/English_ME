@@ -418,7 +418,7 @@ class VocabularySessionServiceTest {
         var secondEntity = new VocabCardEntity();
         secondEntity.setId(SECOND.id());
         futureReview.setWord(secondEntity);
-        futureReview.setNextReviewDate(Instant.now().plusSeconds(3600));
+        futureReview.setNextReviewDate(DateTimeUtils.atVnNoon(DateTimeUtils.todayVn().plusDays(1)));
         when(progress.findByStudentIdWithRefs(player.getId())).thenReturn(List.of(futureReview));
 
         var started = service.start(player.getId(), new StartVocabularySessionRequest("dictation", null, false, null, null));
@@ -432,6 +432,26 @@ class VocabularySessionServiceTest {
         futureAssign.setCreatedAt(DateTimeUtils.atVnNoon(DateTimeUtils.todayVn().plusDays(1)));
         when(assignments.findById("future-vocab")).thenReturn(Optional.of(futureAssign));
         assertThrows(ApiException.class, () -> service.preview(player.getId(), "dictation", null, "future-vocab"));
+    }
+
+    @Test
+    void classModeCountsAWordDueOnItsVietnamDayNotItsClockTime() {
+        var vocabulary = mock(VocabularyService.class);
+        var progress = mock(VocabProgressRepository.class);
+        var service = new VocabularySessionService(vocabulary, mock(VocabularyReviewSessionRepository.class),
+                mock(VocabCardRepository.class), progress, mock(AssignmentRepository.class),
+                mock(SubmissionRepository.class), mock(StudentRepository.class), mock(GhostPaceConfigRepository.class),
+                mock(JdbcTemplate.class));
+        var player = student("An");
+        when(vocabulary.lockStudent(player.getId())).thenReturn(player);
+        when(vocabulary.listVisibleCardsForStudent()).thenReturn(List.of(FIRST));
+        var lastMinuteToday = DateTimeUtils.todayVn().plusDays(1).atStartOfDay(DateTimeUtils.ZONE_VN)
+                .toInstant().minusSeconds(1);
+        when(progress.findByStudentIdWithRefs(player.getId())).thenReturn(List.of(
+                learned(FIRST.id(), 1, Instant.now().minusSeconds(90000), lastMinuteToday)));
+
+        assertEquals(List.of(FIRST), service.start(player.getId(),
+                new StartVocabularySessionRequest("dictation", null, false, null, null)).cards());
     }
 
     @Test

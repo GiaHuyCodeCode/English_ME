@@ -142,7 +142,6 @@ public class VocabularySessionService {
     }
 
     private List<VocabCardDto> dueCards(UUID studentId) {
-        Instant now = Instant.now();
         List<VocabProgressEntity> items = progress.findByStudentIdWithRefs(studentId);
         if (students.findById(studentId).map(StudentEntity::isPersonalSrs).orElse(false)) {
             List<UUID> order = selectPersonalDue(items, DateTimeUtils.todayVn());
@@ -150,9 +149,10 @@ public class VocabularySessionService {
             vocabulary.listVisibleCardsForStudent().forEach(card -> visible.put(card.id(), card));
             return order.stream().map(visible::get).filter(Objects::nonNull).toList();
         }
+        LocalDate today = DateTimeUtils.todayVn();
         Set<UUID> future = new HashSet<>();
         for (VocabProgressEntity item : items) {
-            if (item.getNextReviewDate().isAfter(now)) future.add(item.getWord().getId());
+            if (DateTimeUtils.toLocalDateVn(item.getNextReviewDate()).isAfter(today)) future.add(item.getWord().getId());
         }
         return vocabulary.listVisibleCardsForStudent().stream()
                 .filter(card -> !future.contains(card.id()))
