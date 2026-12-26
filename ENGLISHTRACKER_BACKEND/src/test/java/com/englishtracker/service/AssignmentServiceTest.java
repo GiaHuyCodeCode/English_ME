@@ -39,7 +39,8 @@ class AssignmentServiceTest {
     private final GhostPaceConfigRepository classSettings = mock(GhostPaceConfigRepository.class);
     private final AssignmentService service = new AssignmentService(
             assignments, submissions, students, cards, progress, vocabulary, sessions,
-            classSettings, mock(org.springframework.transaction.PlatformTransactionManager.class));
+            classSettings, mock(org.springframework.transaction.PlatformTransactionManager.class),
+            com.englishtracker.config.AppLanguage.EN);
 
     private static SrPreviewItem srItem(String action, LocalDate target) {
         return new SrPreviewItem("daily-review-" + target, "SR", target, 1, action, 1, List.of(), "");

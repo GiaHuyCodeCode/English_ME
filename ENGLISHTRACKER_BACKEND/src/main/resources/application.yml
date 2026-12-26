@@ -34,6 +34,7 @@ spring:
           batch_size: 50
   flyway:
     enabled: true
+    # config/LanguageConfig adds db/migration-en on the English server
     locations: classpath:db/migration
   servlet:
     multipart:
@@ -50,6 +51,8 @@ management:
       show-details: when_authorized
 
 app:
+  # en (default), zh or ja: one server teaches one language
+  language: ${APP_LANGUAGE:en}
   ai-fallback:
     api-key: ${AI_FALLBACK_API_KEY:}
     model: ${AI_FALLBACK_MODEL:openai/gpt-oss-120b}

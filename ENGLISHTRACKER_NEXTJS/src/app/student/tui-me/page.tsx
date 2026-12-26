@@ -32,6 +32,7 @@ import { heroEntry } from '@/components/gacha/HeroCard';
 import { hydrateFromBackend } from '@/lib/local-store';
 import { getOnboardingState, subscribeOnboarding } from '@/lib/onboarding/store';
 import { cn } from '@/lib/utils';
+import { IS_ENGLISH } from '@/lib/language';
 
 type Tab = 'shop' | 'chest' | 'collection';
 /** Navy theme tokens scoped to this page so Rương and Sưu tập follow the shop. */
@@ -172,7 +173,7 @@ export default function TuiMePage() {
   const starterOpened = Math.max(0, Math.min(STARTER_CHESTS, STARTER_CHESTS - state.starterLeft));
   const starterProgressPct = (starterOpened / STARTER_CHESTS) * 100;
   const starterDone = loaded && state.starterLeft === 0 && state.cards.length >= 1 && (justFinishedStarter || needHero);
-  const showSandboxPrimary = !onboarding.sandboxCompleted && !onboarding.sandboxDismissed;
+  const showSandboxPrimary = IS_ENGLISH && !onboarding.sandboxCompleted && !onboarding.sandboxDismissed;
   const hasSpecificReturn = returnTo !== '/' && returnTo !== '/student' && returnTo !== '/student/tui-me';
   const sandboxHref = `/student/sandbox?returnTo=${encodeURIComponent(returnTo)}`;
 
@@ -251,7 +252,7 @@ export default function TuiMePage() {
             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#f1c583]" aria-hidden="true" />
             <div className="space-y-1">
               <h2 className="text-base font-bold text-[#fff3d6]">Đã mở đủ 4 rương khởi đầu!</h2>
-              <p className="text-sm text-[#c4c9dc]">Đội hình đã sẵn sàng. Vào Sân Tập để làm quen nút bấm trước khi làm bài thật.</p>
+              <p className="text-sm text-[#c4c9dc]">Đội hình đã sẵn sàng.{IS_ENGLISH && ' Vào Sân Tập để làm quen nút bấm trước khi làm bài thật.'}</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">

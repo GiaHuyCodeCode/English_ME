@@ -1,5 +1,5 @@
 import { resolveSubmissionAnswers } from './domain-utils';
-import { wholeClip } from './lesson-audio';
+import { canPlayWhole } from './lesson-audio';
 import { isFixed, jsonList, lessonSentences, recordPractice } from './listening-errors';
 import { answerMatches, usableQuestions } from './listening-questions';
 import { isAssignmentVisibleToStudent } from './quest-map';
@@ -95,7 +95,7 @@ export function collectMistakes(
     if (!wrong.length) continue;
 
     const sentences = type === 'dictation' ? lessonSentences(assignment) : undefined;
-    if (sentences && !wholeClip(sentences)) continue;
+    if (sentences && !canPlayWhole(sentences)) continue;
 
     // The server replaces the saved answers only for a better attempt, which always has another score or time; `attemptCount` also counts the others.
     const attempt = `${sub.id}:${sub.durationMs ?? 0}`;

@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { isComposing } from '@/lib/text-input';
 import { Progress } from '@/components/ui/progress';
 import { formatDurationCompact, getScoreVerdict } from '@/lib/copy';
 import { MascotBadge } from '@/components/ui/MascotBadge';
@@ -183,7 +184,7 @@ export function VocabContextExercise({
                       if (val.trim()) markDraftIfNeeded();
                       setAnswers((prev) => ({ ...prev, [word]: val }));
                     }}
-                    onKeyDown={(e) => e.key === 'Enter' && handleCheck()}
+                    onKeyDown={(e) => e.key === 'Enter' && !isComposing(e) && handleCheck()}
                     placeholder="nghĩa..."
                     aria-label={`Nghĩa của từ ${word}`}
                     className="inline-block h-11 w-32 max-w-full border-dashed px-2.5 text-sm sm:w-36"

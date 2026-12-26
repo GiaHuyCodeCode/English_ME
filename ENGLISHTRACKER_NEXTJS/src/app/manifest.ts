@@ -1,11 +1,12 @@
 import type { MetadataRoute } from 'next';
+import { LANGUAGE, LANGUAGE_TITLE } from '@/lib/language';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: 'Mê English – Luyện tập & Theo dõi Tiếng Anh',
-    short_name: 'Mê English',
-    description: 'Hệ thống theo dõi và luyện tập tiếng Anh thông minh',
+    name: `${LANGUAGE.brand} – Luyện tập & Theo dõi ${LANGUAGE_TITLE}`,
+    short_name: LANGUAGE.brand,
+    description: `Hệ thống theo dõi và luyện tập ${LANGUAGE.name} thông minh`,
     lang: 'vi',
     start_url: '/',
     scope: '/',

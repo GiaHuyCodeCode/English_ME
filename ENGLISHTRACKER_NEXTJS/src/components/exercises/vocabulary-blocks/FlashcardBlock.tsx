@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { WordDetail } from '@/components/ui/WordDetail';
 import { Badge } from '@/components/ui/badge';
+import { LANGUAGE } from '@/lib/language';
 
 interface FlashcardBlockProps {
   vocabCards: VocabCard[];
@@ -138,7 +139,7 @@ export function FlashcardBlock({ vocabCards, handleSpeak, isSubmitted }: Flashca
                   {currentCard.example && (
                     <span className="block space-y-1 border-t border-border pt-2">
                       <span className="block text-xs font-medium text-muted-foreground">Ví dụ</span>
-                      <span className="block text-sm italic leading-relaxed" lang="en">&quot;{currentCard.example}&quot;</span>
+                      <span className="block text-sm italic leading-relaxed" lang={LANGUAGE.htmlLang}>&quot;{currentCard.example}&quot;</span>
                     </span>
                   )}
                 </>
@@ -146,7 +147,7 @@ export function FlashcardBlock({ vocabCards, handleSpeak, isSubmitted }: Flashca
             </>
           ) : (
             <span className="block space-y-2 text-center">
-              <strong lang="en" className="block font-sans text-3xl font-bold tracking-tight sm:text-4xl">
+              <strong lang={LANGUAGE.htmlLang} className="block font-sans text-3xl font-bold tracking-tight sm:text-4xl">
                 {currentCard.word}
               </strong>
               {(displayPhonetic || phoneticLoading) && (

@@ -17,6 +17,7 @@ import { readRules } from '@/lib/grammar-json';
 import { GrammarRules } from '@/components/exercises/GrammarRules';
 import { OrderWords } from '@/components/exercises/OrderWords';
 import { MascotBadge } from '@/components/ui/MascotBadge';
+import { LANGUAGE } from '@/lib/language';
 
 /** Above this many options (IELTS matching) the learner picks from a list box instead of a wall of buttons. */
 const MAX_BUTTONS = 5;
@@ -621,7 +622,7 @@ export function MultipleChoiceExercise({
                         />
                       ) : q.kind === 'fix' ? (
                         <Textarea
-                          lang="en"
+                          lang={LANGUAGE.htmlLang}
                           rows={2}
                           value={typed[q.id] ?? ''}
                           onChange={(e) => {

@@ -1,6 +1,7 @@
 package com.englishtracker.service.ai;
 
 import com.englishtracker.common.ApiException;
+import com.englishtracker.config.AppLanguage;
 import com.englishtracker.entity.AssignmentEntity;
 import com.englishtracker.entity.StudentEntity;
 import com.englishtracker.entity.SubmissionEntity;
@@ -42,7 +43,7 @@ class AiFeedbackServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new AiFeedbackService(model, submissions, assignments, TransactionOperations.withoutTransaction(), new ObjectMapper(), 3);
+        service = new AiFeedbackService(model, submissions, assignments, TransactionOperations.withoutTransaction(), new ObjectMapper(), 3, AppLanguage.EN);
         lesson.setId("w1");
         lesson.setType("rewrite_vocab");
         lesson.setQuestions(List.of(
@@ -70,6 +71,18 @@ class AiFeedbackServiceTest {
         assertTrue(sent.user().contains("Describe your day.") && sent.user().contains("He go to school."));
         assertFalse(sent.system().contains("Minh") || sent.user().contains("Minh"), "no name leaves the server");
         assertTrue(((Map<?, ?>) sub.getDetails().get("ai")).containsKey("1"));
+    }
+
+    @Test
+    void theTeacherIsOfTheServerLanguage() {
+        service.writing(me, false, submissionId, "1");
+        assertTrue(calls.get(0).system().startsWith("You are an English teacher"));
+        assertTrue(calls.get(0).system().contains("keep quoted English in English."));
+        sub.setDetails(null);
+        new AiFeedbackService(model, submissions, assignments, TransactionOperations.withoutTransaction(), new ObjectMapper(), 3, AppLanguage.ZH)
+                .writing(me, false, submissionId, "1");
+        assertTrue(calls.get(1).system().startsWith("You are a Chinese teacher"));
+        assertFalse(calls.get(1).system().contains("English"));
     }
 
     @Test

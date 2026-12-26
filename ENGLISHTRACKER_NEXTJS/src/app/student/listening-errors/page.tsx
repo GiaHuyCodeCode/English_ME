@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { isComposing } from '@/lib/text-input';
 import { EmptyState } from '@/components/ui/empty-state';
 import { MarkedWord } from '@/components/exercises/DictationSentenceReview';
 
@@ -226,7 +227,7 @@ function Practice({
           value={typed}
           disabled={checked !== null}
           onChange={(e) => setTyped(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter' && !e.repeat) (checked === null ? check : next)(); }}
+          onKeyDown={(e) => { if (e.key === 'Enter' && !e.repeat && !isComposing(e)) (checked === null ? check : next)(); }}
           autoComplete="off"
           autoCapitalize="off"
           spellCheck={false}

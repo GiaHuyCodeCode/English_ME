@@ -4,10 +4,13 @@
 set -euo pipefail
 export PGHOST="${PGHOST:-localhost}" PGUSER="${PGUSER:-englishtracker}" PGPASSWORD="${PGPASSWORD:-englishtracker_secret}"
 DB=et_migration_check
-DIR="$(cd "$(dirname "$0")/../src/main/resources/db/migration" && pwd)"
+ROOT="$(cd "$(dirname "$0")/../src/main/resources/db" && pwd)"
 psql -qd postgres -c "DROP DATABASE IF EXISTS $DB" -c "CREATE DATABASE $DB"
 trap 'psql -qd postgres -c "DROP DATABASE IF EXISTS '$DB'"' EXIT
-for f in $(ls "$DIR" | sort -V); do psql -qd "$DB" -v ON_ERROR_STOP=1 -f "$DIR/$f" >/dev/null; done
+# The schema (every server) and the English content, in version order as the English server applies them.
+for f in $(find "$ROOT/migration" "$ROOT/migration-en" -name 'V*.sql' -printf '%f %p\n' | sort -V | cut -d' ' -f2-); do
+  psql -qd "$DB" -v ON_ERROR_STOP=1 -f "$f" >/dev/null
+done
 psql -qd "$DB" -v ON_ERROR_STOP=1 <<'SQL'
 DO $$
 DECLARE sid uuid; uid uuid;

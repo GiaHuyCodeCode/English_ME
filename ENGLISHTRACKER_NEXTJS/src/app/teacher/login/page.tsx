@@ -8,6 +8,7 @@ import { BrandMark } from '@/components/ui/BrandMark';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { LANGUAGE } from '@/lib/language';
 
 export default function TeacherLoginPage() {
   const router = useRouter();
@@ -40,7 +41,7 @@ export default function TeacherLoginPage() {
         <div className="flex flex-col items-center text-center gap-3">
           <BrandMark size={88} />
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">Mê English · ADMIN</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground">{LANGUAGE.brand} · ADMIN</h1>
             <p className="text-sm text-muted-foreground mt-1">
               Cổng quản trị dành riêng cho Giáo viên.
             </p>

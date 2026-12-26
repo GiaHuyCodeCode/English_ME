@@ -39,7 +39,7 @@ import { RaceTrackLeaderboard } from '@/components/ui/RaceTrackLeaderboard';
 import { PracticeNotice } from '@/components/ui/PracticeNotice';
 import { ExerciseTimer } from '@/components/ui/ExerciseTimer';
 import { alignDictation, buildDictationHint, describeErrors } from '@/lib/dictation-scoring';
-import { parseSentences, wholeClip } from '@/lib/lesson-audio';
+import { canPlayWhole, parseSentences } from '@/lib/lesson-audio';
 import { readLessonInfo } from '@/lib/lesson-json';
 import type { LessonInfo } from '@/lib/types';
 import { useSentenceAudio } from '@/hooks/useSentenceAudio';
@@ -64,6 +64,8 @@ import { buildHeroGateRedirect } from '@/lib/hero-gate';
 import { TowerAudioMeter } from '@/components/exercises/TowerAudioMeter';
 import { playAttackSfx, playDamageSfx } from '@/lib/game-sfx';
 import { Skeleton } from '@/components/ui/skeleton';
+import { LANGUAGE } from '@/lib/language';
+import { isComposing } from '@/lib/text-input';
 
 /** The first check of a sentence decides its score; later tries only finish the sentence. */
 type FirstTry = { text: string; accuracy: number; errors: string[] };
@@ -254,7 +256,7 @@ function DictationExercisePageContent() {
   const info = useMemo(() => readLessonInfo(assignment?.passage), [assignment]);
   // Lessons with comprehension questions start with a whole-passage listen; it needs the lesson's own audio file.
   const questions = useMemo(() => usableQuestions(assignment?.questions), [assignment]);
-  const needsComp = questions.length > 0 && compAnswers === null && !showDone && wholeClip(sentences) !== null;
+  const needsComp = questions.length > 0 && compAnswers === null && !showDone && canPlayWhole(sentences);
 
   const speakCurrent = useCallback(() => {
     if (sentences[currentIdx]) play(sentences[currentIdx], speed);
@@ -457,7 +459,7 @@ function DictationExercisePageContent() {
     feedback === 'wrong' && currentSentence
       ? buildDictationHint(currentSentence.text, input, attemptsByIdx[currentIdx] || 0)
       : null;
-  const hasWholeAudio = wholeClip(sentences) !== null;
+  const hasWholeAudio = canPlayWhole(sentences);
 
   // Only how many missed it: a classmate's mistakes are not for the class to read by name.
   const missedBy = new Set(
@@ -626,11 +628,11 @@ function DictationExercisePageContent() {
                   }}
                   disabled={feedback === 'correct' || completedIdx.has(currentIdx)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' && input.trim() && feedback !== 'correct' && !completedIdx.has(currentIdx)) {
+                    if (e.key === 'Enter' && !isComposing(e) && input.trim() && feedback !== 'correct' && !completedIdx.has(currentIdx)) {
                       handleCheck();
                     }
                   }}
-                  placeholder="Nhập câu tiếng Anh..."
+                  placeholder={`Nhập câu ${LANGUAGE.name}...`}
                   className={cn(
                     'h-12 text-base',
                     feedback === 'correct' && 'border-success bg-success/8',

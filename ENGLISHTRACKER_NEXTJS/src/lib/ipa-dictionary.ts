@@ -1,3 +1,5 @@
+import { IS_ENGLISH } from './language';
+
 /**
  * Local IPA Dictionary & Phonetic Engine
  * Provides instant 0ms offline IPA lookup for common English words,
@@ -286,7 +288,7 @@ const COMMON_IPA_MAP: Record<string, string> = {
  * Returns undefined if not found in local dictionary/rules.
  */
 export function getLocalIPA(rawWord: string): string | undefined {
-  if (!rawWord) return undefined;
+  if (!rawWord || !IS_ENGLISH) return undefined;
   const word = rawWord.toLowerCase().trim();
 
   // Exact lookup

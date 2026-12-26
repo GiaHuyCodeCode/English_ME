@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { audioManager } from '@/lib/audio';
-import { getClipPlayer, sentenceClip, wholeClip, type Clip, type ClipEnd } from '@/lib/lesson-audio';
+import { canPlayWhole, getClipPlayer, sentenceClip, wholeClip, type Clip, type ClipEnd } from '@/lib/lesson-audio';
 import { getYoutubeController, youtubeReady } from '@/lib/youtube-player';
 import type { DictationSentence } from '@/lib/types';
 
@@ -87,7 +87,7 @@ export function useSentenceAudio() {
   const playWhole = useCallback(
     (sentences: DictationSentence[], rate = 1, onStart?: () => void) => {
       const clip = wholeClip(sentences);
-      if (clip) start(clip, sentences.map((s) => s.sayAs || s.text).join(' '), rate, undefined, onStart);
+      if (canPlayWhole(sentences)) start(clip, sentences.map((s) => s.sayAs || s.text).join(' '), rate, undefined, onStart);
     },
     [start],
   );

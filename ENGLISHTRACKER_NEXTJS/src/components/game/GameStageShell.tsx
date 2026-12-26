@@ -16,12 +16,13 @@ import {
   playDefeatSfx,
   playUnlockSfx,
 } from '@/lib/game-sfx';
+import { LANGUAGE } from '@/lib/language';
 
 const instructions: Record<LessonKind, string> = {
   multiple_choice: 'Chọn chìa khóa phù hợp cho mỗi câu hỏi.',
   vocab_context: 'Dùng ngữ cảnh để điền những từ còn thiếu trên trang sách.',
   rewrite_vocab: 'Viết theo yêu cầu của bài.',
-  free_speaking: 'Đọc đề, chuẩn bị rồi nói bằng tiếng Anh.',
+  free_speaking: `Đọc đề, chuẩn bị rồi nói bằng ${LANGUAGE.name}.`,
   grammar_lesson: 'Đọc quy tắc, rồi làm bài tập.',
   vocabulary: 'Luyện thẻ từ theo chế độ của bài.',
   repetition: 'Ôn lại các thẻ từ được giao trong lượt này.',

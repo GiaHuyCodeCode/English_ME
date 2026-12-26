@@ -20,6 +20,7 @@ import {
 import { getCurrentUser, logoutUser, UserSession } from '@/lib/local-store';
 import { BrandMark } from '@/components/ui/BrandMark';
 import { cn } from '@/lib/utils';
+import { LANGUAGE } from '@/lib/language';
 
 interface NavLinkItem {
   href: string;
@@ -80,7 +81,7 @@ export function Sidebar() {
       >
         <Link href="/teacher" className="flex items-center gap-2.5">
           <BrandMark size={28} />
-          <span className="font-semibold text-sm tracking-tight text-foreground">Mê English · ADMIN</span>
+          <span className="font-semibold text-sm tracking-tight text-foreground">{LANGUAGE.brand} · ADMIN</span>
         </Link>
         <button
           type="button"
@@ -165,7 +166,7 @@ export function Sidebar() {
             <BrandMark size={30} />
             <div className="min-w-0">
               <p className="font-semibold text-sm tracking-tight text-foreground leading-tight">
-                Mê English
+                {LANGUAGE.brand}
               </p>
               <p className="text-xs text-muted-foreground leading-tight">Hệ thống Giáo viên</p>
             </div>

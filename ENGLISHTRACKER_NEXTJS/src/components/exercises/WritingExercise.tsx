@@ -15,6 +15,7 @@ import type { QuizQuestion, WritingEssay } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { usesAnyForm, wordCount, type WritingAnswer } from '@/lib/writing-grade';
 import { partLabel } from '@/lib/writing-marks';
+import { LANGUAGE } from '@/lib/language';
 
 type Draft = { index: number; texts: Record<string, string>; seconds: Record<string, number> };
 
@@ -46,7 +47,7 @@ function SentenceTask({ question, first, onFirstTry }: { question: QuizQuestion;
       )}
       {best === null ? (
         <>
-          <label htmlFor="writing-sentence" className="block text-sm font-medium text-secondary-foreground">Viết câu này bằng tiếng Anh</label>
+          <label htmlFor="writing-sentence" className="block text-sm font-medium text-secondary-foreground">Viết câu này bằng {LANGUAGE.name}</label>
           <Textarea
             id="writing-sentence"
             ref={inputRef}
