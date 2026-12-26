@@ -22,8 +22,9 @@ import { LobbyTour } from '@/components/onboarding/LobbyTour';
 import { buildHeroGateRedirect, isHeroGateBlocked } from '@/lib/hero-gate';
 import { getActiveOnboardingStudentId, hydrateOnboardingFromLocal } from '@/lib/onboarding/store';
 import { StationArt } from './LobbyProps';
+import { DailyGoalBar } from './DailyGoalBar';
 import { NextMissionHeroCard } from './NextMissionHeroCard';
-import { readLobbySchedule } from '@/lib/lobby-schedule';
+import { orderMissions, readLobbySchedule } from '@/lib/lobby-schedule';
 import { listDraftAssignmentIds } from '@/lib/draft-store';
 import { playStepSfx } from '@/lib/game-sfx';
 import {
@@ -402,13 +403,9 @@ export function QuestLobby() {
       : bestHonor.rank === 2 ? styles.aura_silver : styles.aura_bronze
     : undefined;
   const honorChampions = (honors ?? []).filter((b) => b.top.length > 0).map((b) => ({ title: b.title, who: b.top[0] }));
-  const pendingMissions = schedule?.pendingAll ?? [];
-  const heroMission =
-    pendingMissions.find((a) => draftIds.has(a.id)) ?? pendingMissions[0];
-  // Hero first, then the rest; 3 per page so students see every pending mission.
-  const orderedMissions = heroMission
-    ? [heroMission, ...pendingMissions.filter((a) => a.id !== heroMission.id)]
-    : [];
+  const orderedMissions = orderMissions(schedule?.pendingAll ?? [], draftIds);
+  const heroMission = orderedMissions[0];
+  // 3 per page so students see every pending mission.
   const pageMissions = orderedMissions.slice(contentPage * 3, contentPage * 3 + 3);
   const missionPageCount = Math.ceil(orderedMissions.length / 3);
   const quickLessons = (schedule?.visible ?? [])
@@ -562,6 +559,22 @@ export function QuestLobby() {
             </ul>
           )}
         </section>
+      )}
+
+      {/* An empty shop list means the wallet has not arrived yet: show nothing rather than a false 0. */}
+      {gachaEnabled() && isOnlineStudent && wallet.shop.length > 0 && <DailyGoalBar goal={wallet.goal} />}
+
+      {online && heroMission && !heroGateBlocked && !isOfflineGuest(currentUser) && (
+        <div className={styles.nowCard}>
+          <NextMissionHeroCard
+            kicker="Làm ngay"
+            assignment={heroMission}
+            hasDraft={draftIds.has(heroMission.id)}
+            classProgress={classProgress?.progressByAssignment[heroMission.id]}
+            totalStudents={fallbackTotalStudents}
+            onStart={handleMissionStart}
+          />
+        </div>
       )}
 
       <div className={styles.map} ref={mapRef} aria-label="Bản đồ sảnh học tập">

@@ -47,7 +47,7 @@ class GachaEconomyTest {
     @Test
     void questCoinsAddCompletionCorrectAnswersAndStreakBonuses() {
         assertEquals(235, quest(24, 20));
-        assertEquals(60, quest(0, 0));
+        assertEquals(0, quest(0, 0)); // nothing answered
         assertEquals(60 + 120 + 5, quest(24, 5));
         assertEquals(60 + 120 + 15, quest(24, 10));
         assertEquals(60 + 120 + 30, quest(24, 15));
@@ -71,8 +71,23 @@ class GachaEconomyTest {
         assertThrows(IllegalArgumentException.class, () -> new GachaEconomy.CoinRates(60, 5, 80, 0, 25));
     }
 
+    @Test
+    void theBaseShrinksBelowHalfCorrectAndAZeroScorePaysNothing() {
+        assertEquals(0, quest(0, 0, 10));
+        assertEquals(0, quest(0, 0, 0));
+        assertEquals(12 + 5, quest(1, 0, 10)); // 20% of the base
+        assertEquals(48 + 20, quest(4, 0, 10));
+        assertEquals(60 + 25, quest(5, 0, 10)); // half right keeps the whole base
+        assertEquals(60 + 45, quest(9, 0, 10));
+    }
+
+    /** Every answer right, so the base is whole. */
     private static int quest(int correct, int streak) {
-        return GachaEconomy.questCoins(correct, streak, GachaEconomy.CoinRates.DEFAULT);
+        return quest(correct, streak, correct);
+    }
+
+    private static int quest(int correct, int streak, int total) {
+        return GachaEconomy.questCoins(correct, total, streak, GachaEconomy.CoinRates.DEFAULT);
     }
 
     private static int practice(int total, int attempt) {

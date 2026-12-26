@@ -17,7 +17,7 @@ import {
 import { deleteStudent, getStudentNames, getStudents, getReviewRuns, isPersonalStudent } from '@/lib/local-store';
 import { toLocalDateString } from '@/lib/utils';
 import { CHART_TOOLTIP } from '@/lib/chart-tooltip';
-import { buildAttentionList, buildDailyProgress, ABSENT_DAYS_THRESHOLD, DEBT_THRESHOLD, DEBT_WINDOW_DAYS } from '@/lib/teacher-insights';
+import { buildAttentionList, buildDailyProgress, ABSENT_DAYS_THRESHOLD, DEBT_THRESHOLD, DEBT_WINDOW_DAYS, LOW_SCORE_THRESHOLD, LOW_SCORE_MIN_COUNT, LOW_SCORE_RECENT_COUNT } from '@/lib/teacher-insights';
 import { getTypeLabel, formatDurationCompact } from '@/lib/copy';
 import { lessonKind } from '@/lib/writing-grade';
 import { useTeacherData } from '@/components/teacher/useTeacherData';
@@ -153,6 +153,7 @@ function TeacherOverviewContent() {
     toDay: toLocalDateString,
     personalMode,
     joinedAt,
+    reviewRuns: getReviewRuns(),
   });
 
   const recentActivities = [
@@ -273,7 +274,8 @@ function TeacherOverviewContent() {
             <CardTitle>Cần quan tâm</CardTitle>
             <CardDescription>
               Vắng từ {ABSENT_DAYS_THRESHOLD} ngày hoặc nợ từ {DEBT_THRESHOLD} bài (bài giao trong {DEBT_WINDOW_DAYS} ngày
-              gần đây, quá hạn hoặc đã qua ngày giao mà chưa làm). Tính đến ngày{' '}
+              gần đây, quá hạn hoặc đã qua ngày giao mà chưa làm), hoặc điểm trung bình {LOW_SCORE_RECENT_COUNT} bài gần nhất dưới{' '}
+              {LOW_SCORE_THRESHOLD} (từ {LOW_SCORE_MIN_COUNT} bài). Tính đến ngày{' '}
               {selectedDate.split('-').reverse().join('/')}.
             </CardDescription>
           </div>
@@ -283,7 +285,7 @@ function TeacherOverviewContent() {
           <EmptyState
             icon={<CheckCircle2 className="h-5 w-5" />}
             title="Cả lớp đang theo kịp"
-            description="Không có học viên nào vắng hoặc nợ bài vượt ngưỡng."
+            description="Không có học viên nào vắng, nợ bài hay điểm thấp vượt ngưỡng."
           />
         ) : (
           <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 px-5 pb-5">

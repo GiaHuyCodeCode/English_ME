@@ -27,6 +27,7 @@ export interface NextMissionHeroCardProps {
   hasDraft: boolean;
   classProgress?: AssignmentClassProgress;
   totalStudents?: number;
+  kicker?: string;
   /** Called before the quest link navigates; may preventDefault (e.g. to show the battle setup sheet). */
   onStart?: (event: React.MouseEvent<HTMLElement>, href: string) => void;
 }
@@ -36,6 +37,7 @@ export function NextMissionHeroCard({
   hasDraft,
   classProgress,
   totalStudents = 0,
+  kicker = 'Nhiệm vụ tiếp theo',
   onStart,
 }: NextMissionHeroCardProps) {
   const kind = lessonKind(assignment);
@@ -49,11 +51,11 @@ export function NextMissionHeroCard({
   const ctaLabel = status === 'in_progress' ? 'Tiếp tục làm' : 'Bắt đầu ngay';
 
   return (
-    <section className={styles.heroMission} aria-label="Nhiệm vụ tiếp theo">
+    <section className={styles.heroMission} aria-label={kicker}>
       <div className={styles.heroHeader}>
         <span className={styles.heroKicker}>
           <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          Nhiệm vụ tiếp theo
+          {kicker}
         </span>
         <div className={styles.heroBadges}>
           <span className={cn(styles.duePill, DUE_TONE_CLASSES[dueBadge.tone])}>

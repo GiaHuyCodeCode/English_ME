@@ -447,7 +447,7 @@ class VocabularySessionServiceTest {
         when(repository.findByIdAndStudentId(session.getId(), student.getId())).thenReturn(Optional.of(session));
         when(rewards.awardSession(eq(student.getId()), eq(session.getId()),
                 eq(com.englishtracker.service.gacha.RewardService.SessionKind.PRACTICE),
-                eq("lesson-1"), eq(2), eq(2), any()))
+                eq("lesson-1"), eq(2), eq(2), eq(2), any()))
                 .thenReturn(new com.englishtracker.service.gacha.RewardService.RewardResult(11, 1, false));
         when(mastery.recordWords(eq(student.getId()), anyMap(), any()))
                 .thenReturn(List.of(new com.englishtracker.service.gacha.MasteryService.StarChange("zoro", 1, 2, 100)));
@@ -468,7 +468,7 @@ class VocabularySessionServiceTest {
         verify(vocabulary, never()).recordSessionReviews(any(), any());
         verify(rewards).awardSession(eq(student.getId()), eq(session.getId()),
                 eq(com.englishtracker.service.gacha.RewardService.SessionKind.PRACTICE),
-                eq("lesson-1"), eq(2), eq(2), any());
+                eq("lesson-1"), eq(2), eq(2), eq(2), any());
         verify(mastery).recordWords(eq(student.getId()),
                 eq(Map.of("zoro", List.of(FIRST.id().toString(), SECOND.id().toString()))), any());
     }
@@ -489,7 +489,7 @@ class VocabularySessionServiceTest {
         service.awardPracticeSession(student, session, Instant.now());
 
         var lesson = org.mockito.ArgumentCaptor.forClass(String.class);
-        verify(rewards).awardSession(any(), any(), any(), lesson.capture(), anyInt(), anyInt(), any());
+        verify(rewards).awardSession(any(), any(), any(), lesson.capture(), anyInt(), anyInt(), anyInt(), any());
         // practice_attempts.lesson_id is VARCHAR(64): a longer id rolls the whole submission back.
         assertTrue(lesson.getValue().length() <= 64, "lesson id has " + lesson.getValue().length() + " characters");
     }

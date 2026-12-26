@@ -40,15 +40,19 @@ public final class GachaEconomy {
         return weeklyDiscount ? (int) Math.floor(price * 0.9 / 10) * 10 : price;
     }
 
-    /** Coins for finishing a quest battle: the base, plus a rate per correct answer, plus streak bonuses (5, 10, 15, 25). */
-    public static int questCoins(int correct, int streakMax, CoinRates rates) {
-        if (correct < 0 || streakMax < 0) throw new IllegalArgumentException("negative count");
+    /**
+     * Coins for finishing a quest battle: the base, plus a rate per correct answer, plus streak bonuses (5, 10, 15, 25).
+     * The base is whole from half the answers right, and shrinks to nothing below that, so guessing through pays little.
+     */
+    public static int questCoins(int correct, int total, int streakMax, CoinRates rates) {
+        if (correct < 0 || streakMax < 0 || total < correct) throw new IllegalArgumentException("bad counts");
         int bonus = 0;
         if (streakMax >= 5) bonus += 5;
         if (streakMax >= 10) bonus += 10;
         if (streakMax >= 15) bonus += 15;
         if (streakMax >= 20) bonus += 25;
-        return rates.base() + rates.perCorrect() * correct + bonus;
+        int base = total == 0 ? 0 : (int) Math.round(rates.base() * Math.min(1.0, 2.0 * correct / total));
+        return base + rates.perCorrect() * correct + bonus;
     }
 
     /** Coins for a practice battle: a percent of the quest-equivalent total, nothing from the fourth attempt. */
