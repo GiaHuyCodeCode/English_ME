@@ -25,6 +25,7 @@ import { scriptPictures } from "./std-d5-c.js";
 import { redrawBatch6 } from "./std-b6.js";
 import { redrawBatch7 } from "./std-b7.js";
 import * as heroines from "../heroines/index.js";
+import { SANJI, SHINO, SIMON, dumplingStar2, dumplingStar3, dumplingStar4 } from "./f1.js";
 import { B1, crimsonMoonStar1, solarFluxStar1, steelVanguardStar1 } from "./b1-dances.js";
 
 const of = (family) => Object.fromEntries(Object.entries(family).map(([id, def]) => [id, hero(id, def)]));
@@ -36,6 +37,7 @@ for (const [id, list] of Object.entries({ ...jump, ...blades, ...brawl })) pictu
 for (const [id, list] of Object.entries({ ...alchemyPictures, ...hunterPictures, ...breathingPictures, ...d4aPictures, ...d4bPictures, ...d4cPictures })) pictures(all[id].strike, list);
 for (const [id, list] of Object.entries({ ...alchemyPictures, ...hunterPictures, ...breathingPictures })) pictures(all[id].strike, list);
 for (const [id, list] of Object.entries({ ...towerPictures, ...cosmoPictures, ...scriptPictures })) pictures(all[id].strike, list);
+for (const [id, list] of Object.entries({ dumpling_chef: SANJI, insect_shifter: SHINO, mecha_pilot: SIMON })) pictures(all[id].strike, list);
 // Cid's first payoff keeps the name "iAmAtomic" in the catalog; here it is filed as his own first star.
 export { shadowAtomicStar1, towerRakStar1 } from "./std-b6.js";
 export { crimsonMoonStar1, solarFluxStar1, steelVanguardStar1 };
@@ -71,7 +73,7 @@ export const moonSailorMark = all.moon_sailor.mark; export const moonSailorStrik
 export const rubberCaptainMark = all.rubber_captain.mark; export const rubberCaptainStrike = all.rubber_captain.strike; export const rubberCaptainStar2 = all.rubber_captain.ultis[2]; export const rubberCaptainStar3 = all.rubber_captain.ultis[3]; export const rubberCaptainStar4 = all.rubber_captain.ultis[4];
 export const threeSwordMark = all.three_sword.mark; export const threeSwordStrike = all.three_sword.strike; export const threeSwordStar2 = all.three_sword.ultis[2]; export const threeSwordStar3 = all.three_sword.ultis[3]; export const threeSwordStar4 = all.three_sword.ultis[4];
 export const flameBrawlerMark = all.flame_brawler.mark; export const flameBrawlerStrike = all.flame_brawler.strike; export const flameBrawlerStar2 = all.flame_brawler.ultis[2]; export const flameBrawlerStar3 = all.flame_brawler.ultis[3]; export const flameBrawlerStar4 = all.flame_brawler.ultis[4];
-export const dumplingChefMark = all.dumpling_chef.mark; export const dumplingChefStrike = all.dumpling_chef.strike; export const dumplingChefStar2 = all.dumpling_chef.ultis[2]; export const dumplingChefStar3 = all.dumpling_chef.ultis[3]; export const dumplingChefStar4 = all.dumpling_chef.ultis[4];
+export const dumplingChefMark = all.dumpling_chef.mark; export const dumplingChefStrike = all.dumpling_chef.strike; export const dumplingChefStar2 = dumplingStar2; export const dumplingChefStar3 = dumplingStar3; export const dumplingChefStar4 = dumplingStar4;
 export const idolMageMark = all.idol_mage.mark; export const idolMageStrike = all.idol_mage.strike; export const idolMageStar2 = all.idol_mage.ultis[2]; export const idolMageStar3 = all.idol_mage.ultis[3]; export const idolMageStar4 = all.idol_mage.ultis[4];
 export const infinitySorcererMark = all.infinity_sorcerer.mark; export const infinitySorcererStrike = all.infinity_sorcerer.strike; export const infinitySorcererStar4 = all.infinity_sorcerer.ultis[4];
 export const abyssKingMark = all.abyss_king.mark; export const abyssKingStrike = all.abyss_king.strike; export const abyssKingStar2 = all.abyss_king.ultis[2]; export const abyssKingStar3 = all.abyss_king.ultis[3]; export const abyssKingStar4 = all.abyss_king.ultis[4];

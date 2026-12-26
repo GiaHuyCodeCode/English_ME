@@ -175,7 +175,7 @@ export default {
 
   // Aburame Shino: the ground was already full of them.
   insect_shifter: {
-    tell: () => { for (let i = 0; i < 22; i++) { const f = so(h(i) * 0.3, 0.7 + 0.2 * h(i + 2)), d = i % 2 ? 1 : -1; bug(d * (96 - (74 - 34 * h(i + 5)) * f), 25 - 2 * h(i), 6, d > 0 ? PI : 0); } const g = so(0.4, 0.9); E(0, 25, 34 * g, 5 * g, X.black); },
+    tell: () => { for (let i = 0; i < 22; i++) { const f = so(h(i) * 0.3, 0.7 + 0.2 * h(i + 2)), d = i % 2 ? 1 : -1; bug(d * (96 - (74 - 34 * h(i + 5)) * f), 25 - 2 * h(i), 6, d > 0 ? PI : 0); } const g = so(0.4, 0.9); E(0, 25, 34 * g, 5 * g, X.black); const k = so(0.05, 0.3); for (const q of [-1, 1]) { D(-62 + q * 13, -44, 11 * k, X.bone); D(-62 + q * 13, -44, 8.6 * k, X.black); L(-62 + q * 13 - 4, -48, -62 + q * 13, -50, WHITE); } B(-66, -45, -58, -45, 3 * k, X.bone); for (const q of [-1, 1]) P([[-62 + q * 4, -30], [-62 + q * 30 * k, -50 + 8 * (1 - k)], [-62 + q * 24 * k, -20]], X.black); },
     ult: {
       is: "Bầy bọ trồi khỏi sàn kết thành một bàn tay khổng lồ, năm ngón khép chặt quanh boss, hút cạn rồi rã thành hai dòng bọ chảy về hai bên", d: 1.1,
       back: () => { hush(up(0, 0.1, 0.55, 0.85)); hand(2, 5); },

@@ -1,5 +1,5 @@
 // Batch 5, part two — Netero, Ace, Sanji, Shiryu and Ikki: their own pictures for the blows that only wore shared effects.
-import { u, C, h, X, s, so, si, up, at, B, L, D, E, O, S as P, G, W, F, star, glint, puff, palm, fist, wing, body, beast, flame, heart, cracks, sin, cos, PI, min, max, abs, TAU, WHITE } from "./_kit.js";
+import { u, C, h, X, s, so, si, up, at, B, L, D, E, O, R, S as P, G, W, F, star, glint, puff, palm, fist, wing, body, beast, flame, heart, cracks, sin, cos, PI, min, max, abs, TAU, WHITE } from "./_kit.js";
 import { HIT, contact, hush, roll, scar, swath, thrown } from "./_blow.js";
 import { IN, chips, gone, eye, blaze, pop } from "./_lead.js";
 import { d, fin, ult, circle, column, shock, burst, fireball } from "./std-d3-kit.js";
@@ -26,8 +26,11 @@ const zero = fin("iron_monk", 6311, "Quan Âm vàng hiện sau lưng, trăm tay 
 
 // ---- flame_brawler: Ace's bullets, cross, fireflies and the small sun
 const fire = [X.wine, X.orange, X.gold];
+/** Ace's own things: the orange hat with its two faces, a fist that points like a gun, the red bead bracelet. */
+const aceHat = (x, y, k = 1) => W(x, y, k, 0, () => { E(0, 6, 20, 5, X.black); E(0, 5, 18, 3.6, X.orange); E(0, -2, 10, 9, X.orange); R(-10, 0, 20, 4, X.wine); D(-4, 2, 2.6, X.blue); D(5, 2, 2.6, X.gold); });
+const fingerGun = (x, y) => { B(x - 26, y + 3, x - 8, y + 1, 9, X.skin); for (let i = 0; i < 5; i++) D(x - 18, y - 4 + i * 2.4, 2, X.red); E(x - 2, y + 2, 7, 6, X.skin); B(x, y - 1, x + 15, y - 2, 4.4, X.skin); B(x - 4, y - 2, x - 2, y - 12, 4, X.skin); flame(x + 17, y - 2, 6, 1); };
 const bullets = d(
-  () => { for (let i = 0; i < 5; i++) { const t = 0.05 + i * 0.06, f = s(t, t + 0.11), y = [-18, -2, -30, 6, -12][i]; if (f > 0 && f < 1) { const x = -84 + 82 * f; B(x - 24, y, x, y, 7, X.orange); B(x - 14, y, x, y, 3.4, X.gold); fireball(x, y, 8, u * 9); } else if (u > t + 0.1 && u < t + 0.26) { pop(2, y + 8, t + 0.11, 9); contact(t + 0.11, 0, y, 8); } } },
+  () => { gone(0.55, 0.75, () => { fingerGun(-80, -16); fingerGun(-86, 8); aceHat(-92, -38, 0.9); }); for (let i = 0; i < 5; i++) { const t = 0.05 + i * 0.06, f = s(t, t + 0.11), y = [-18, -2, -30, 6, -12][i]; if (f > 0 && f < 1) { const x = -84 + 82 * f; B(x - 24, y, x, y, 7, X.orange); B(x - 14, y, x, y, 3.4, X.gold); fireball(x, y, 8, u * 9); } else if (u > t + 0.1 && u < t + 0.26) { pop(2, y + 8, t + 0.11, 9); contact(t + 0.11, 0, y, 8); } } },
   () => { hush(up(0, 0.06, 0.6, 0.86), 84); gone(0.6, 0.8, () => { W(-78, -8, 1, 0, () => { flame(0, 14, 24, sin(u * 30)); fist(0, 0, 10, 1); }); }); chips(IN, 16, 0, 2.4, 92, [X.orange, X.gold, X.red]); shock(IN + 0.06, 0, -10, 54, X.orange, 6); },
 );
 const fireCross = d(
@@ -35,7 +38,7 @@ const fireCross = d(
   () => { hush(up(0, 0.06, 0.6, 0.88), 86); gone(0.66, 0.86, () => { const g = so(IN - 0.02, IN + 0.14); if (g <= 0) return; column(0, 17 * g, 88 * g, fire); for (const x of [-48, 48]) column(x, 11 * g, 40 * g, fire); E(0, 25, 70 * g, 9, X.orange); }); shock(IN, 0, -8, 66, X.gold, 7); },
 );
 const fireflies = d(
-  () => { const t = si(IN - 0.02, IN + 0.08); for (let i = 0; i < 16; i++) { const an = h(i) * TAU + u * 3, r = (26 + 36 * h(i + 8)) * (1 - 0.6 * t), x = cos(an) * r, y = -8 + sin(an) * r * 0.7; if (u < IN + 0.08 + h(i) * 0.1) { D(x, y, 5.4, X.leaf); D(x, y, 3, X.gold); D(x, y, 1.4, WHITE); } } contact(IN + 0.06, 0, -8, 12); for (let i = 0; i < 4; i++) pop([-24, 22, 4, -6][i], [-6, 2, -30, 10][i], IN + 0.06 + i * 0.05, 12); },
+  () => { const t = si(IN - 0.02, IN + 0.08); gone(0.62, 0.86, () => { aceHat(-68, -34, 1.2); E(-70, -4, 8, 5, X.skin); for (let i = 0; i < 3; i++) B(-68, -6 + i * 3, -58, -9 + i * 4, 3, X.skin); B(-92, 4, -74, -3, 8, X.skin); for (let i = 0; i < 6; i++) { const k = (u * 2.4 + i / 6) % 1; if (u < IN + 0.08) { D(-58 + 40 * k, -8 + 10 * sin(k * 7 + i), 3.4, X.leaf); D(-58 + 40 * k, -8 + 10 * sin(k * 7 + i), 1.6, X.gold); } } }); for (let i = 0; i < 16; i++) { const an = h(i) * TAU + u * 3, r = (26 + 36 * h(i + 8)) * (1 - 0.6 * t), x = cos(an) * r, y = -8 + sin(an) * r * 0.7; if (u < IN + 0.08 + h(i) * 0.1) { D(x, y, 5.4, X.leaf); D(x, y, 3, X.gold); D(x, y, 1.4, WHITE); } } contact(IN + 0.06, 0, -8, 12); for (let i = 0; i < 4; i++) pop([-24, 22, 4, -6][i], [-6, 2, -30, 10][i], IN + 0.06 + i * 0.05, 12); },
   () => { hush(up(0, 0.1, 0.6, 0.88), 96); gone(0.62, 0.82, () => { for (let i = 0; i < 7; i++) { const t = IN + 0.04 + i * 0.03, g = so(t, t + 0.1), an = i * TAU / 7 + 0.3; if (g > 0) fireball(cos(an) * 46, -8 + sin(an) * 30, 14 * g * (1 - si(t + 0.14, t + 0.3)), an + u * 6); } }); shock(IN + 0.06, 0, -8, 70, X.gold, 6); },
 );
 const sun = (x, y, r) => { if (r < 3) return; G(x, y, r * 1.7, X.orange, 0.7); for (let i = 0; i < 12; i++) { const an = i * TAU / 12 + u * 3; P([at(x, y, an - 0.2, r * 0.9), at(x, y, an + 0.25, r * (1.3 + 0.2 * sin(u * 30 + i * 2))), at(x, y, an + 0.2, r * 0.9)], i % 2 ? X.red : X.orange); } fireball(x, y, r, u * 4); };

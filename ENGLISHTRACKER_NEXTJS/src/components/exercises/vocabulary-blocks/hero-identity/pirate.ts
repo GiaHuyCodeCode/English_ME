@@ -93,13 +93,13 @@ export const PIRATE: Record<string, HeroIdentityData> = {
     source: { work, character: 'Vinsmoke Sanji' },
     techniques: [
       t('slashFlat', 'COLLIER!', c('dumplingChefStrike', { opts: { dance: 'collier' } }), c('dumplingChefMark')),
-      t('thrust', 'POITRINE!', c('dumplingChefStrike', { opts: { dance: 'party' } }), c('dumplingChefMark')),
+      t('thrust', 'POITRINE!', c('dumplingChefStrike', { opts: { dance: 'poitrine' } }), c('dumplingChefMark')),
       t('spinSlash', 'PARTY TABLE KICK COURSE!', c('dumplingChefStrike', { opts: { dance: 'party' } }), c('dumplingChefMark')),
       t('uppercut', 'ANTI-MANNER KICK COURSE!', c('dumplingChefStrike', { opts: { dance: 'manner' } }), c('dumplingChefMark')),
-      t('aerialRave', 'SKY WALK!', c('dumplingChefStrike', { opts: { dance: 'collier' } }), c('dumplingChefMark')),
-      t('heelDrop', 'DIABLE JAMBE: FLANCHET STRIKE!', c('dumplingChefStrike', { opts: { dance: 'manner' } }), c('dumplingChefMark')),
+      t('aerialRave', 'SKY WALK!', c('dumplingChefStrike', { opts: { dance: 'skywalk' } }), c('dumplingChefMark')),
+      t('heelDrop', 'DIABLE JAMBE: FLANCHET STRIKE!', c('dumplingChefStrike', { opts: { dance: 'flanchet' } }), c('dumplingChefMark')),
     ],
-    finisher: fin('DIABLE JAMBE: HELL MEMORIES!', c('dumplingChefStrike', { opts: { dance: 'party' } }), c('dumplingChefMark', { opts: { grow: 1 } })),
+    finisher: fin('DIABLE JAMBE: HELL MEMORIES!', c('dumplingChefStrike', { opts: { dance: 'hell' } }), c('dumplingChefMark', { opts: { grow: 1 } })),
     stars: [
       star(0, 4,
         t('slashDown', 'EPAULE!', c('dumplingChefStrike', { opts: { dance: 'party', v: 2 } }), c('dumplingChefMark')),
