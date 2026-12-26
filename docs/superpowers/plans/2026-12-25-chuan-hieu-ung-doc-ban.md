@@ -20,7 +20,7 @@ Yêu cầu của người dùng (25/12/2026): cải tiến tới khi mọi chiê
 
 ## Tiến độ B3
 
-Đợt = mục "Đợt N" trong bảng nhận diện. Đã gộp: đợt 1–10 (150/150 hero qua vòng 1), test 1148/1148. Đang làm: B4, ba nhóm (đợt 1–3, 4–7, 8–10).
+Đợt = mục "Đợt N" trong bảng nhận diện. Đã gộp: đợt 1–10 (150/150 hero qua vòng 1), test 1148/1148. B4 đã soi chéo một vòng cả ba nhóm; điểm còn yếu xem đầu file bàn giao.
 
 Làm lại ở B4 (đợt 1): đòn kết và ulti ★2–★4 mới soi một lượt; kỹ thuật ★2–★4 còn dùng hình đòn thường; Maka Chop, Fire Gun và Fireflies của Ace chưa rõ nhận diện.
 
