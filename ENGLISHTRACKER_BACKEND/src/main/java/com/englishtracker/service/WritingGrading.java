@@ -1,6 +1,7 @@
 package com.englishtracker.service;
 
 import com.englishtracker.common.ApiException;
+import com.englishtracker.common.Cjk;
 import com.englishtracker.common.SentenceScoring;
 import com.englishtracker.entity.AssignmentEntity;
 import com.englishtracker.entity.SubmissionEntity;
@@ -96,8 +97,9 @@ final class WritingGrading {
         return parts.isEmpty() ? 100 : (int) Math.round(parts.stream().mapToDouble(Double::doubleValue).sum() / parts.size());
     }
 
+    /** Every CJK character is a word. */
     static int wordCount(String typed) {
-        return (int) Arrays.stream(typed.split("[\\s\\p{Z}]+")).filter(w -> w.matches(".*[\\p{L}\\p{N}].*")).count();
+        return (int) Arrays.stream(Cjk.space(Cjk.foldWidth(typed)).split("[\\s\\p{Z}]+")).filter(w -> w.matches(".*[\\p{L}\\p{N}].*")).count();
     }
 
     /** TOEIC lets the learner change the form of a given word, so the regular endings count as well. */

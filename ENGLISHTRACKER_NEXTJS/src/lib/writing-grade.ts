@@ -1,3 +1,4 @@
+import { cjkChars, foldWidth, hasCjk, spaceCjk } from './cjk';
 import { isFuzzyMatch } from './domain-utils';
 import { readRules } from './grammar-json';
 import { bestAnswer } from './sentence-scoring';
@@ -60,9 +61,10 @@ export function gradeKeywords(keywords: VocabKeyword[], studentText: string): { 
 
 const HAS_LETTER = new RegExp('[\\p{L}\\p{N}]', 'u');
 
-/** Counted as in the exams: "well-known" and "don't" are one word, a lone dash is none. */
+/** Counted as in the exams: "well-known" and "don't" are one word, a lone dash is none. Every CJK character is a word. */
 export function wordCount(text: string): number {
-  return text.split(/\s+/).filter((w) => HAS_LETTER.test(w)).length;
+  const folded = foldWidth(text);
+  return cjkChars(folded).length + spaceCjk(folded).split(/\s+/).filter((w) => HAS_LETTER.test(w) && !hasCjk(w)).length;
 }
 
 /** TOEIC lets the learner change the form of a given word, so the regular endings count as well. */

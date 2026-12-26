@@ -67,6 +67,11 @@
     { "text": "C++ is fun", "word": "c++", "found": true }
   ],
   "essays": [
+    { "text": "我喜欢喝茶。", "minWords": 10, "count": 5, "accuracy": 50 },
+    { "text": "わたしは　コーヒーを飲みます！", "count": 13, "accuracy": 100 },
+    { "text": "我喜欢Python，很好。", "count": 6, "accuracy": 100 },
+    { "text": "。、！？", "count": 0, "accuracy": 0 },
+    { "text": "ﾃﾞｽ", "count": 2, "accuracy": 100 },
     { "text": "", "minWords": 10, "count": 0, "accuracy": 0 },
     { "text": " - ... ", "count": 0, "accuracy": 0 },
     { "text": "A well-known  man\ndoesn't run.", "count": 5, "accuracy": 100 },
