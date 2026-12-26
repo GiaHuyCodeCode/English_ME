@@ -19,6 +19,13 @@ const m = (from: number, grip: number, to?: number, room?: number): FxMuzzle => 
 
 export const PFX_MUZZLE: Readonly<Partial<Record<PixelFxId, FxMuzzle>>> = {
   // Beams and jets.
+  cardCaptorFinish2: m(-80, -56),
+  crimsonMagusFinish4: m(-84, -48),
+  crimsonMagusPayoff3: m(-90, -44),
+  purpleMageFinish2: m(-92, -60),
+  purpleMageFinish4: m(-80, -60),
+  eternalElfFinish4: m(-70, -50),
+  kingOfKnightsPayoff2: m(-84, -60),
   sunSaiyanStar2: m(-80, -60),
   kiMasterStar2: m(-80, -62),
   kiMasterStar3: m(-84, -62),
@@ -32,8 +39,8 @@ export const PFX_MUZZLE: Readonly<Partial<Record<PixelFxId, FxMuzzle>>> = {
   dungeonFarmerFinish: m(-108, -74),
   heroAcademyStar2: m(-84, -60, 0),
   zoltraakRay: m(-76, -60, 56),
-  soulTrackVolley: m(-64, -48, 56),
-  moeTriBeam: m(-54, -26, 48),
+  purpleMagePayoff1: m(-90, -60),
+  psychicGyaruPayoff3: m(-90, -58),
   meroBeam: m(-76, -62, 40),
   arcaneBeam: m(0, 14),
   waterJet: m(0, 14),
@@ -48,7 +55,7 @@ export const PFX_MUZZLE: Readonly<Partial<Record<PixelFxId, FxMuzzle>>> = {
   moonlightArrow: m(-66, -50, 56),
   roseArrow: m(-58, -40, 52),
   indraArrow: m(-62, -38),
-  hecateSnipe: m(-92, -80, 28),
+  phantomSniperPayoff1: m(-96, -30),
   coinRailgun: m(-70, -55, 50),
   phantomSniperStar3: m(-74, -58),
   phantomSniperFinish: m(-46, -30),

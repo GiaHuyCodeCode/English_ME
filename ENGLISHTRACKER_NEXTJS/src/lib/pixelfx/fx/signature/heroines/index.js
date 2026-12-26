@@ -28,6 +28,9 @@ export * from "./d1-d.js";
 export * from "./d2-a.js";
 export * from "./d2-b.js";
 export * from "./d2-c.js";
+export * from "./b9-a.js";
+export * from "./b9-b.js";
+export * from "./b9-c.js";
 
 // Batch 8 (heroes 106-120): own payoffs, and redraws of the pictures that did not say whose they were.
 import * as all from "./index.js";
