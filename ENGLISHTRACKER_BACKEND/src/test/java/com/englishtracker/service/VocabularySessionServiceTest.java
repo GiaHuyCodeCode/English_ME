@@ -455,6 +455,48 @@ class VocabularySessionServiceTest {
     }
 
     @Test
+    void aSelfReviewTakesTheMostOverdueWordsAndOnlyAFewNewOnes() {
+        var overdue = startSelfReview(45, 20);
+        assertEquals(overdue.dueByAge().subList(0, 40), overdue.started().cards());
+        assertEquals(25, overdue.started().remaining());
+
+        var mixed = startSelfReview(25, 20);
+        assertEquals(mixed.dueByAge(), mixed.started().cards().subList(0, 25));
+        assertEquals(35, mixed.started().cards().size());
+        assertEquals(10, mixed.started().remaining());
+
+        var small = startSelfReview(3, 2);
+        assertEquals(5, small.started().cards().size());
+        assertEquals(0, small.started().remaining());
+    }
+
+    private record SelfReview(VocabularySessionStart started, List<VocabCardDto> dueByAge) {}
+
+    private static SelfReview startSelfReview(int due, int unlearned) {
+        var vocabulary = mock(VocabularyService.class);
+        var progress = mock(VocabProgressRepository.class);
+        var service = new VocabularySessionService(vocabulary, mock(VocabularyReviewSessionRepository.class),
+                mock(VocabCardRepository.class), progress, mock(AssignmentRepository.class),
+                mock(SubmissionRepository.class), mock(StudentRepository.class), mock(GhostPaceConfigRepository.class),
+                mock(JdbcTemplate.class));
+        var player = student("An");
+        when(vocabulary.lockStudent(player.getId())).thenReturn(player);
+        var dueCards = IntStream.range(0, due).mapToObj(i -> card("due" + i)).toList();
+        var all = new java.util.ArrayList<>(IntStream.range(0, unlearned).mapToObj(i -> card("new" + i)).toList());
+        all.addAll(dueCards);
+        when(vocabulary.listVisibleCardsForStudent()).thenReturn(all);
+        // a later index has been waiting longer
+        when(progress.findByStudentIdWithRefs(player.getId())).thenReturn(IntStream.range(0, due)
+                .mapToObj(i -> learned(dueCards.get(i).id(), 1, Instant.now().minusSeconds(9_000_000),
+                        Instant.now().minusSeconds(100_000L + i * 1_000L)))
+                .toList());
+        var byAge = new java.util.ArrayList<>(dueCards);
+        java.util.Collections.reverse(byAge);
+        return new SelfReview(service.start(player.getId(),
+                new StartVocabularySessionRequest("dictation", null, false, null, null)), byAge);
+    }
+
+    @Test
     void startThrowsHeroRequiredConflictBeforeCreatingSessionWhenBlockedByHeroGate() {
         var vocabulary = mock(VocabularyService.class);
         var sessions = mock(VocabularyReviewSessionRepository.class);

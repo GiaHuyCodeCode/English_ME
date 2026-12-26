@@ -64,7 +64,14 @@ public class TrackingAndVocabDtos {
     }
 
     public record VocabularySessionStart(UUID id, String mode, List<VocabCardDto> cards,
-                                         List<VocabularyOpponent> opponents, String deckVersion, boolean ranked) {}
+                                         List<VocabularyOpponent> opponents, String deckVersion, boolean ranked,
+                                         /** Words still waiting after this batch of a self-review. */
+                                         int remaining) {
+        public VocabularySessionStart(UUID id, String mode, List<VocabCardDto> cards,
+                                      List<VocabularyOpponent> opponents, String deckVersion, boolean ranked) {
+            this(id, mode, cards, opponents, deckVersion, ranked, 0);
+        }
+    }
 
     public record VocabularyRacePreview(String mode, String deckVersion, String title, int wordCount,
                                         List<VocabularyOpponent> opponents) {}

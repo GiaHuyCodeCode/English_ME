@@ -42,10 +42,14 @@ public class VocabularySessionService {
             .thenComparing(VocabularyOpponent::studentId);
     private static final ZoneId VIETNAM = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final List<String> MODES = List.of("dictation", "test");
+    /** One self-review sitting; a backlog is worked through in batches. */
+    private static final int REVIEW_BATCH = 40;
+    private static final int NEW_WORDS_PER_BATCH = 10;
 
     private record Deck(AssignmentEntity assignment, List<VocabCardDto> cards, String fingerprint) {
         String version(String mode) { return raceVersion(fingerprint, mode); }
     }
+    private record Batch(List<VocabCardDto> cards, int remaining) {}
     private record Publication(String assignmentId, String fingerprint) {}
     private record RunKey(String assignmentId, String mode) {}
     private record WeeklyScore(StudentEntity student, int points, Instant attainedAt) {}
@@ -111,7 +115,8 @@ public class VocabularySessionService {
             deck = deck(visibleAssignment(request.assignmentId()), false);
             if ("repetition".equals(deck.assignment().getType())) mode = "dictation";
         }
-        List<VocabCardDto> sessionCards = deck == null ? dueCards(studentId) : deck.cards();
+        Batch batch = deck == null ? dueCards(studentId) : new Batch(deck.cards(), 0);
+        List<VocabCardDto> sessionCards = batch.cards();
         String version = ranked || (request.deckVersion() != null && deck != null && assignmentRaceEnabled(deck.assignment()))
                 ? deck.version(mode) : null;
         if (request.deckVersion() != null && !request.deckVersion().equals(version)) {
@@ -124,7 +129,8 @@ public class VocabularySessionService {
         var session = new VocabularyReviewSession(student, request.assignmentId(), mode, key, sessionCards, Instant.now());
         if (version != null) session.setRace(ranked ? deck.assignment().getId() : null, version, opponents);
         sessions.save(session);
-        return new VocabularySessionStart(session.getId(), mode, sessionCards, opponents, version, ranked);
+        return new VocabularySessionStart(session.getId(), mode, sessionCards, opponents, version, ranked,
+                batch.remaining());
     }
 
     /**
@@ -141,22 +147,29 @@ public class VocabularySessionService {
                 .toList();
     }
 
-    private List<VocabCardDto> dueCards(UUID studentId) {
+    /** The most overdue learned words first, then, in class mode only, a few never-learned ones. */
+    private Batch dueCards(UUID studentId) {
         List<VocabProgressEntity> items = progress.findByStudentIdWithRefs(studentId);
-        if (students.findById(studentId).map(StudentEntity::isPersonalSrs).orElse(false)) {
-            List<UUID> order = selectPersonalDue(items, DateTimeUtils.todayVn());
-            Map<UUID, VocabCardDto> visible = new HashMap<>();
-            vocabulary.listVisibleCardsForStudent().forEach(card -> visible.put(card.id(), card));
-            return order.stream().map(visible::get).filter(Objects::nonNull).toList();
-        }
+        boolean personal = students.findById(studentId).map(StudentEntity::isPersonalSrs).orElse(false);
         LocalDate today = DateTimeUtils.todayVn();
-        Set<UUID> future = new HashSet<>();
-        for (VocabProgressEntity item : items) {
-            if (DateTimeUtils.toLocalDateVn(item.getNextReviewDate()).isAfter(today)) future.add(item.getWord().getId());
+        Map<UUID, VocabCardDto> visible = new LinkedHashMap<>();
+        vocabulary.listVisibleCardsForStudent().forEach(card -> visible.put(card.id(), card));
+        List<VocabCardDto> learned = selectPersonalDue(items, today).stream()
+                .map(visible::get).filter(Objects::nonNull).toList();
+        List<VocabCardDto> unlearned = List.of();
+        if (!personal) {
+            Set<UUID> notNew = new HashSet<>();
+            for (VocabProgressEntity item : items) {
+                if (item.getStage() >= 1 && item.getLastReviewed() != null
+                        || DateTimeUtils.toLocalDateVn(item.getNextReviewDate()).isAfter(today)) {
+                    notNew.add(item.getWord().getId());
+                }
+            }
+            unlearned = visible.values().stream().filter(card -> !notNew.contains(card.id())).toList();
         }
-        return vocabulary.listVisibleCardsForStudent().stream()
-                .filter(card -> !future.contains(card.id()))
-                .toList();
+        List<VocabCardDto> batch = Stream.concat(learned.stream(), unlearned.stream().limit(NEW_WORDS_PER_BATCH))
+                .limit(REVIEW_BATCH).toList();
+        return new Batch(batch, learned.size() + unlearned.size() - batch.size());
     }
 
     @Transactional

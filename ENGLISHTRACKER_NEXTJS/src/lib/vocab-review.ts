@@ -18,6 +18,8 @@ export interface VocabularyReviewSession {
   opponents: VocabularyRaceOpponent[];
   deckVersion: string | null;
   ranked: boolean;
+  /** Words still waiting after this batch of a self-review. */
+  remaining?: number;
 }
 
 export interface VocabularyRaceOpponent {
