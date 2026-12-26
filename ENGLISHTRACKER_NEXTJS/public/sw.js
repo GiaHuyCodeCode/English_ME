@@ -14,6 +14,8 @@ function chooseStrategy(request) {
   if (url.pathname.startsWith('/api/')) return 'bypass';
   // The app asks the worker to store a page (and the scripts it needs) while still online.
   if (request.headers && typeof request.headers.get === 'function' && request.headers.get('x-et-warm')) return 'warm';
+  // The song list is kept too, so the offline games have their music.
+  if (url.pathname === '/music/manifest.json') return 'network-first';
   if (url.pathname.startsWith('/_next/static/') || STATIC_EXT.test(url.pathname)) return 'cache-first';
   if (request.mode === 'navigate') {
     const p = url.pathname;
@@ -50,6 +52,15 @@ function extractLazyChunkUrls(runtimeJs) {
     while ((m = named.exec(mapped[1] || ''))) names.set(m[1], m[2]);
     const pair = /(\d+):"([0-9a-f]+)"/g;
     while ((m = pair.exec(mapped[3]))) found.add('/_next/static/chunks/' + (names.get(m[1]) || m[1]) + mapped[2] + m[2] + '.js');
+  }
+  // Same, when some ids are renamed by a chain of ternaries: "static/chunks/"+(6684===e?"name":e)+"."+({id:"hash"})[e]+".js".
+  const chained = /"static\/chunks\/"\+\(((?:\d+===\w+\?"[\w-]+":)+)\w+\)\+"([.\-])"\+\(\{([^}]*)\}\)\[\w+\]\+"\.js"/.exec(body);
+  if (chained) {
+    const names = new Map();
+    const named = /(\d+)===\w+\?"([\w-]+)"/g;
+    while ((m = named.exec(chained[1]))) names.set(m[1], m[2]);
+    const pair = /(\d+):"([0-9a-f]+)"/g;
+    while ((m = pair.exec(chained[3]))) found.add('/_next/static/chunks/' + (names.get(m[1]) || m[1]) + chained[2] + m[2] + '.js');
   }
   // Lazy blocks have their own stylesheets; a missing one fails the whole import.
   const css = /\.miniCssF=function\(\w+\)\{return"static\/css\/"\+\(\{([^}]*)\}\)/.exec(runtimeJs);

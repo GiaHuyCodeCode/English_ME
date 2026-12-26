@@ -24,9 +24,9 @@ const MIN_CORNERS = 5;
 const MAX_CORNERS = 60;
 const MAX_BEHIND = 100;
 const BOTS = [
-  { id: 'bot-1', name: 'Máy Nhanh', heroId: 'naruto', skill: 0.75 },
-  { id: 'bot-2', name: 'Máy Vừa', heroId: 'luffy', skill: 0.65 },
-  { id: 'bot-3', name: 'Máy Chậm', heroId: 'goku', skill: 0.55 },
+  { id: 'bot-1', name: 'Máy Nhanh', heroId: 'spiral_ninja', skill: 0.75 },
+  { id: 'bot-2', name: 'Máy Vừa', heroId: 'ki_master', skill: 0.65 },
+  { id: 'bot-3', name: 'Máy Chậm', heroId: 'sky_scout', skill: 0.55 },
 ];
 
 export function answerMatches(input: string, word: string): boolean {
@@ -322,6 +322,6 @@ export function createSoloGame(opts: SoloOptions) {
       timers.clear();
     },
     /** Words the viewer let go by, to practise again. A word got right later is taken off. */
-    missed: () => [...missed.values()],
+    missed: () => Array.from(missed.values()),
   };
 }

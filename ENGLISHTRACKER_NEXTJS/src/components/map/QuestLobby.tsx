@@ -45,6 +45,7 @@ import { getPracticeHref, getQuestHref } from '@/lib/quest-map';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { isNetworkFailure, isOffline, isOfflineGuest, isServerWaking, NEEDS_NETWORK_LABEL, requiresNetwork } from '@/lib/offline';
 import { warmOfflinePractice } from '@/lib/offline-warm';
+import { warmSoloAssets } from '@/lib/pvp/solo-assets';
 import { useScrollLock } from '@/lib/use-scroll-lock';
 import styles from './QuestLobby.module.css';
 
@@ -94,6 +95,7 @@ export function QuestLobby() {
       .filter((a) => a.type !== 'repetition' && !requiresNetwork(a.type))
       .map(getPracticeHref);
     void warmOfflinePractice(['/', ...done, ...pending, ...rest]);
+    void warmSoloAssets();
   }, [schedule]);
   const [classProgress, setClassProgress] = useState<ClassAssignmentProgressResponse | null>(null);
   const [classBoard, setClassBoard] = useState<ClassLeaderboardResponse | null>(null);
