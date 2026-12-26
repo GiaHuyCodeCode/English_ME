@@ -230,3 +230,7 @@ export { frostDemonMaidStar2, frostSpiritStar4, iceGeneralStar4, snowDancerStar4
 import { redrawBatch10 } from "./b10.js";
 redrawBatch10(heroines);
 export { byakuganPrincessStar3, redDivaStar4, crimsonExplosionStar2, titaniaKnightStar3, lycorisAceStar3, electroArchonStar2, jadeLightningStar2, crimsonArcherStar1, crimsonArcherStar4, scarfSentinelStar2, scarfSentinelStar3, zeninBladeStar3, bambooDemonStar2, bloodFiendStar4, controlDevilStar3 } from "./b10.js";
+
+// B4 (heroes 46-105): pictures for blows that still shared one.
+import { redrawF2 } from "./f2.js";
+redrawF2(all);
