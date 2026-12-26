@@ -275,6 +275,10 @@
 
 @media (max-width: 680px) {
   .lobby { padding: 16px 12px 32px; }
+  .nowCard { margin-bottom: 10px; }
+  .nowCard .heroMission { padding: 10px 12px; }
+  .nowCard .heroHeader { margin-bottom: 6px; }
+  .nowCard .heroBody { gap: 8px; }
   /* Title with help and sign-out beside it, then one row of tools: the map starts in the first quarter of the screen. */
   .header { gap: 8px; margin-bottom: 12px; }
   .tools { display: contents; }
@@ -363,6 +367,9 @@
   gap: 14px;
   margin-top: 12px;
 }
+
+/* The same card on the lobby itself, above the map. */
+.nowCard { margin-bottom: 14px; }
 
 .heroMission {
   padding: clamp(14px, 2.5vw, 18px);
