@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  START, classifyAnswer, diffSpan, hintSteps, letterCount, openHint, pressAction, requeue, spellingTarget, submitAnswer,
+  START, classifyAnswer, diffSpan, hintSteps, letterCount, markHint, openHint, pressAction, requeue, spellingTarget, submitAnswer,
 } from '../lib/vocab-typing.ts';
 
 const CARD = {
@@ -95,4 +95,12 @@ test('a missed word comes back after three others, or at the end', () => {
   assert.deepEqual(requeue([1, 2, 3, 4, 5], 0), [1, 2, 3, 0, 4, 5]);
   assert.deepEqual(requeue([1, 2], 0), [1, 2, 0]);
   assert.deepEqual(requeue([1, 0, 2, 3], 0), [1, 0, 2, 3]);
+});
+
+test('only help taken before the first answer of a word marks it as hinted', () => {
+  const hinted = {};
+  markHint(hinted, {}, 'a');
+  markHint(hinted, { b: ['wrong'] }, 'b');
+  markHint(hinted, { c: [] }, 'c');
+  assert.deepEqual(hinted, { a: true, c: true });
 });

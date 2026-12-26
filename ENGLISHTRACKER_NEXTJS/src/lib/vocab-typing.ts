@@ -105,3 +105,11 @@ export function requeue(queue: readonly number[], index: number): number[] {
   if (queue.includes(index)) return [...queue];
   return [...queue.slice(0, 3), index, ...queue.slice(3)];
 }
+
+/**
+ * Remembers that a word was helped (hint opened or audio played) before its first answer. The server then does not
+ * count a right answer as unaided success; score and coins are unaffected.
+ */
+export function markHint(hinted: Record<string, boolean>, history: Record<string, string[]>, key: string) {
+  if (!history[key]?.length) hinted[key] = true;
+}

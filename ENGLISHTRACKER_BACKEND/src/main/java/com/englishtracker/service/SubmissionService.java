@@ -332,15 +332,18 @@ public class SubmissionService {
     }
 
     private static List<Map<String, Object>> vocabularyAnswers(VocabularyReviewSession session) {
-        return session.getAnswers().stream().map(answer -> Map.<String, Object>of(
-                "cardId", answer.cardId().toString(),
-                "word", answer.word(),
-                "studentAnswer", answer.studentAnswer(),
-                "isCorrect", answer.isCorrect(),
-                "corrected", answer.corrected(),
-                "attempts", answer.attempts(),
-                "correctAnswer", answer.correctAnswer()
-        )).toList();
+        return session.getAnswers().stream().map(answer -> {
+            Map<String, Object> stored = new LinkedHashMap<>(Map.of(
+                    "cardId", answer.cardId().toString(),
+                    "word", answer.word(),
+                    "studentAnswer", answer.studentAnswer(),
+                    "isCorrect", answer.isCorrect(),
+                    "corrected", answer.corrected(),
+                    "attempts", answer.attempts(),
+                    "correctAnswer", answer.correctAnswer()));
+            if (answer.srsRating() != null) stored.put("srsRating", answer.srsRating());
+            return stored;
+        }).toList();
     }
 
     @Transactional

@@ -46,6 +46,40 @@ class VocabularySessionServiceTest {
     }
 
     @Test
+    void theScheduleRatingSeparatesForgettingFromASpellingSlip() {
+        assertEquals("good", rate("dictation", "accommodate"));
+        assertEquals("hard", rate("dictation", "acomodate", "accommodate"), "a small spelling slip");
+        assertEquals("lapse", rate("dictation", "house", "accommodate"), "had to be shown the word");
+        assertEquals("again", rate("dictation", "house", "home"), "never corrected");
+        assertEquals("lapse", rate("dictation", "relieve", "accommodate"), "another word of the deck is no slip");
+    }
+
+    private static String rate(String mode, String... attempts) {
+        return VocabularySessionService.grade(mode, List.of(FIRST, SECOND), List.of(
+                new SessionAnswer(FIRST.id(), List.of(attempts)),
+                new SessionAnswer(SECOND.id(), List.of(SECOND.word())))).get(0).srsRating();
+    }
+
+    @Test
+    void aHintedAnswerIsNotUnaidedSuccessButKeepsItsScore() {
+        var answers = VocabularySessionService.grade("dictation", List.of(FIRST, SECOND), List.of(
+                new SessionAnswer(FIRST.id(), List.of("accommodate"), true),
+                new SessionAnswer(SECOND.id(), List.of("relieve"))));
+        assertEquals("hard", answers.get(0).srsRating());
+        assertTrue(answers.get(0).isCorrect());
+        assertEquals("good", answers.get(1).srsRating(), "a client that sends no flag means no hint");
+    }
+
+    @Test
+    void anAnswerWithoutTheHintFlagReadsAsUnhinted() throws Exception {
+        var json = new com.fasterxml.jackson.databind.ObjectMapper();
+        String id = FIRST.id().toString();
+        assertFalse(json.readValue("{\"cardId\":\"" + id + "\",\"attempts\":[\"a\"]}", SessionAnswer.class).hinted());
+        assertTrue(json.readValue("{\"cardId\":\"" + id + "\",\"attempts\":[\"a\"],\"hinted\":true}",
+                SessionAnswer.class).hinted());
+    }
+
+    @Test
     void testRejectsCardsAndChoicesOutsideTheSessionAndMultipleSelections() {
         assertThrows(ApiException.class, () -> VocabularySessionService.grade("test", List.of(FIRST), List.of(
                 new SessionAnswer(UUID.randomUUID(), List.of(FIRST.word())))));
@@ -384,7 +418,7 @@ class VocabularySessionServiceTest {
         var secondEntity = new VocabCardEntity();
         secondEntity.setId(SECOND.id());
         futureReview.setWord(secondEntity);
-        futureReview.setNextReviewDate(Instant.now().plusSeconds(3600));
+        futureReview.setNextReviewDate(DateTimeUtils.atVnNoon(DateTimeUtils.todayVn().plusDays(1)));
         when(progress.findByStudentIdWithRefs(player.getId())).thenReturn(List.of(futureReview));
 
         var started = service.start(player.getId(), new StartVocabularySessionRequest("dictation", null, false, null, null));
@@ -398,6 +432,68 @@ class VocabularySessionServiceTest {
         futureAssign.setCreatedAt(DateTimeUtils.atVnNoon(DateTimeUtils.todayVn().plusDays(1)));
         when(assignments.findById("future-vocab")).thenReturn(Optional.of(futureAssign));
         assertThrows(ApiException.class, () -> service.preview(player.getId(), "dictation", null, "future-vocab"));
+    }
+
+    @Test
+    void classModeCountsAWordDueOnItsVietnamDayNotItsClockTime() {
+        var vocabulary = mock(VocabularyService.class);
+        var progress = mock(VocabProgressRepository.class);
+        var service = new VocabularySessionService(vocabulary, mock(VocabularyReviewSessionRepository.class),
+                mock(VocabCardRepository.class), progress, mock(AssignmentRepository.class),
+                mock(SubmissionRepository.class), mock(StudentRepository.class), mock(GhostPaceConfigRepository.class),
+                mock(JdbcTemplate.class));
+        var player = student("An");
+        when(vocabulary.lockStudent(player.getId())).thenReturn(player);
+        when(vocabulary.listVisibleCardsForStudent()).thenReturn(List.of(FIRST));
+        var lastMinuteToday = DateTimeUtils.todayVn().plusDays(1).atStartOfDay(DateTimeUtils.ZONE_VN)
+                .toInstant().minusSeconds(1);
+        when(progress.findByStudentIdWithRefs(player.getId())).thenReturn(List.of(
+                learned(FIRST.id(), 1, Instant.now().minusSeconds(90000), lastMinuteToday)));
+
+        assertEquals(List.of(FIRST), service.start(player.getId(),
+                new StartVocabularySessionRequest("dictation", null, false, null, null)).cards());
+    }
+
+    @Test
+    void aSelfReviewTakesTheMostOverdueWordsAndOnlyAFewNewOnes() {
+        var overdue = startSelfReview(45, 20);
+        assertEquals(overdue.dueByAge().subList(0, 40), overdue.started().cards());
+        assertEquals(25, overdue.started().remaining());
+
+        var mixed = startSelfReview(25, 20);
+        assertEquals(mixed.dueByAge(), mixed.started().cards().subList(0, 25));
+        assertEquals(35, mixed.started().cards().size());
+        assertEquals(10, mixed.started().remaining());
+
+        var small = startSelfReview(3, 2);
+        assertEquals(5, small.started().cards().size());
+        assertEquals(0, small.started().remaining());
+    }
+
+    private record SelfReview(VocabularySessionStart started, List<VocabCardDto> dueByAge) {}
+
+    private static SelfReview startSelfReview(int due, int unlearned) {
+        var vocabulary = mock(VocabularyService.class);
+        var progress = mock(VocabProgressRepository.class);
+        var service = new VocabularySessionService(vocabulary, mock(VocabularyReviewSessionRepository.class),
+                mock(VocabCardRepository.class), progress, mock(AssignmentRepository.class),
+                mock(SubmissionRepository.class), mock(StudentRepository.class), mock(GhostPaceConfigRepository.class),
+                mock(JdbcTemplate.class));
+        var player = student("An");
+        when(vocabulary.lockStudent(player.getId())).thenReturn(player);
+        var dueCards = IntStream.range(0, due).mapToObj(i -> card("due" + i)).toList();
+        var all = new java.util.ArrayList<>(IntStream.range(0, unlearned).mapToObj(i -> card("new" + i)).toList());
+        all.addAll(dueCards);
+        when(vocabulary.listVisibleCardsForStudent()).thenReturn(all);
+        // a later index has been waiting longer
+        when(progress.findByStudentIdWithRefs(player.getId())).thenReturn(IntStream.range(0, due)
+                .mapToObj(i -> learned(dueCards.get(i).id(), 1, Instant.now().minusSeconds(9_000_000),
+                        Instant.now().minusSeconds(100_000L + i * 1_000L)))
+                .toList());
+        var byAge = new java.util.ArrayList<>(dueCards);
+        java.util.Collections.reverse(byAge);
+        return new SelfReview(service.start(player.getId(),
+                new StartVocabularySessionRequest("dictation", null, false, null, null)), byAge);
     }
 
     @Test

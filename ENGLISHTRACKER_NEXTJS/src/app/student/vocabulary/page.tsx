@@ -11,6 +11,7 @@ import { HeroGateGuard } from '@/components/onboarding/HeroGateGuard';
 import { HelpButton } from '@/components/onboarding/HelpButton';
 import { buildHeroGateRedirect, ENABLE_RACE } from '@/lib/hero-gate';
 import { finishVocabularySession, getVocabularyRacePreview, startVocabularySession, type VocabularyRacePreview as RacePreview, type VocabularyReviewMode, type VocabularyReviewSession, type VocabularySessionAnswer } from '@/lib/vocab-review';
+import { reviewBacklogNote } from '@/lib/copy';
 import { BffRequestError } from '@/lib/api-client';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -131,7 +132,7 @@ function StudentVocabularyPageContent() {
           <p className="tower-info text-sm tabular-nums">
             {showRaceUi
               ? 'Thi đấu trên bộ từ được công bố và so tài cùng đối thủ.'
-              : session?.id ? `${session.cards.length} từ, nghe rồi gõ lại` : 'Nghe rồi gõ lại các từ tới ngày ôn.'}
+              : session?.id ? [`${session.cards.length} từ, nghe rồi gõ lại.`, reviewBacklogNote(session.remaining)].filter(Boolean).join(' ') : 'Nghe rồi gõ lại các từ tới ngày ôn.'}
           </p>
         </div>
         <HelpButton defaultTopic="srs" variant="tower" compact enableShortcut={!result} />
@@ -172,6 +173,12 @@ function StudentVocabularyPageContent() {
                     <Button variant="secondary" type="button" onClick={() => saveError === 'reload' ? window.location.reload() : void save()}>
                       {saveError === 'reload' ? 'Tải lại' : 'Gửi lại'}
                     </Button>
+                  </div>
+                )}
+                {result && Boolean(session.remaining) && (
+                  <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border border-border p-3 text-sm">
+                    <span>{reviewBacklogNote(session.remaining)}</span>
+                    <Button type="button" onClick={() => setSession(null)}>Ôn đợt tiếp</Button>
                   </div>
                 )}
                 <VocabularyExercise

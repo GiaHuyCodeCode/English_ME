@@ -385,6 +385,7 @@ export function VocabularyExercise({
     answers?: Record<string, string>;
     attempts?: Record<string, number>;
     attemptHistory?: Record<string, string[]>;
+    hinted?: Record<string, boolean>;
   }>({ isFinished: false });
   const hasSubmittedRef = useRef<boolean>(false);
   const wasSubmittingRef = useRef<boolean>(false);
@@ -535,7 +536,8 @@ export function VocabularyExercise({
       overrideAnswers?: Record<string, string>,
       overrideScore?: number,
       overrideAttempts?: Record<string, number>,
-      attemptHistory?: Record<string, string[]>
+      attemptHistory?: Record<string, string[]>,
+      hinted?: Record<string, boolean>
     ) => {
       if (hasSubmittedRef.current || isSubmitting) return;
       hasSubmittedRef.current = true;
@@ -598,6 +600,7 @@ export function VocabularyExercise({
         return {
           cardId: card.id,
           attempts: activeMode === 'test' ? [mcAnswers[localId]] : attemptHistory?.[localId] ?? [],
+          hinted: activeMode !== 'test' && Boolean(hinted?.[localId]),
         };
       }) : undefined;
       const wordIdsByHero = resolveMasteryWordsForSession(peekMastery(), vocabCards, session?.cards);
@@ -664,7 +667,8 @@ export function VocabularyExercise({
           dictationFinishedState.answers,
           dictationFinishedState.score,
           dictationFinishedState.attempts,
-          dictationFinishedState.attemptHistory
+          dictationFinishedState.attemptHistory,
+          dictationFinishedState.hinted
         );
       } else {
         handleSubmitAll();
@@ -679,6 +683,7 @@ export function VocabularyExercise({
       answers?: Record<string, string>;
       attempts?: Record<string, number>;
       attemptHistory?: Record<string, string[]>;
+    hinted?: Record<string, boolean>;
     }) => {
       setDictationFinishedState(payload);
     },
@@ -690,12 +695,13 @@ export function VocabularyExercise({
     dictationAnswers: Record<string, string>,
     attempts: Record<string, number>,
     _firstAnswers: Record<string, string>,
-    attemptHistory: Record<string, string[]>
+    attemptHistory: Record<string, string[]>,
+    hinted: Record<string, boolean>
   ) => {
     setDictationScore(finishedScore);
     setTextAnswers(dictationAnswers);
     if (attempts) setDictationAttempts(attempts);
-    handleSubmitAll(dictationAnswers, finishedScore, attempts, attemptHistory);
+    handleSubmitAll(dictationAnswers, finishedScore, attempts, attemptHistory, hinted);
   };
 
   useEffect(() => {

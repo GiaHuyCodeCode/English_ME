@@ -1,0 +1,11 @@
+[
+  { "name": "suffix after the blank", "word": "designate", "example": "The patient ___d her son.", "accepted": "designated" },
+  { "name": "bare blank", "word": "designate", "example": "Please ___ a contact.", "accepted": "designate" },
+  { "name": "upper case suffix", "word": "Refund", "example": "All ____ED items.", "accepted": "refunded" },
+  { "name": "form written out in the sentence", "word": "relieve", "example": "This pill Relieved the pain.", "accepted": "relieved" },
+  { "name": "phrase written out", "word": "bring  up", "example": "She had to bring up the issue.", "accepted": "bring up" },
+  { "name": "word only inside another word", "word": "art", "example": "They will start soon.", "accepted": "art" },
+  { "name": "blank wins over a written word", "word": "rate", "example": "The ___s rate high.", "accepted": "rates" },
+  { "name": "no example", "word": "invoice", "example": "", "accepted": "invoice" },
+  { "name": "stored answer wins", "word": "designate", "example": "He ___s it.", "answer": "Designated", "accepted": "designated" }
+]

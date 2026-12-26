@@ -7,6 +7,8 @@ export type VocabularyReviewMode = 'dictation' | 'test';
 export interface VocabularySessionAnswer {
   cardId: string;
   attempts: string[];
+  /** Hint or audio used before the first answer: affects the review schedule only. */
+  hinted?: boolean;
 }
 
 export interface VocabularyReviewSession {
@@ -16,6 +18,8 @@ export interface VocabularyReviewSession {
   opponents: VocabularyRaceOpponent[];
   deckVersion: string | null;
   ranked: boolean;
+  /** Words still waiting after this batch of a self-review. */
+  remaining?: number;
 }
 
 export interface VocabularyRaceOpponent {

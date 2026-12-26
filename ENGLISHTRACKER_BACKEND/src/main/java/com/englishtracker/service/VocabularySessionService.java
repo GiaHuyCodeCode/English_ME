@@ -31,6 +31,8 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
 import java.util.*;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 @Service
 public class VocabularySessionService {
@@ -40,10 +42,14 @@ public class VocabularySessionService {
             .thenComparing(VocabularyOpponent::studentId);
     private static final ZoneId VIETNAM = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final List<String> MODES = List.of("dictation", "test");
+    /** One self-review sitting; a backlog is worked through in batches. */
+    private static final int REVIEW_BATCH = 40;
+    private static final int NEW_WORDS_PER_BATCH = 10;
 
     private record Deck(AssignmentEntity assignment, List<VocabCardDto> cards, String fingerprint) {
         String version(String mode) { return raceVersion(fingerprint, mode); }
     }
+    private record Batch(List<VocabCardDto> cards, int remaining) {}
     private record Publication(String assignmentId, String fingerprint) {}
     private record RunKey(String assignmentId, String mode) {}
     private record WeeklyScore(StudentEntity student, int points, Instant attainedAt) {}
@@ -109,7 +115,8 @@ public class VocabularySessionService {
             deck = deck(visibleAssignment(request.assignmentId()), false);
             if ("repetition".equals(deck.assignment().getType())) mode = "dictation";
         }
-        List<VocabCardDto> sessionCards = deck == null ? dueCards(studentId) : deck.cards();
+        Batch batch = deck == null ? dueCards(studentId) : new Batch(deck.cards(), 0);
+        List<VocabCardDto> sessionCards = batch.cards();
         String version = ranked || (request.deckVersion() != null && deck != null && assignmentRaceEnabled(deck.assignment()))
                 ? deck.version(mode) : null;
         if (request.deckVersion() != null && !request.deckVersion().equals(version)) {
@@ -122,7 +129,8 @@ public class VocabularySessionService {
         var session = new VocabularyReviewSession(student, request.assignmentId(), mode, key, sessionCards, Instant.now());
         if (version != null) session.setRace(ranked ? deck.assignment().getId() : null, version, opponents);
         sessions.save(session);
-        return new VocabularySessionStart(session.getId(), mode, sessionCards, opponents, version, ranked);
+        return new VocabularySessionStart(session.getId(), mode, sessionCards, opponents, version, ranked,
+                batch.remaining());
     }
 
     /**
@@ -139,22 +147,29 @@ public class VocabularySessionService {
                 .toList();
     }
 
-    private List<VocabCardDto> dueCards(UUID studentId) {
-        Instant now = Instant.now();
+    /** The most overdue learned words first, then, in class mode only, a few never-learned ones. */
+    private Batch dueCards(UUID studentId) {
         List<VocabProgressEntity> items = progress.findByStudentIdWithRefs(studentId);
-        if (students.findById(studentId).map(StudentEntity::isPersonalSrs).orElse(false)) {
-            List<UUID> order = selectPersonalDue(items, DateTimeUtils.todayVn());
-            Map<UUID, VocabCardDto> visible = new HashMap<>();
-            vocabulary.listVisibleCardsForStudent().forEach(card -> visible.put(card.id(), card));
-            return order.stream().map(visible::get).filter(Objects::nonNull).toList();
+        boolean personal = students.findById(studentId).map(StudentEntity::isPersonalSrs).orElse(false);
+        LocalDate today = DateTimeUtils.todayVn();
+        Map<UUID, VocabCardDto> visible = new LinkedHashMap<>();
+        vocabulary.listVisibleCardsForStudent().forEach(card -> visible.put(card.id(), card));
+        List<VocabCardDto> learned = selectPersonalDue(items, today).stream()
+                .map(visible::get).filter(Objects::nonNull).toList();
+        List<VocabCardDto> unlearned = List.of();
+        if (!personal) {
+            Set<UUID> notNew = new HashSet<>();
+            for (VocabProgressEntity item : items) {
+                if (item.getStage() >= 1 && item.getLastReviewed() != null
+                        || DateTimeUtils.toLocalDateVn(item.getNextReviewDate()).isAfter(today)) {
+                    notNew.add(item.getWord().getId());
+                }
+            }
+            unlearned = visible.values().stream().filter(card -> !notNew.contains(card.id())).toList();
         }
-        Set<UUID> future = new HashSet<>();
-        for (VocabProgressEntity item : items) {
-            if (item.getNextReviewDate().isAfter(now)) future.add(item.getWord().getId());
-        }
-        return vocabulary.listVisibleCardsForStudent().stream()
-                .filter(card -> !future.contains(card.id()))
-                .toList();
+        List<VocabCardDto> batch = Stream.concat(learned.stream(), unlearned.stream().limit(NEW_WORDS_PER_BATCH))
+                .limit(REVIEW_BATCH).toList();
+        return new Batch(batch, learned.size() + unlearned.size() - batch.size());
     }
 
     @Transactional
@@ -612,15 +627,17 @@ public class VocabularySessionService {
     static List<SessionAnswerResult> grade(String mode, List<VocabCardDto> cards, List<SessionAnswer> answers) {
         if (answers == null || answers.size() != cards.size()) throw invalid("Answer every card in the session.");
         Map<UUID, List<String>> attemptsByCard = new HashMap<>();
+        Set<UUID> hinted = new HashSet<>();
         for (SessionAnswer answer : answers) {
             if (answer == null || answer.cardId() == null || answer.attempts() == null
                     || attemptsByCard.putIfAbsent(answer.cardId(), answer.attempts()) != null) {
                 throw invalid("Each card must have one answer record.");
             }
+            if (answer.hinted()) hinted.add(answer.cardId());
         }
         boolean test = "test".equals(mode);
         Set<String> words = new HashSet<>();
-        for (VocabCardDto card : cards) words.add(normalize(card.word()));
+        for (VocabCardDto card : cards) words.add(VocabCardFormat.normalize(card.word()));
         List<SessionAnswerResult> results = new ArrayList<>();
         for (VocabCardDto card : cards) {
             List<String> attempts = attemptsByCard.get(card.id());
@@ -628,21 +645,55 @@ public class VocabularySessionService {
                     || attempts.stream().anyMatch(a -> a == null || a.isBlank())) {
                 throw invalid("Invalid attempts for this session.");
             }
-            String first = normalize(attempts.get(0));
+            String first = VocabCardFormat.normalize(attempts.get(0));
             String last = attempts.get(attempts.size() - 1).trim();
-            String expected = normalize(card.word());
+            String expected = VocabCardFormat.normalize(card.word());
             if (!test) {
                 // The form that fills the blank ("designated") is as right as the base word, and is recorded as the word.
                 String form = VocabCardFormat.answer(card);
                 if (first.equals(form)) first = expected;
-                if (normalize(last).equals(form)) last = card.word();
+                if (VocabCardFormat.normalize(last).equals(form)) last = card.word();
             }
             if (test && !words.contains(first)) throw invalid("Choice is outside this session's word set.");
             boolean isCorrect = first.equals(expected);
-            results.add(new SessionAnswerResult(card.id(), card.word(), last, isCorrect,
-                    !isCorrect && !test && normalize(last).equals(expected), attempts.size(), card.word()));
+            boolean corrected = !isCorrect && !test && VocabCardFormat.normalize(last).equals(expected);
+            results.add(new SessionAnswerResult(card.id(), card.word(), last, isCorrect, corrected, attempts.size(),
+                    card.word(), srsRating(card, words, first, isCorrect, corrected, hinted.contains(card.id()))));
         }
         return results;
+    }
+
+    /** A word the student had to be shown is forgotten ("lapse"); a small spelling slip on it is only "hard". */
+    private static String srsRating(VocabCardDto card, Set<String> deckWords, String first, boolean isCorrect,
+                                    boolean corrected, boolean hinted) {
+        if (isCorrect) return hinted ? "hard" : "good";
+        if (!corrected) return "again";
+        return spellingSlip(card, deckWords, first) ? "hard" : "lapse";
+    }
+
+    /** Mirrors the typing screen's "spelling" verdict: close to the word, and not another word it knows. */
+    private static boolean spellingSlip(VocabCardDto card, Set<String> deckWords, String typed) {
+        if (deckWords.contains(typed) || card.synonyms() != null
+                && card.synonyms().stream().anyMatch(s -> normalize(s).equals(typed))) return false;
+        if (card.detail() != null && card.detail().get("word_family") instanceof List<?> family
+                && family.stream().anyMatch(item -> item instanceof Map<?, ?> entry
+                        && entry.get("word") instanceof String word && normalize(word).equals(typed))) return false;
+        return Stream.of(normalize(card.word()), VocabCardFormat.answer(card))
+                .anyMatch(target -> editDistance(typed, target) <= (target.length() <= 4 ? 1 : 2));
+    }
+
+    private static int editDistance(String a, String b) {
+        int[] row = IntStream.rangeClosed(0, b.length()).toArray();
+        for (int i = 1; i <= a.length(); i++) {
+            int[] next = new int[b.length() + 1];
+            next[0] = i;
+            for (int j = 1; j <= b.length(); j++) {
+                next[j] = Math.min(Math.min(row[j] + 1, next[j - 1] + 1),
+                        row[j - 1] + (a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1));
+            }
+            row = next;
+        }
+        return row[b.length()];
     }
 
     static Optional<VocabularyOpponent> legacyOpponent(SubmissionEntity submission, UUID studentId,

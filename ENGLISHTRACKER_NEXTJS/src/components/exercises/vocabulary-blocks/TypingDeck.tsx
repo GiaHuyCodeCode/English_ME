@@ -87,6 +87,8 @@ function Collocations({ card, label }: { card: TypingCard; label: string }) {
   );
 }
 
+const HINT_NOTE = 'Gợi ý hay nghe trước chỉ ảnh hưởng lịch ôn, không trừ điểm.';
+
 function panelOf(card: TypingCard, state: TypingState) {
   const { step, result } = state;
 
@@ -197,6 +199,8 @@ interface TypingDeckProps {
   onListen: () => void;
   onFocus: () => void;
   onBlur: () => void;
+  /** The word was helped before the first answer. */
+  hinted?: boolean;
   /** Props that make a button act without taking the focus (and the phone keyboard) away from the input. */
   keepFocus: (action: () => void) => object;
 }
@@ -205,7 +209,7 @@ interface TypingDeckProps {
  * The word-typing panel under the arena: meaning and sentence, the information panel, and the input, which is always the
  * last thing on screen. Every part has a fixed place, so nothing moves from one state to the next.
  */
-export function TypingDeck({ card, state, value, inputRef, onChange, onAction, onHint, onListen, onFocus, onBlur, keepFocus }: TypingDeckProps) {
+export function TypingDeck({ card, state, value, inputRef, onChange, onAction, onHint, onListen, onFocus, onBlur, keepFocus, hinted }: TypingDeckProps) {
   const asking = isAsking(state);
   const panel = panelOf(card, state);
   const filled = state.step === 'correct' || state.step === 'wrong_shown' || state.step === 'revealed';
@@ -248,8 +252,10 @@ export function TypingDeck({ card, state, value, inputRef, onChange, onAction, o
                 {panel.phonetic && card.phonetic && <span className={styles.phonetic}>{card.phonetic}</span>}
               </p>
               {panel.body}
+              {hinted && asking && <p className={styles.line}>{HINT_NOTE}</p>}
             </div>
           )}
+          {!panel && hinted && asking && <p className={styles.hintNote}>{HINT_NOTE}</p>}
         </div>
         {canHint && (
           <button type="button" className={styles.hint} data-on-panel={panel ? '' : undefined} aria-keyshortcuts="ArrowUp" {...keepFocus(onHint)}>
