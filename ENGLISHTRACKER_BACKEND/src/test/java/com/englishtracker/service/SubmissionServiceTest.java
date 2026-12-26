@@ -562,6 +562,15 @@ class SubmissionServiceTest {
         }
     }
 
+    /** src/tests/listening-questions.test.mjs runs the same file against the web app. */
+    @Test
+    void listeningGapsAreGradedLikeTheWebApp() throws Exception {
+        for (JsonNode c : new ObjectMapper().readTree(getClass().getResourceAsStream("/listening-gap-cases.json"))) {
+            Map<String, Object> gap = Map.of("kind", "gap", "answer", c.get("answer").asText(), "accept", accept(c));
+            assertEquals(c.get("ok").asBoolean(), SubmissionService.comprehensionAnswerMatches(gap, c.get("typed").asText()), c.toString());
+        }
+    }
+
     private static AssignmentEntity essayLesson() {
         AssignmentEntity a = mcAssignment("e-1", false, Instant.now().minusSeconds(3600));
         a.setType("rewrite_vocab");

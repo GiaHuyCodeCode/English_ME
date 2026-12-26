@@ -2,6 +2,7 @@ package com.englishtracker.service;
 
 import com.englishtracker.common.ApiException;
 import com.englishtracker.common.DateTimeUtils;
+import com.englishtracker.common.DictationWords;
 import com.englishtracker.common.FuzzyMatchUtils;
 import com.englishtracker.dto.SubmissionDtos.*;
 import com.englishtracker.entity.AssignmentEntity;
@@ -723,11 +724,20 @@ public class SubmissionService {
     static boolean comprehensionAnswerMatches(Map<String, Object> question, String studentAnswer) {
         String typed = normalizeAnswer(studentAnswer);
         if (typed.isEmpty()) return false;
-        if (typed.equals(normalizeAnswer(String.valueOf(question.getOrDefault("answer", ""))))) return true;
-        if ("gap".equals(question.get("kind")) && question.get("accept") instanceof List<?> accepted) {
-            return accepted.stream().anyMatch(x -> typed.equals(normalizeAnswer(String.valueOf(x))));
-        }
-        return false;
+        String answer = String.valueOf(question.getOrDefault("answer", ""));
+        if (!"gap".equals(question.get("kind"))) return typed.equals(normalizeAnswer(answer));
+        // A gap is also right when dictation would call it perfect (7 = seven, £15 = 15 pounds).
+        List<Object> answers = new ArrayList<>(List.of(answer));
+        if (question.get("accept") instanceof List<?> accepted) answers.addAll(accepted);
+        return answers.stream().map(String::valueOf)
+                .anyMatch(x -> (typed.equals(normalizeAnswer(x)) && !otherMoney(x, studentAnswer)) || DictationWords.perfect(x, studentAnswer));
+    }
+
+    /** "$15" is not "£15", although they compare alike once punctuation is dropped. A missing symbol is fine. */
+    private static boolean otherMoney(String answer, String typed) {
+        String a = answer.replaceAll("[^£$€]", "");
+        String b = typed == null ? "" : typed.replaceAll("[^£$€]", "");
+        return !a.isEmpty() && !b.isEmpty() && a.charAt(0) != b.charAt(0);
     }
 
     static boolean gapAnswerMatches(Map<String, Object> question, String studentAnswer) {
