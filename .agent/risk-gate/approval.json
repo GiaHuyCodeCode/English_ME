@@ -1,7 +1,23 @@
 {
-  "status": "LOCKED",
+  "status": "APPROVED",
   "skill": "risk-management",
   "version": "4.0",
-  "revoked_at": "2026-12-26T03:53:04.459099+00:00",
-  "reason": "Task completed"
+  "entity": "Assignment",
+  "mode": "mode3",
+  "approved_scopes": [
+    "ENGLISHTRACKER_NEXTJS/src/**",
+    "ENGLISHTRACKER_BACKEND/src/**",
+    "docker-compose.yml",
+    ".env.example"
+  ],
+  "checks": {
+    "fmea": true,
+    "premortem": true,
+    "invariants": true,
+    "seven_axis": true
+  },
+  "report_path": "",
+  "summary": "Per-language instances (zh, ja). Risks and guards in docs/superpowers/plans/2026-12-26-server-tieng-trung.md. V24 is moved, not edited.",
+  "approved_at": "2026-12-26T04:18:23.439913+00:00",
+  "expires_at": "2026-12-26T05:18:23.439913+00:00"
 }

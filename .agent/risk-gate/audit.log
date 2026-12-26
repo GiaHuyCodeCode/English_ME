@@ -809,3 +809,4 @@
 {"timestamp": "2026-12-26T03:28:00.614232+00:00", "event": "revoke", "reason": "Task completed"}
 {"timestamp": "2026-12-26T03:43:13.019064+00:00", "event": "approve", "entity": "Submission", "mode": "mode1", "scopes": ["ENGLISHTRACKER_NEXTJS/src/**", "ENGLISHTRACKER_BACKEND/src/**", "docker-compose.yml", ".env.example"], "summary": "Gemini feedback for writing and speaking. Risks and guards in docs/superpowers/plans/2026-12-26-gemini-nhan-xet.md. No migration, no score change."}
 {"timestamp": "2026-12-26T03:53:04.459413+00:00", "event": "revoke", "reason": "Task completed"}
+{"timestamp": "2026-12-26T04:18:23.440447+00:00", "event": "approve", "entity": "Assignment", "mode": "mode3", "scopes": ["ENGLISHTRACKER_NEXTJS/src/**", "ENGLISHTRACKER_BACKEND/src/**", "docker-compose.yml", ".env.example"], "summary": "Per-language instances (zh, ja). Risks and guards in docs/superpowers/plans/2026-12-26-server-tieng-trung.md. V24 is moved, not edited."}
