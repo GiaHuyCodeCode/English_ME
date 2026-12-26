@@ -50,6 +50,8 @@ management:
       show-details: when_authorized
 
 app:
+  # en (default), zh or ja: one server teaches one language
+  language: ${APP_LANGUAGE:en}
   ai-fallback:
     api-key: ${AI_FALLBACK_API_KEY:}
     model: ${AI_FALLBACK_MODEL:openai/gpt-oss-120b}
