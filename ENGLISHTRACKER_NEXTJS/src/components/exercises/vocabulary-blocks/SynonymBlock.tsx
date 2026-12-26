@@ -9,6 +9,7 @@ import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { WordIpa } from '@/components/ui/WordIpa';
 import { LANGUAGE } from '@/lib/language';
+import { isComposing } from '@/lib/text-input';
 
 interface SynonymBlockProps {
   vocabCards: VocabCard[];
@@ -131,7 +132,7 @@ export function SynonymBlock({
               value={answers[currentCard.word] || ''}
               onChange={(e) => onAnswerChange(currentCard.word, e.target.value)}
               disabled={isSubmitted}
-              onKeyDown={(e) => e.key === 'Enter' && handleCheckSpelling()}
+              onKeyDown={(e) => e.key === 'Enter' && !isComposing(e) && handleCheckSpelling()}
               placeholder="Nhập từ vựng gốc..."
               aria-label="Nhập từ vựng gốc"
               className={`flex-1 h-12 text-center font-semibold tracking-wide text-base ${

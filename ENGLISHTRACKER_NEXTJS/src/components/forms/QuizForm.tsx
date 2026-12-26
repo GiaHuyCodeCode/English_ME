@@ -208,7 +208,7 @@ export function QuizForm({
                 <Input value={q.answer} aria-label={`Đáp án câu ${i + 1}`} onChange={(e) => edit(i, { answer: e.target.value })} />
               </Field>
               <Field label="Đáp án khác cũng đúng (cách nhau bằng dấu ;)">
-                <Input value={(q.accept ?? []).join(';')} aria-label={`Đáp án khác câu ${i + 1}`} onChange={(e) => edit(i, { accept: e.target.value ? e.target.value.split(';') : undefined })} />
+                <Input value={(q.accept ?? []).join(';')} aria-label={`Đáp án khác câu ${i + 1}`} onChange={(e) => edit(i, { accept: e.target.value ? e.target.value.split(/[;；]/) : undefined })} />
               </Field>
             </div>
           ) : usesShared(q) ? (

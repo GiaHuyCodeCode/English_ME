@@ -65,6 +65,7 @@ import { TowerAudioMeter } from '@/components/exercises/TowerAudioMeter';
 import { playAttackSfx, playDamageSfx } from '@/lib/game-sfx';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LANGUAGE } from '@/lib/language';
+import { isComposing } from '@/lib/text-input';
 
 /** The first check of a sentence decides its score; later tries only finish the sentence. */
 type FirstTry = { text: string; accuracy: number; errors: string[] };
@@ -627,7 +628,7 @@ function DictationExercisePageContent() {
                   }}
                   disabled={feedback === 'correct' || completedIdx.has(currentIdx)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' && input.trim() && feedback !== 'correct' && !completedIdx.has(currentIdx)) {
+                    if (e.key === 'Enter' && !isComposing(e) && input.trim() && feedback !== 'correct' && !completedIdx.has(currentIdx)) {
                       handleCheck();
                     }
                   }}

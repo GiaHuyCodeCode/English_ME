@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -10,6 +11,7 @@ import { fixedKind } from '@/lib/lesson-json';
 import { FIXED_OPTIONS } from '@/lib/quiz-json';
 import type { QuizQuestion } from '@/lib/types';
 import { IS_ENGLISH } from '@/lib/language';
+import { splitList } from '@/lib/text-input';
 
 /** Changing the kind clears the answer: the options are no longer the same. */
 const changeKind = (q: QuizQuestion, kind: string): Partial<QuizQuestion> => {
@@ -23,6 +25,8 @@ const blank = (id: number, plays: number): QuizQuestion => ({ id, kind: 'choice'
 /** Teacher's list of listening comprehension questions for a dictation lesson. Learners hear the whole passage first, then answer. */
 export function ComprehensionEditor({ questions, onChange }: { questions: QuizQuestion[]; onChange: (q: QuizQuestion[]) => void }) {
   const plays = lessonPlays(questions);
+  // Kept as typed while editing, so a separator or a half-composed word is not rewritten under the cursor.
+  const [draft, setDraft] = useState<{ idx: number; text: string } | null>(null);
   const set = (idx: number, patch: Partial<QuizQuestion>) => onChange(questions.map((q, i) => (i === idx ? { ...q, ...patch } : q)));
   const setPlays = (value: number) => onChange(questions.map((q) => ({ ...q, plays: value })));
 
@@ -74,7 +78,15 @@ export function ComprehensionEditor({ questions, onChange }: { questions: QuizQu
                   <Input value={q.answer} onChange={(e) => set(idx, { answer: e.target.value })} className="h-9 text-sm" />
                 </Field>
                 <Field label="Đáp án khác cũng đúng" hint="Cách nhau bằng dấu phẩy, VD: 15, £15">
-                  <Input value={(q.accept ?? []).join(', ')} onChange={(e) => set(idx, { accept: e.target.value.split(',').map((x) => x.trim()).filter(Boolean) })} className="h-9 text-sm" />
+                  <Input
+                    value={draft?.idx === idx ? draft.text : (q.accept ?? []).join(', ')}
+                    onChange={(e) => {
+                      setDraft({ idx, text: e.target.value });
+                      set(idx, { accept: splitList(e.target.value) });
+                    }}
+                    onBlur={() => setDraft(null)}
+                    className="h-9 text-sm"
+                  />
                 </Field>
               </div>
             ) : fixed ? (

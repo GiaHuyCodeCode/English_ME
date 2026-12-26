@@ -9,6 +9,7 @@ import { canonicalVocabCard, jsonBoxText, lessonsOf, renameSynonyms } from '@/li
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input, Textarea, Select, Field } from '@/components/ui/input';
+import { splitList } from '@/lib/text-input';
 
 /** Keeps the text as typed. Notes are matched against the card as it was before typing began, so a half-typed name never loses one. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -22,7 +23,7 @@ function SynonymsInput({ card, onChange }: { card: any; onChange: (patch: Return
       onChange={(e) => {
         const from = draft?.from ?? card;
         setDraft({ text: e.target.value, from });
-        onChange(renameSynonyms(from, e.target.value.split(',').map((s) => s.trim()).filter(Boolean)));
+        onChange(renameSynonyms(from, splitList(e.target.value)));
       }}
       onBlur={() => setDraft(null)}
       aria-label={`Từ đồng nghĩa của ${card.word}`}
