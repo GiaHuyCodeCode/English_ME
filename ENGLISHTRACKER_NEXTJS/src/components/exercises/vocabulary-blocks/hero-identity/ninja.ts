@@ -150,10 +150,10 @@ export const NINJA: Record<string, HeroIdentityData> = {
     techniques: [
       t('slashDown', 'SUPER BEAST IMITATING DRAWING!', c('inkPainterStrike', { opts: { dance: 'birds' } }), c('inkPainterMark')),
       t('slashUp', 'INK SNAKES!', c('inkPainterStrike', { opts: { dance: 'snakes' } }), c('inkPainterMark')),
-      t('launcher', 'INK LIONS!', c('inkPainterStrike', { opts: { dance: 'birds' } }), c('inkPainterMark')),
-      t('phantomDash', 'INK MIST!', c('inkPainterStrike', { opts: { dance: 'snakes' } }), c('inkPainterMark')),
+      t('launcher', 'INK LIONS!', c('inkPainterStrike', { opts: { dance: 'lions' } }), c('inkPainterMark')),
+      t('phantomDash', 'INK MIST!', c('inkPainterStrike', { opts: { dance: 'mist' } }), c('inkPainterMark')),
       t('spinSlash', 'INK BIRDS!', c('inkPainterStrike', { opts: { dance: 'birds' } }), c('inkPainterMark')),
-      t('diveSlam', 'INK SEAL!', c('inkPainterStrike', { opts: { dance: 'snakes' } }), c('inkPainterMark')),
+      t('diveSlam', 'INK SEAL!', c('inkPainterStrike', { opts: { dance: 'inkSeal' } }), c('inkPainterMark')),
     ],
     finisher: fin('SECRET TECHNIQUE: INK DRAGON!', c('inkPainterFinish'), c('inkPainterMark', { opts: { grow: 1 } })),
     stars: [
@@ -177,11 +177,11 @@ export const NINJA: Record<string, HeroIdentityData> = {
     source: { work, character: 'Aburame Shino' },
     techniques: [
       t('slashFlat', 'PARASITIC INSECTS!', c('insectShifterFinish', { fit: 0.7 }), c('insectShifterMark')),
-      t('thrust', 'INSECT CLONE!', c('insectShifterFinale', { fit: 0.7 }), c('insectShifterMark')),
-      t('drillSpin', 'BUG SWARM DRILL!', c('insectShifterFinish', { fit: 0.7 }), c('insectShifterMark')),
-      t('uppercut', 'INSECT JAR TECHNIQUE!', c('insectShifterFinale', { fit: 0.7 }), c('insectShifterMark')),
-      t('aerialRave', 'SECRET TECHNIQUE: INSECT SPHERE!', c('insectShifterFinish', { fit: 0.7 }), c('insectShifterMark')),
-      t('diveSlam', 'HIDDEN INSECT SWARM!', c('insectShifterFinale', { fit: 0.7 }), c('insectShifterMark')),
+      t('thrust', 'INSECT CLONE!', c('insectShifterStrike', { fit: 0.7, opts: { dance: 'clone' } }), c('insectShifterMark')),
+      t('drillSpin', 'BUG SWARM DRILL!', c('insectShifterStrike', { fit: 0.7, opts: { dance: 'drill' } }), c('insectShifterMark')),
+      t('uppercut', 'INSECT JAR TECHNIQUE!', c('insectShifterStrike', { fit: 0.7, opts: { dance: 'jar' } }), c('insectShifterMark')),
+      t('aerialRave', 'SECRET TECHNIQUE: INSECT SPHERE!', c('insectShifterStrike', { fit: 0.7, opts: { dance: 'sphere' } }), c('insectShifterMark')),
+      t('diveSlam', 'HIDDEN INSECT SWARM!', c('insectShifterStrike', { fit: 0.7, opts: { dance: 'ambush' } }), c('insectShifterMark')),
     ],
     finisher: fin('KIKAICHU SWARM!', c('insectShifterFinale'), c('insectShifterMark', { opts: { grow: 1 } })),
     stars: [

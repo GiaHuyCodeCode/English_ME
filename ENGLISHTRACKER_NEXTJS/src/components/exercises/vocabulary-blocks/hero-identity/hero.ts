@@ -118,12 +118,12 @@ export const HERO: Record<string, HeroIdentityData> = {
     school: 'onepunch',
     source: { work: 'One Punch Man', character: 'Saitama' },
     techniques: [
-      t('seriousPunch', 'SERIOUS PUNCH!', c('capedPuncherStrike', { opts: { dance: 'barrage' } }), c('capedPuncherMark')),
+      t('seriousPunch', 'SERIOUS PUNCH!', c('capedPuncherStrike', { opts: { dance: 'serious' } }), c('capedPuncherMark')),
       t('rushJab', 'CONSECUTIVE NORMAL PUNCHES!', c('capedPuncherStrike', { opts: { dance: 'barrage' } }), c('capedPuncherMark', { opts: { grow: 0.5 } })),
       t('thrust', 'NORMAL PUNCH!', c('capedPuncherStrike', { opts: { dance: 'hops' } }), c('capedPuncherMark')),
       t('roundKick', 'SERIOUS SIDE HOPS!', c('capedPuncherStrike', { opts: { dance: 'hops' } }), c('capedPuncherMark', { opts: { grow: 0.5 } })),
-      t('aerialRave', 'SERIOUS TABLE FLIP!', c('capedPuncherStrike', { opts: { dance: 'barrage' } }), c('capedPuncherMark')),
-      t('diveSlam', 'SERIOUS HEADBUTT!', c('capedPuncherStrike', { opts: { dance: 'hops' } }), c('capedPuncherMark')),
+      t('aerialRave', 'SERIOUS TABLE FLIP!', c('capedPuncherStrike', { opts: { dance: 'flip' } }), c('capedPuncherMark')),
+      t('diveSlam', 'SERIOUS HEADBUTT!', c('capedPuncherStrike', { opts: { dance: 'head' } }), c('capedPuncherMark')),
     ],
     finisher: fin('KILLER MOVE: SERIOUS SERIES!', c('capedPuncherFinish'), c('capedPuncherMark', { opts: { grow: 0.5 } })),
     stars: [

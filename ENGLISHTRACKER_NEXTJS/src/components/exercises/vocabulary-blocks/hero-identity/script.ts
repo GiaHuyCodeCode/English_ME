@@ -62,12 +62,12 @@ export const SCRIPT: Record<string, HeroIdentityData> = {
     school: 'stage',
     source: { work: 'Vocaloid', character: 'Hatsune Miku' },
     techniques: [
-      t('spinSlash', 'TWIN TAIL SPIN!', c('idolMageStrike', { opts: { dance: 'note' } }), c('idolMageMark')),
-      t('rushJab', 'LEEK SWING!', c('idolMageStrike', { opts: { dance: 'sakura' } }), c('idolMageMark')),
+      t('spinSlash', 'TWIN TAIL SPIN!', c('idolMageStrike', { opts: { dance: 'tails' } }), c('idolMageMark')),
+      t('rushJab', 'LEEK SWING!', c('idolMageStrike', { opts: { dance: 'leek' } }), c('idolMageMark')),
       t('thrust', 'HIGH NOTE BEAM!', c('idolMageStrike', { opts: { dance: 'note' } }), c('idolMageMark')),
-      t('uppercut', 'WORLD IS MINE!', c('idolMageStrike', { opts: { dance: 'note' } }), c('idolMageMark')),
+      t('uppercut', 'WORLD IS MINE!', c('idolMageStrike', { opts: { dance: 'tiara' } }), c('idolMageMark')),
       t('aerialRave', 'SENBONZAKURA!', c('idolMageStrike', { opts: { dance: 'sakura' } }), c('idolMageMark')),
-      t('heelDrop', 'ENCORE DROP!', c('idolMageStrike', { opts: { dance: 'sakura' } }), c('idolMageMark')),
+      t('heelDrop', 'ENCORE DROP!', c('idolMageStrike', { opts: { dance: 'encore' } }), c('idolMageMark')),
     ],
     finisher: fin('MELT!', c('idolMageFinish'), c('idolMageMark', { opts: { grow: 1 } })),
     stars: [

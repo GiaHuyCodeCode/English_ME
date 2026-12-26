@@ -1,5 +1,5 @@
 // Miroku, Megumi, Maka, Aizen and Yoruichi: their own pictures for the blows that wore the shared stroke.
-import { u, C, X, s, so, si, up, B, L, D, E, O, R, S as P, F, at, cracks, star, glint, sword, crescent, petal, Z, sin, cos, PI, min, max, TAU, WHITE } from "./_kit.js";
+import { u, C, X, s, so, si, up, B, L, D, E, O, R, S as P, F, at, cracks, star, glint, sword, crescent, petal, Z, sin, cos, PI, min, max, abs, W, TAU, WHITE } from "./_kit.js";
 import { HIT, contact, hush, roll, scar, swath, thrown } from "./_blow.js";
 import { IN, chips, gone, eye } from "./_lead.js";
 import { d, fin, ult, circle, column, shock, burst } from "./std-d3-kit.js";
@@ -69,8 +69,10 @@ const kishin = d(
   () => { hush(up(0, 0.06, 0.6, 0.86), 86); gone(0.64, 0.86, () => { column(0, 30, 86 * so(0, IN), [C[1], C[2], X.black]); }); shock(IN, 0, 20, 50, C[3], 5); },
 );
 const book = (x, y, k, rot) => { const q = (l, w) => [x + (cos(rot) * l - sin(rot) * w) * k, y + (sin(rot) * l + cos(rot) * w) * k]; P([q(-22, -15), q(22, -15), q(22, 15), q(-22, 15)], X.black); P([q(-19, -12), q(19, -12), q(19, 12), q(-19, 12)], X.wine); P([q(-19, 7), q(19, 7), q(19, 12), q(-19, 12)], X.bone); B(...q(-12, -12), ...q(-12, 7), 3 * k, X.gold); star(...q(4, -3), 7 * k, rot, X.gold, 5); };
+// Soul's head takes the book: white spikes, a headband, shark teeth, the knot swelling out of the dent.
+const soulHead = (x, y, k) => W(x, y, 1, 0, () => { for (let i = -3; i <= 3; i++) P([[i * 6 - 6, -6], [i * 10, -24 + abs(i) * 4], [i * 6 + 6, -6]], WHITE); E(0, 2, 17 + 5 * k, 15 - 5 * k, X.skin); R(-18 - 4 * k, -9 + 4 * k, 36 + 8 * k, 6, X.black); for (let i = -2; i <= 2; i++) D(i * 7, -6 + 4 * k, 1.6, X.steel); for (const q of [-1, 1]) { L(q * 9 - 3, 2, q * 9 + 3, 8, X.black); L(q * 9 + 3, 2, q * 9 - 3, 8, X.black); } for (let i = 0; i < 5; i++) P([[-10 + i * 4, 10], [-8 + i * 4, 14], [-6 + i * 4, 10]], WHITE); });
 const chop = d(
-  () => { const f = si(0, IN), b = so(IN, IN + 0.16); gone(0.55, 0.74, () => book(-6 * b, -68 + 48 * f - 16 * b, 1.25, 0.5 * (1 - f) - 0.3 * b)); contact(IN, 0, -10, 13); for (let i = 0; i < 4; i++) { const g = s(IN, IN + 0.3); if (g > 0 && g < 1) star(-34 + i * 22, -30 - 12 * sin(g * PI) - (i % 2) * 8, 7 * (1 - g * 0.6), g * 6, X.gold, 5); } },
+  () => { const f = si(0, IN), b = so(IN, IN + 0.16); gone(0.72, 0.9, () => soulHead(0, -6, u < IN ? 0 : 1 - s(IN + 0.1, 0.6))); gone(0.55, 0.74, () => book(-6 * b, -68 + 48 * f - 16 * b, 1.25, 0.5 * (1 - f) - 0.3 * b)); contact(IN, 0, -10, 13); for (let i = 0; i < 4; i++) { const g = s(IN, IN + 0.3); if (g > 0 && g < 1) star(-34 + i * 22, -30 - 12 * sin(g * PI) - (i % 2) * 8, 7 * (1 - g * 0.6), g * 6, X.gold, 5); } },
   () => { hush(up(0, 0.06, 0.55, 0.82), 80); shock(IN, 0, -10, 62, X.gold, 6); gone(0.6, 0.8, () => { for (let i = 0; i < 6; i++) L(-24 + i * 9, -70, -24 + i * 9, -70 + 30 * so(0, IN), C[3]); }); cracks(IN, 5, 34); },
 );
 const grin = (x, y, r) => { if (r < 4) return; D(x, y, r, X.gold); D(x + r * 0.42, y - r * 0.3, r * 0.92, C[1]); D(x - r * 0.56, y - r * 0.16, r * 0.13, X.black); P([[x - r * 0.8, y + r * 0.2], [x - r * 0.2, y + r * 0.56], [x + r * 0.45, y + r * 0.6], [x - r * 0.1, y + r * 0.82], [x - r * 0.62, y + r * 0.62]], X.black); for (let i = 0; i < 4; i++) P([[x - r * 0.66 + i * r * 0.26, y + r * 0.3 + i * r * 0.09], [x - r * 0.56 + i * r * 0.26, y + r * 0.48 + i * r * 0.07], [x - r * 0.46 + i * r * 0.26, y + r * 0.36 + i * r * 0.09]], WHITE); };

@@ -147,11 +147,11 @@ export const ALCHEMY: Record<string, HeroIdentityData> = {
     source: { work: 'Tengen Toppa Gurren Lagann', character: 'Simon' },
     techniques: [
       t('rocketPunch', 'LAGANN IMPACT!', c('mechaPilotStrike', { opts: { dance: 'rise' } }), c('mechaPilotMark')),
-      t('thrust', 'DRILL THRUST!', c('mechaPilotStrike', { opts: { dance: 'missiles' } }), c('mechaPilotMark')),
-      t('quakeStomp', 'LAGANN DRILL RISE!', c('mechaPilotStrike', { opts: { dance: 'rise' } }), c('mechaPilotMark')),
+      t('thrust', 'DRILL THRUST!', c('mechaPilotStrike', { opts: { dance: 'lance' } }), c('mechaPilotMark')),
+      t('quakeStomp', 'LAGANN DRILL RISE!', c('mechaPilotStrike', { opts: { dance: 'stomp' } }), c('mechaPilotMark')),
       t('rushJab', 'GIGA DRILL MISSILES!', c('mechaPilotStrike', { opts: { dance: 'missiles' } }), c('mechaPilotMark')),
       t('slashUp', 'SPIRAL POWER!', c('mechaPilotStrike', { opts: { dance: 'spiral' } }), c('mechaPilotMark')),
-      t('diveSlam', 'GIGA DRILL BREAK!', c('mechaPilotStrike', { opts: { dance: 'spiral' } }), c('mechaPilotMark')),
+      t('diveSlam', 'GIGA DRILL BREAK!', c('mechaPilotStrike', { opts: { dance: 'breaker' } }), c('mechaPilotMark')),
     ],
     finisher: fin('GIGA DRILL BREAKER!', c('mechaPilotFinish'), c('mechaPilotMark', { opts: { grow: 1 } })),
     stars: [

@@ -8,10 +8,10 @@ export const JUJUTSU: Record<string, HeroIdentityData> = {
     techniques: [
       t('hollowOrb', 'HOLLOW PURPLE!', c('infinitySorcererStrike', { opts: { dance: 'lapse' } }), c('infinitySorcererMark')),
       t('thrust', 'CURSED TECHNIQUE LAPSE: BLUE!', c('infinitySorcererStrike', { opts: { dance: 'lapse' } }), c('infinitySorcererMark', { opts: { grow: 0.5 } })),
-      t('rushJab', 'INFINITY!', c('infinitySorcererStrike', { opts: { dance: 'flash' } }), c('infinitySorcererMark')),
-      t('uppercut', 'REVERSAL: RED!', c('infinitySorcererStrike', { opts: { dance: 'lapse' } }), c('infinitySorcererMark')),
+      t('rushJab', 'INFINITY!', c('infinitySorcererStrike', { opts: { dance: 'mugen' } }), c('infinitySorcererMark')),
+      t('uppercut', 'REVERSAL: RED!', c('infinitySorcererStrike', { opts: { dance: 'aka' } }), c('infinitySorcererMark')),
       t('aerialRave', 'BLACK FLASH!', c('infinitySorcererStrike', { opts: { dance: 'flash' } }), c('infinitySorcererMark', { opts: { grow: 0.5 } })),
-      t('heelDrop', 'SIX EYES!', c('infinitySorcererStrike', { opts: { dance: 'flash' } }), c('infinitySorcererMark')),
+      t('heelDrop', 'SIX EYES!', c('infinitySorcererStrike', { opts: { dance: 'eyes' } }), c('infinitySorcererMark')),
     ],
     finisher: fin('HOLLOW TECHNIQUE: PURPLE!', c('infinitySorcererFinish'), c('infinitySorcererMark', { opts: { grow: 0.5 } })),
     stars: [
@@ -35,11 +35,11 @@ export const JUJUTSU: Record<string, HeroIdentityData> = {
     source: { work: 'Jujutsu Kaisen', character: 'Ryomen Sukuna' },
     techniques: [
       t('slashDown', 'DISMANTLE!', c('abyssKingStrike', { opts: { dance: 'cleave' } }), c('abyssKingMark')),
-      t('quakeStomp', 'MALEVOLENT SHRINE!', c('abyssKingStrike', { opts: { dance: 'worldcut' } }), c('abyssKingMark')),
-      t('spinSlash', 'CLEAVE!', c('abyssKingStrike', { opts: { dance: 'cleave' } }), c('abyssKingMark')),
+      t('quakeStomp', 'MALEVOLENT SHRINE!', c('abyssKingStrike', { opts: { dance: 'shrine' } }), c('abyssKingMark')),
+      t('spinSlash', 'CLEAVE!', c('abyssKingStrike', { opts: { dance: 'web' } }), c('abyssKingMark')),
       t('slashFlat', 'WORLD-CUTTING SLASH!', c('abyssKingStrike', { opts: { dance: 'worldcut' } }), c('abyssKingMark')),
-      t('drillSpin', 'BLACK FLASH BARRAGE!', c('abyssKingStrike', { opts: { dance: 'cleave' } }), c('abyssKingMark')),
-      t('heelDrop', 'FUGA: OPEN!', c('abyssKingStrike', { opts: { dance: 'worldcut' } }), c('abyssKingMark')),
+      t('drillSpin', 'BLACK FLASH BARRAGE!', c('abyssKingStrike', { opts: { dance: 'blackFlash' } }), c('abyssKingMark')),
+      t('heelDrop', 'FUGA: OPEN!', c('abyssKingStrike', { opts: { dance: 'fuga' } }), c('abyssKingMark')),
     ],
     finisher: fin('FURNACE: OPEN!', c('abyssKingFinish'), c('abyssKingMark', { opts: { grow: 1 } })),
     stars: [
