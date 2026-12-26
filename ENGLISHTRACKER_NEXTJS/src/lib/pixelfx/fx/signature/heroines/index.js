@@ -30,3 +30,4 @@ export * from "./d2-b.js";
 export * from "./d2-c.js";
 export * from "./b9-a.js";
 export * from "./b9-b.js";
+export * from "./b9-c.js";

@@ -360,16 +360,13 @@ import * as rumbling from '../../../lib/pixelfx/fx/signature/rumbling.js';
 import * as controlChains from '../../../lib/pixelfx/fx/signature/control-chains.js';
 import * as starlightIdol from '../../../lib/pixelfx/fx/signature/starlight-idol.js';
 import * as memoryLetter from '../../../lib/pixelfx/fx/signature/memory-letter.js';
-import * as cosplayPrism from '../../../lib/pixelfx/fx/signature/cosplay-prism.js';
 import * as quantumClock from '../../../lib/pixelfx/fx/signature/quantum-clock.js';
 import * as moonlightArrow from '../../../lib/pixelfx/fx/signature/moonlight-arrow.js';
-import * as elixirBloom from '../../../lib/pixelfx/fx/signature/elixir-bloom.js';
 import * as musouSlash from '../../../lib/pixelfx/fx/signature/musou-slash.js';
 import * as operaDeluge from '../../../lib/pixelfx/fx/signature/opera-deluge.js';
 import * as stellarThunder from '../../../lib/pixelfx/fx/signature/stellar-thunder.js';
 import * as zoltraakRay from '../../../lib/pixelfx/fx/signature/zoltraak-ray.js';
 import * as oniFlail from '../../../lib/pixelfx/fx/signature/oni-flail.js';
-import * as excaliburBeam from '../../../lib/pixelfx/fx/signature/excalibur-beam.js';
 import * as explodingBlood from '../../../lib/pixelfx/fx/signature/exploding-blood.js';
 import * as streliziaLance from '../../../lib/pixelfx/fx/signature/strelizia-lance.js';
 import * as megaExplosion from '../../../lib/pixelfx/fx/signature/mega-explosion.js';
@@ -389,16 +386,6 @@ import * as sacredDeluge from '../../../lib/pixelfx/fx/signature/sacred-deluge.j
 import * as cumulonimbusCast from '../../../lib/pixelfx/fx/signature/cumulonimbus-cast.js';
 import * as virtuousSlash from '../../../lib/pixelfx/fx/signature/virtuous-slash.js';
 import * as destructoDisc from '../../../lib/pixelfx/fx/signature/destructo-disc.js';
-import * as hecateSnipe from '../../../lib/pixelfx/fx/signature/hecate-snipe.js';
-import * as cienFleur from '../../../lib/pixelfx/fx/signature/cien-fleur.js';
-import * as cherryClash from '../../../lib/pixelfx/fx/signature/cherry-clash.js';
-import * as peonySlash from '../../../lib/pixelfx/fx/signature/peony-slash.js';
-import * as soulTrackVolley from '../../../lib/pixelfx/fx/signature/soul-track-volley.js';
-import * as clowStarCircle from '../../../lib/pixelfx/fx/signature/clow-star-circle.js';
-import * as uranoMetria from '../../../lib/pixelfx/fx/signature/urano-metria.js';
-import * as jewelZelretch from '../../../lib/pixelfx/fx/signature/jewel-zelretch.js';
-import * as moeTriBeam from '../../../lib/pixelfx/fx/signature/moe-tri-beam.js';
-import * as swordWaltz from '../../../lib/pixelfx/fx/signature/sword-waltz.js';
 import * as twinLionFists from '../../../lib/pixelfx/fx/signature/twin-lion-fists.js';
 import * as totMusica from '../../../lib/pixelfx/fx/signature/tot-musica.js';
 import * as heavensWheel from '../../../lib/pixelfx/fx/signature/heavens-wheel.js';
@@ -452,8 +439,8 @@ export const PFX = {
   domainShrineCut, shadowLegionRise, plumVortexQi, fourthWallShatter, shinsuThornBeam, timeStopRoller,
   fugaArrow, malevolentShrine, iAmAtomic, blueFlameCross, snapInferno, phoenixRebirth, blackFlameInk, circleInversion,
   rasenshuriken, indraArrow, thousandHands, mahoraga, silverCrystal, mugetsu, bajrangGun, entei, snowPlum, mothersRosario, rumbling,
-  controlChains, starlightIdol, memoryLetter, cosplayPrism, quantumClock, moonlightArrow, elixirBloom, musouSlash,
-  operaDeluge, stellarThunder, zoltraakRay, oniFlail, excaliburBeam, explodingBlood, streliziaLance, megaExplosion,
+  controlChains, starlightIdol, memoryLetter, quantumClock, moonlightArrow, musouSlash,
+  operaDeluge, stellarThunder, zoltraakRay, oniFlail, explodingBlood, streliziaLance, megaExplosion,
   icicleCathedral,
   mahapadmaFreeze,
   hakkaTogame,
@@ -470,16 +457,11 @@ export const PFX = {
   cumulonimbusCast,
   virtuousSlash,
   destructoDisc,
-  hecateSnipe,
-  cienFleur,
-  cherryClash,
-  peonySlash,
-  soulTrackVolley,
-  clowStarCircle,
-  uranoMetria,
-  jewelZelretch,
-  moeTriBeam,
-  swordWaltz,
+  
+  
+  
+  
+  
   twinLionFists,
   totMusica,
   heavensWheel,

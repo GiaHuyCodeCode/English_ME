@@ -7,14 +7,14 @@ import { heroUltiAt } from './ulti-evolution';
 
 export const LONG_RANGE_FX: ReadonlySet<PixelFxId> = new Set<PixelFxId>([
   // Beams and energy waves.
-  'kamehameha', 'finalFlash', 'kiBeam', 'arcaneBeam', 'zoltraakRay', 'purpleMagePayoff1', 'moeTriBeam', 'meroBeam', 'shinsuThornBeam',
+  'kamehameha', 'finalFlash', 'kiBeam', 'arcaneBeam', 'zoltraakRay', 'purpleMagePayoff1', 'psychicGyaruPayoff3', 'meroBeam', 'shinsuThornBeam',
   'slayerWave', 'concertWave', 'hollowPurple', 'lapseBlue', 'kiSphere',
   // Cast from where the hero stands: the domain opens around both fighters.
   'unlimitedVoid',
   // Breaths and jets.
   'fireBreath', 'fireDragonRoar', 'flamethrower', 'waterJet',
   // Arrows, bullets and thrown things.
-  'fugaArrow', 'indraArrow', 'moonlightArrow', 'roseArrow', 'hecateSnipe', 'coinRailgun', 'laserBolt', 'rocket', 'homingMissile',
+  'fugaArrow', 'indraArrow', 'moonlightArrow', 'roseArrow', 'phantomSniperPayoff1', 'coinRailgun', 'laserBolt', 'rocket', 'homingMissile',
   'heartVolley', 'promiseArrow', 'dialBullet', 'fountainFan', 'waterballBarrage', 'solsticeRay', 'frozenHowl', 'parallelVolley', 'butterflyBolts',
   'constellationBow', 'bullseyeGale', 'windHerald', 'windSheath', 'triplePop', 'quietShot', 'twinRail', 'whiteWaveAvalanche',
   // Higher stars of the first 100 heroes that are aimed by hand from the hero's side.
@@ -25,6 +25,8 @@ export const LONG_RANGE_FX: ReadonlySet<PixelFxId> = new Set<PixelFxId>([
   // Heroines' redrawn shots: the wind thrust and everything Sinon fires.
   'kingOfKnightsStar1', 'phantomSniperStar3', 'phantomSniperFinish', 'phantomSniperFinish2', 'phantomSniperFinish3',
   'kiMasterStar1', 'phoenixSaintStar1',
+  // Higher stars of the heroines of batch 9 that are fired from where the hero stands.
+  'cardCaptorFinish2', 'crimsonMagusFinish4', 'purpleMageFinish2', 'purpleMageFinish4', 'eternalElfFinish4', 'kingOfKnightsPayoff2',
   // Redrawn first ultimate that is a beam.
   'eternalElfStar1',
   // Redrawn first ultimates and finishers of heroes whose blow is sent from their own side.
@@ -43,7 +45,7 @@ export const LONG_RANGE_FX: ReadonlySet<PixelFxId> = new Set<PixelFxId>([
   'sunSaiyanStar4', 'kiMasterStar4', 'megaExplosion', 'circleTower', 'shrinkingSun', 'judgementHexes', 'spiralPyre', 'cruelSun', 'entei',
   'snapFlame', 'snapInferno', 'alchemistFlameStar2', 'alchemistFlameStar3', 'alchemistFlameStar4',
   'reincarnatedMageStar1', 'reincarnatedMageStar3', 'reincarnatedMageStar4', 'returnerMagicStar1', 'returnerMagicStar3', 'returnerMagicStar4',
-  'iceRainSmash', 'cumulonimbusCast', 'frostStar', 'hexWall', 'heavenlyCycle', 'fiveJewels', 'jewelZelretch', 'etherPrism',
+  'iceRainSmash', 'cumulonimbusCast', 'frostStar', 'hexWall', 'heavenlyCycle', 'fiveJewels', 'crimsonMagusPayoff3', 'etherPrism',
   'psychicCrush', 'esperChildStar1', 'blastHeroStar1', 'spiritHands', 'threefoldPull', 'esperChildStar2', 'esperChildStar3', 'esperChildStar4',
   'infinitySorcererStar2', 'infinitySorcererStar3', 'chainHunterStar3',
   'fireball', 'iceLance', 'boulder', 'grenade', 'energyDisc', 'rasenshuriken', 'destructoDisc',
