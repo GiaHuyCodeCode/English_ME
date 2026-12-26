@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { safeLocalStorageGet, safeLocalStorageSet } from '@/lib/local-store';
 import { createMic, createRecording, createTalk, listenLong, type Recognizer, type Talk, type VoiceRecorder } from '@/lib/speaking-session';
 import { useSpeechRecognition } from './useSpeechRecognition';
+import { LANGUAGE } from '@/lib/language';
 
 let globalAudioCtx: AudioContext | null = null;
 function getGlobalAudioContext() {
@@ -108,7 +109,7 @@ export function useSpeechRecorder() {
     safeLocalStorageSet(AUTO_STOP_KEY, String(seconds));
   }, []);
 
-  const speech = useSpeechRecognition('en-US');
+  const speech = useSpeechRecognition();
   const speechRef = useRef(speech);
   speechRef.current = speech;
   const [recording] = useState(() =>
@@ -145,7 +146,7 @@ const recognitionApi = () => (typeof window === 'undefined' ? undefined : (windo
 
 function newRecognizer(): Recognizer {
   const Api = recognitionApi();
-  return Object.assign(new Api(), { lang: 'en-US', continuous: true, interimResults: true, maxAlternatives: 1 });
+  return Object.assign(new Api(), { lang: LANGUAGE.locale, continuous: true, interimResults: true, maxAlternatives: 1 });
 }
 
 /** The microphone for one long answer: up to minutes, and it works without speech recognition too. */

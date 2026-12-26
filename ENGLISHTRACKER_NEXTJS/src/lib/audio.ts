@@ -1,3 +1,4 @@
+import { IS_ENGLISH, LANGUAGE } from './language';
 import { killed } from '../components/exercises/vocabulary-blocks/perf-flags';
 type Element = import('../components/exercises/vocabulary-blocks/pixel-fx-catalog').Element;
 const DEFAULT_HIT_TINT = { noise: 2600, wave: 'square' as OscillatorType, ping: 0 };
@@ -218,13 +219,13 @@ class AudioManager {
     const utt = new SpeechSynthesisUtterance(text);
     // Keep a reference: Safari may garbage-collect the utterance and then never fire its end event.
     this.utterance = utt;
-    const bestVoice = getBestEnglishVoice();
+    const bestVoice = getBestVoice();
     if (bestVoice) {
       utt.voice = bestVoice;
     }
 
     // Cấu hình để giọng đọc tự nhiên nhất có thể
-    utt.lang = 'en-US';
+    utt.lang = LANGUAGE.locale;
     utt.rate = rate;
     utt.pitch = 1.0; // Giọng tự nhiên
 
@@ -757,10 +758,22 @@ function perfNote(text: string) {
   } catch { }
 }
 
-export function getBestEnglishVoice(): SpeechSynthesisVoice | null {
+/**
+ * A device voice for Chinese or Japanese, or null: a voice of another language would read the text wrongly, so
+ * it is better to leave the choice to the browser through `utterance.lang`. Cantonese voices are left out.
+ */
+export function pickVoice<V extends { name: string; lang: string }>(voices: V[], locale: string): V | null {
+  const tag = (v: V) => v.lang.replace('_', '-').toLowerCase().replace(/^cmn/, 'zh');
+  const exact = voices.filter((v) => tag(v) === locale.toLowerCase());
+  const pool = exact.length ? exact : voices.filter((v) => tag(v).startsWith(locale.slice(0, 2)) && !/-(hk|mo)$/.test(tag(v)));
+  return pool.find((v) => /natural|enhanced|premium|google/i.test(v.name)) ?? pool[0] ?? null;
+}
+
+export function getBestVoice(): SpeechSynthesisVoice | null {
   if (typeof window === 'undefined' || !window.speechSynthesis) return null;
   const voices = window.speechSynthesis.getVoices();
   if (!voices.length) return null;
+  if (!IS_ENGLISH) return pickVoice(voices, LANGUAGE.locale);
 
   const preferredNames = [
     'Microsoft Aria Online (Natural) - English (United States)',

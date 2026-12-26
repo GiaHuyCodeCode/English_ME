@@ -1,3 +1,4 @@
+import { IS_ENGLISH } from './language';
 import type { DictationSentence } from './types';
 
 export type Clip = { url: string; start: number; end: number; videoId?: string };
@@ -30,6 +31,8 @@ export function sentenceClip(s?: DictationSentence): Clip | null {
   const end = Number(s.endTime);
   if (s.videoId && /^[\w-]{11}$/.test(s.videoId)) return end > start ? { url: `youtube:${s.videoId}`, start, end, videoId: s.videoId } : null;
   if (!isStoredAudio(s.audioUrl)) return null;
+  // The AI voices only speak English: on another server the device voice reads instead.
+  if (!IS_ENGLISH && s.voice) return null;
   return end > start ? { url: s.audioUrl as string, start, end } : null;
 }
 
@@ -44,6 +47,11 @@ export function wholeClip(sentences: DictationSentence[]): Clip | null {
   });
   if (!first || !continuous) return null;
   return { url: first.url, start: first.start, end: Math.max(...clips.map((c) => (c as Clip).end)), ...(first.videoId ? { videoId: first.videoId } : {}) };
+}
+
+/** Whether the whole passage can be heard. Without AI voices the device voice reads a lesson that has no video. */
+export function canPlayWhole(sentences: DictationSentence[]): boolean {
+  return wholeClip(sentences) !== null || (!IS_ENGLISH && sentences.length > 0 && sentences.every((s) => !s.videoId));
 }
 
 type MediaElement = Pick<HTMLAudioElement, 'play' | 'pause' | 'src' | 'currentTime' | 'playbackRate'>;

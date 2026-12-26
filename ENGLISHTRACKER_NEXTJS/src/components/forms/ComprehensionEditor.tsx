@@ -9,6 +9,7 @@ import { DEFAULT_PLAYS, lessonPlays } from '@/lib/listening-questions';
 import { fixedKind } from '@/lib/lesson-json';
 import { FIXED_OPTIONS } from '@/lib/quiz-json';
 import type { QuizQuestion } from '@/lib/types';
+import { IS_ENGLISH } from '@/lib/language';
 
 /** Changing the kind clears the answer: the options are no longer the same. */
 const changeKind = (q: QuizQuestion, kind: string): Partial<QuizQuestion> => {
@@ -30,7 +31,7 @@ export function ComprehensionEditor({ questions, onChange }: { questions: QuizQu
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-foreground">Câu hỏi nghe hiểu (tùy chọn)</h3>
-          <p className="text-xs text-muted-foreground">Học viên nghe cả đoạn rồi trả lời trước khi nghe chép. Bài dùng giọng AI thì cần tạo giọng đọc cho cả bài.</p>
+          <p className="text-xs text-muted-foreground">Học viên nghe cả đoạn rồi trả lời trước khi nghe chép.{IS_ENGLISH ? ' Bài dùng giọng AI thì cần tạo giọng đọc cho cả bài.' : ''}</p>
         </div>
         {questions.length > 0 && (
           <label className="space-y-1 text-xs font-medium">
