@@ -14,5 +14,12 @@
   { "typed": "ticket", "answer": "tickets", "ok": false },
   { "typed": "Whitfeld", "answer": "Whitfield", "ok": false },
   { "typed": "seven pounds", "answer": "seven", "ok": false },
-  { "typed": " ", "answer": "seven", "ok": false }
+  { "typed": " ", "answer": "seven", "ok": false },
+  { "typed": "喝茶", "answer": "喝茶。", "ok": true },
+  { "typed": "喝水", "answer": "喝茶", "ok": false },
+  { "typed": "水", "answer": "茶", "ok": false },
+  { "typed": "がくせいです。", "answer": "がくせいです", "ok": true },
+  { "typed": "ｺｰﾋｰ！", "answer": "コーヒー", "ok": true },
+  { "typed": "seven。", "answer": "seven", "ok": true },
+  { "typed": "。", "answer": "茶", "ok": false }
 ]

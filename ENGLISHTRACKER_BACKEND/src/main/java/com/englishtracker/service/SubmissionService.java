@@ -2,6 +2,7 @@ package com.englishtracker.service;
 
 import com.englishtracker.common.ApiException;
 import com.englishtracker.common.DateTimeUtils;
+import com.englishtracker.common.Cjk;
 import com.englishtracker.common.DictationWords;
 import com.englishtracker.common.FuzzyMatchUtils;
 import com.englishtracker.dto.SubmissionDtos.*;
@@ -745,8 +746,8 @@ public class SubmissionService {
 
     /** "$15" is not "£15", although they compare alike once punctuation is dropped. A missing symbol is fine. */
     private static boolean otherMoney(String answer, String typed) {
-        String a = answer.replaceAll("[^£$€]", "");
-        String b = typed == null ? "" : typed.replaceAll("[^£$€]", "");
+        String a = Cjk.foldWidth(answer).replaceAll("[^£$€]", "");
+        String b = typed == null ? "" : Cjk.foldWidth(typed).replaceAll("[^£$€]", "");
         return !a.isEmpty() && !b.isEmpty() && a.charAt(0) != b.charAt(0);
     }
 
@@ -760,13 +761,21 @@ public class SubmissionService {
 
     /** Same rule as `normalizeGapAnswer` in the web app. Apostrophes, hyphens and accents count, so "its" is not "it's". */
     private static String normalizeGapAnswer(String s) {
-        return s.replaceAll("[\\u2018\\u2019]", "'").toLowerCase(Locale.ROOT)
-                .replaceAll("[ \t\n\r\\u00a0]+", " ").replaceAll("[ .!?]+$", "").trim();
+        String text = Cjk.foldWidth(s).replaceAll("[\\u2018\\u2019]", "'").toLowerCase(Locale.ROOT);
+        // In Chinese and Japanese neither punctuation nor spaces count.
+        if (Cjk.has(text)) return text.replaceAll("[\\p{P}\\p{Z}\\s]", "");
+        return text.replaceAll("[ \t\n\r\\u00a0]+", " ").replaceAll("[ .!?\\u3002]+$", "").trim();
     }
 
-    /** Same rule as `normalizeAnswer` in the web app: lower case, letters and digits only, single spaces. */
+    /**
+     * Same rule as `normalizeAnswer` in the web app: lower case, letters and digits only, single spaces.
+     * Chinese and Japanese keep their characters, and spaces do not count there.
+     */
     static String normalizeAnswer(String s) {
-        return s == null ? "" : s.toLowerCase().replaceAll("[^\\p{L}\\p{N}\\s]", "").replaceAll("\\s+", " ").trim();
+        if (s == null) return "";
+        String text = Cjk.foldWidth(s).toLowerCase();
+        if (Cjk.has(text)) return text.replaceAll("[^\\p{L}\\p{N}\\p{M}]", "");
+        return text.replaceAll("[^\\p{L}\\p{N}\\s]", "").replaceAll("\\s+", " ").trim();
     }
 
     private double toDouble(Object v) {

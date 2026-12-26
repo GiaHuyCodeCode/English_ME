@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { alignDictation, buildDictationHint, canonicalWords, describeErrors } from '../lib/dictation-scoring.ts';
+import { answerMatches, normalizeAnswer } from '../lib/listening-questions.ts';
+import { gapAnswerMatches } from '../lib/quiz-json.ts';
 
 // The server runs the same file (CjkScoringTest.java).
 const cases = JSON.parse(readFileSync(new URL('../../../ENGLISHTRACKER_BACKEND/src/test/resources/cjk-word-cases.json', import.meta.url), 'utf8'));
@@ -28,4 +30,15 @@ test('the hint never shows a character that was not typed right', () => {
   assert.equal(buildDictationHint('コーヒーを飲みます。', 'コーヒー', 1), 'コーヒー*****。');
   assert.equal(buildDictationHint('我喜欢 Python。', '我喜欢', 1), '我喜欢P*****。');
   assert.equal(buildDictationHint('「你好」', '你好吗', 1), 'Em gõ thừa từ "吗" ở cuối câu.');
+});
+
+const gaps = JSON.parse(readFileSync(new URL('../../../ENGLISHTRACKER_BACKEND/src/test/resources/cjk-answer-cases.json', import.meta.url), 'utf8'));
+
+test('typed answers keep their Chinese and Japanese characters', () => {
+  for (const c of gaps.gap) assert.equal(gapAnswerMatches({ answer: c.answer }, c.typed), c.ok, JSON.stringify(c));
+  for (const c of gaps.choice) {
+    assert.equal(answerMatches({ kind: 'choice', options: [], answer: c.answer }, c.typed), c.ok, JSON.stringify(c));
+  }
+  assert.equal(normalizeAnswer(' 我 喜欢。 '), '我喜欢');
+  assert.equal(normalizeAnswer('Đi  học!'), 'đi học');
 });

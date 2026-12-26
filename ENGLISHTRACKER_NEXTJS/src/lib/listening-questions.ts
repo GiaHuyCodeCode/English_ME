@@ -1,12 +1,20 @@
+import { foldWidth, hasCjk } from './cjk';
 import { alignDictation } from './dictation-scoring';
 import { isTyped } from './quiz-json';
 import type { QuizQuestion } from './types';
 
 export const DEFAULT_PLAYS = 2;
 
-/** Same rule as `normalizeAnswer` in SubmissionService.java: lower case, letters and digits only, single spaces. */
+const NOT_IN_CJK = new RegExp('[^\\p{L}\\p{N}\\p{M}]', 'gu');
+
+/**
+ * Same rule as `normalizeAnswer` in SubmissionService.java: lower case, letters and digits only, single spaces.
+ * Chinese and Japanese keep their characters, and spaces do not count there.
+ */
 export function normalizeAnswer(s: string | null | undefined): string {
-  return (s ?? '').toLowerCase().replace(/[^a-z0-9\s\u00c0-\u024f\u1e00-\u1eff]/g, '').replace(/\s+/g, ' ').trim();
+  const text = foldWidth(s ?? '').toLowerCase();
+  if (hasCjk(text)) return text.replace(NOT_IN_CJK, '');
+  return text.replace(/[^a-z0-9\s\u00c0-\u024f\u1e00-\u1eff]/g, '').replace(/\s+/g, ' ').trim();
 }
 
 const currency = (s: string) => /[£$€]/.exec(s)?.[0];

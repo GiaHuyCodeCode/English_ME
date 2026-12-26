@@ -1,3 +1,4 @@
+import { foldWidth, hasCjk } from './cjk';
 import { sentenceAccuracy, sentenceMatches } from './sentence-scoring';
 import type { QuizQuestion } from './types';
 
@@ -37,12 +38,17 @@ export function cleanOptionText(option: string | undefined, letter: string): str
   return option.trim().replace(new RegExp(`^(\\(${letter}\\)|${letter}\\s*[.\\-/):])\\s*`, 'i'), '');
 }
 
+const CJK_IGNORED = new RegExp('[\\p{P}\\s]', 'gu');
+
 /**
  * Same rule as `normalizeGapAnswer` in SubmissionService.java. Stricter than `normalizeAnswer` for listening:
  * apostrophes, hyphens and accents count, so "its" is not "it's".
  */
 function normalizeGapAnswer(s: string): string {
-  return s.replace(/[\u2018\u2019]/g, "'").toLowerCase().replace(/[ \t\n\r\u00a0]+/g, ' ').replace(/[ .!?]+$/, '').trim();
+  const text = foldWidth(s).replace(/[\u2018\u2019]/g, "'").toLowerCase();
+  // In Chinese and Japanese neither punctuation nor spaces count.
+  if (hasCjk(text)) return text.replace(CJK_IGNORED, '');
+  return text.replace(/[ \t\n\r\u00a0]+/g, ' ').replace(/[ .!?\u3002]+$/, '').trim();
 }
 
 export function gapAnswerMatches(q: Pick<QuizQuestion, 'answer' | 'accept'>, typed: string): boolean {
