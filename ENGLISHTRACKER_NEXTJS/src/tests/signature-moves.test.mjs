@@ -174,11 +174,6 @@ test('the pilot signature moves paint pixels across their whole life', () => {
 
 /** Star payoffs that have no newer picture to take their place: each is drawn for that hero and stays as its ultimate's blow. */
 const KEPT_PAYOFF = {
-  frost_demon_maid: { 2: 'oniFlail' },
-  frost_spirit: { 4: 'icicleCathedral' },
-  ice_general: { 4: 'mahapadmaFreeze' },
-  snow_dancer: { 4: 'hakkaTogame' },
-  oni_princess: { 1: 'thunderBagua', 2: 'getsuga' },
   giant_maiden: { 2: 'gideonQuake' },
   slug_hokage: { 2: 'byakugoImpact' },
   obsidian_guardian: { 4: 'ginnungagapWall' },
