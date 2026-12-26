@@ -47,6 +47,7 @@ import { YoutubeEmbed } from '@/components/exercises/YoutubeEmbed';
 import { ComprehensionStage } from '@/components/exercises/ComprehensionStage';
 import { gradeComprehension, lessonPlays, usableQuestions } from '@/lib/listening-questions';
 import { ReviewSplit } from '@/components/review/ReviewSplit';
+import { RetryMistakesLink } from '@/components/review/RetryMistakesLink';
 import { LessonWords } from '@/components/review/LessonWords';
 import { DictationSentenceReview } from '@/components/exercises/DictationSentenceReview';
 import { AudioBlockedNotice, DeviceVoiceNotice } from '@/components/exercises/DeviceVoiceNotice';
@@ -94,6 +95,7 @@ function ResultScreen({
   leaderboard,
   currentStudentName,
   onOpenLeaderboard,
+  retry,
 }: {
   info: LessonInfo;
   sentences: DictationSentence[];
@@ -103,6 +105,7 @@ function ResultScreen({
   leaderboard?: AssignmentLeaderboardResponse | null;
   currentStudentName?: string;
   onOpenLeaderboard?: () => void;
+  retry?: React.ReactNode;
 }) {
   const perfect = sentences.filter((s) => (results.find((r) => String(r.sentenceId) === String(s.id))?.accuracy ?? 0) >= 100).length;
 
@@ -127,6 +130,7 @@ function ResultScreen({
           {comprehension && ` Nghe hiểu đúng ${comprehension.correct}/${comprehension.total} câu.`}
         </p>
       </div>
+      {retry}
       <DictationSentenceReview sentences={sentences} results={results} />
       <LessonWords info={info} />
     </ReviewSplit>
@@ -532,6 +536,7 @@ function DictationExercisePageContent() {
             leaderboard={leaderboard}
             currentStudentName={studentName}
             onOpenLeaderboard={isPractice ? undefined : () => setShowLeaderboardModal(true)}
+            retry={<RetryMistakesLink submission={savedSubmission} assignment={assignment} />}
           />
       ) : needsComp ? (
         <ComprehensionStage sentences={sentences} questions={questions} plays={lessonPlays(assignment.questions)} onFinish={setCompAnswers} />

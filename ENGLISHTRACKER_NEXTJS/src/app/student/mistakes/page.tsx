@@ -33,14 +33,19 @@ function MistakesContent() {
   /** Null while loading. A round never changes once it is shown, so late data cannot swap the question being answered. */
   const [items, setItems] = useState<Mistake[] | null>(null);
   const [round, setRound] = useState(0);
+  /** Set when a result screen sent the learner here for one lesson. */
+  const lesson = useRef<string | undefined>(undefined);
+  const due = () => getDueMistakes(currentStudentName(), lesson.current);
+  const all = () => getMistakes(currentStudentName(), lesson.current);
 
   useEffect(() => {
     seedIfEmpty();
     const who = currentStudentName();
     setName(who);
-    if (getMistakes(who).length) return setItems(getDueMistakes(who));
+    lesson.current = new URLSearchParams(window.location.search).get('bai') ?? undefined;
+    if (getMistakes(who, lesson.current).length) return setItems(getDueMistakes(who, lesson.current));
     let active = true;
-    const load = () => { if (active) setItems(getDueMistakes(currentStudentName())); };
+    const load = () => { if (active) setItems(getDueMistakes(currentStudentName(), lesson.current)); };
     void hydrateFromBackend().then(load, load);
     return () => { active = false; };
   }, []);
@@ -65,9 +70,9 @@ function MistakesContent() {
         ) : items.length === 0 ? (
           <EmptyState
             icon={<CheckCircle2 className="h-5 w-5" />}
-            title={getMistakes().length ? 'Hôm nay em đã làm đúng hết' : 'Không có câu nào cần làm lại'}
-            description={getMistakes().length
-              ? `Còn ${getMistakes().length} câu cần đúng thêm một ngày nữa. Ngày mai quay lại nhé.`
+            title={all().length ? 'Hôm nay em đã làm đúng hết' : 'Không có câu nào cần làm lại'}
+            description={all().length
+              ? `Còn ${all().length} câu cần đúng thêm một ngày nữa. Ngày mai quay lại nhé.`
               : 'Câu hỏi hoặc câu viết em làm sai trong bài học sẽ vào sổ này.'}
             action={<Button variant="secondary" className="min-h-11" onClick={leave}>Về trang tự luyện</Button>}
           />
@@ -76,8 +81,8 @@ function MistakesContent() {
             key={round}
             items={items}
             onResult={(item, correct) => rememberAnswer(name || currentStudentName(), item, correct)}
-            countLeft={() => ({ due: getDueMistakes().length, all: getMistakes().length })}
-            onAgain={() => { setItems(getDueMistakes()); setRound((n) => n + 1); }}
+            countLeft={() => ({ due: due().length, all: all().length })}
+            onAgain={() => { setItems(due()); setRound((n) => n + 1); }}
             onLeave={leave}
           />
         )}

@@ -27,6 +27,7 @@ import {
 } from '@/lib/local-store';
 import { quizAnswerMatches } from '@/lib/quiz-json';
 import { clearAssignmentDraft, clearDraftText } from '@/lib/draft-store';
+import { RetryMistakesLink } from '@/components/review/RetryMistakesLink';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { getPracticeAvailability, NEEDS_NETWORK_LABEL } from '@/lib/offline';
 import { isAssignmentVisibleToStudent } from '@/lib/quest-map';
@@ -629,6 +630,8 @@ function ExercisePageContent() {
           {isPractice && !result && (
             <PracticeNotice />
           )}
+
+          {!isPractice && <RetryMistakesLink submission={displayResult} assignment={assignment} />}
 
           {!hasValidContent ? (
             <EmptyState

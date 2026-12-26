@@ -123,3 +123,13 @@ export function collectMistakes(
   }
   return items;
 }
+
+/** What one piece of work sends to the mistake book and the listening book, for the link on its result screen. */
+export function wrongToRedo(sub: Submission, assignment: Assignment, { done = {}, day = '' }: { done?: MistakeLog; day?: string } = {}) {
+  return {
+    questions: collectMistakes([sub], [assignment], { done, limit: Infinity }).filter((m) => !m.days.includes(day)).length,
+    sentences: assignment.type === 'dictation' && !sub.isTeacherSynced
+      ? jsonList<{ studentText?: string; accuracy?: number }>(sub.dictationResults).filter((r) => r.studentText && (r.accuracy ?? 0) < 100).length
+      : 0,
+  };
+}
