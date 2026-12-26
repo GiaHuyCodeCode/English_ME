@@ -637,7 +637,7 @@ public class VocabularySessionService {
         }
         boolean test = "test".equals(mode);
         Set<String> words = new HashSet<>();
-        for (VocabCardDto card : cards) words.add(normalize(card.word()));
+        for (VocabCardDto card : cards) words.add(VocabCardFormat.normalize(card.word()));
         List<SessionAnswerResult> results = new ArrayList<>();
         for (VocabCardDto card : cards) {
             List<String> attempts = attemptsByCard.get(card.id());
@@ -645,18 +645,18 @@ public class VocabularySessionService {
                     || attempts.stream().anyMatch(a -> a == null || a.isBlank())) {
                 throw invalid("Invalid attempts for this session.");
             }
-            String first = normalize(attempts.get(0));
+            String first = VocabCardFormat.normalize(attempts.get(0));
             String last = attempts.get(attempts.size() - 1).trim();
-            String expected = normalize(card.word());
+            String expected = VocabCardFormat.normalize(card.word());
             if (!test) {
                 // The form that fills the blank ("designated") is as right as the base word, and is recorded as the word.
                 String form = VocabCardFormat.answer(card);
                 if (first.equals(form)) first = expected;
-                if (normalize(last).equals(form)) last = card.word();
+                if (VocabCardFormat.normalize(last).equals(form)) last = card.word();
             }
             if (test && !words.contains(first)) throw invalid("Choice is outside this session's word set.");
             boolean isCorrect = first.equals(expected);
-            boolean corrected = !isCorrect && !test && normalize(last).equals(expected);
+            boolean corrected = !isCorrect && !test && VocabCardFormat.normalize(last).equals(expected);
             results.add(new SessionAnswerResult(card.id(), card.word(), last, isCorrect, corrected, attempts.size(),
                     card.word(), srsRating(card, words, first, isCorrect, corrected, hinted.contains(card.id()))));
         }

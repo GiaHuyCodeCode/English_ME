@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * The 2026 vocabulary card format. A card posted in it is stored with the fields every screen already reads
@@ -67,11 +69,27 @@ final class VocabCardFormat {
         return card.get("detail") instanceof Map<?, ?> detail && !detail.isEmpty() ? (Map<String, Object>) detail : null;
     }
 
-    /** The form of the word its example needs, normalized; the word itself on an old card. */
+    private static final Pattern BLANK = Pattern.compile("_{2,}([a-z]*)", Pattern.CASE_INSENSITIVE);
+
+    /**
+     * The form of the word its example needs, normalized. An old card stores none, so it is read off the example the
+     * way {@code toTypingCard} in vocab-card.ts does (shared cases: accepted-form-cases.json).
+     */
     static String answer(VocabCardDto card) {
-        Object answer = card.detail() == null ? null : card.detail().get("answer");
-        String text = answer instanceof String form && !form.isBlank() ? form : card.word();
-        return text.trim().toLowerCase(Locale.ROOT);
+        if (card.detail() != null && card.detail().get("answer") instanceof String form && !form.isBlank()) {
+            return normalize(form);
+        }
+        String word = normalize(card.word());
+        String example = card.example() == null ? "" : card.example();
+        Matcher blank = BLANK.matcher(example);
+        if (blank.find()) return word + blank.group(1).toLowerCase(Locale.ROOT);
+        Matcher spelled = Pattern.compile("\\b" + Pattern.quote(word) + "[a-z]*", Pattern.CASE_INSENSITIVE).matcher(example);
+        return spelled.find() ? normalize(spelled.group()) : word;
+    }
+
+    /** Trimmed, single-spaced, lower case: how the typing screen compares answers. */
+    static String normalize(String text) {
+        return text.trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
     }
 
     private static boolean isEmpty(Object value) {
