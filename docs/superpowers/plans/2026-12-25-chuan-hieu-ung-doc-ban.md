@@ -20,7 +20,7 @@ Yêu cầu của người dùng (25/12/2026): cải tiến tới khi mọi chiê
 
 ## Tiến độ B3
 
-Đợt = mục "Đợt N" trong bảng nhận diện. Đã gộp: đợt 1–7. Đang làm: 8, 9, 10.
+Đợt = mục "Đợt N" trong bảng nhận diện. Đã gộp: đợt 1–10 (150/150 hero qua vòng 1), test 1148/1148. Đang làm: B4, ba nhóm (đợt 1–3, 4–7, 8–10).
 
 Làm lại ở B4 (đợt 1): đòn kết và ulti ★2–★4 mới soi một lượt; kỹ thuật ★2–★4 còn dùng hình đòn thường; Maka Chop, Fire Gun và Fireflies của Ace chưa rõ nhận diện.
 
@@ -31,6 +31,12 @@ Làm lại ở B4 (đợt 6): Senku, Rimuru, Mustang nhiều đòn thường dù
 Làm lại ở B4 (đợt 5): đòn kết và ulti ★2–★4 mới soi một lượt; đòn kết ★2–★4 còn là đòn kết ★1 chồng hình kỹ thuật cũ; đo lại chi phí Strike (3,8–5,9 ms).
 
 Làm lại ở B4 (đợt 7): mở đầu ulti mờ/trống; nhiều đòn ★2–★4 dùng chung hình; finisher Murim Log, Desir còn một khuôn; Rukia ulti ★1 sơ sài; hình ném mới chưa làm hero lùi; Rukia, Yamato chưa vẽ đòn thường mới.
+
+Làm lại ở B4 (đợt 8): đa số chiêu ★2–★4 còn dùng hình đòn thường; ulti ★3 còn đơn giản (promiseArrow, silverHand, iceRainSmash, purifyingSpring); đòn flick của Tsunade khó đoán.
+
+Làm lại ở B4 (đợt 9): đòn thường cũ, ulti ★1, đòn kết ★1 mới soi một phần; phần dẫn ulti ★2–★4 còn dùng hình đòn thường; payoff có sẵn chưa soi.
+
+Làm lại ở B4 (đợt 10): vài ulti còn khoảng trống trước payoff; payoff ★3–★4 khó đoán (Megumin, Ai, bamboo); đòn kết Raiden và một số đòn kết ★2–★4 là hình cũ chồng hình mới; payoff mới chưa có muzzle riêng.
 
 ## Kiểm tra
 
