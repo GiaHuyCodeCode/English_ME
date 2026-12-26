@@ -32,7 +32,7 @@ export const PFX_MUZZLE: Readonly<Partial<Record<PixelFxId, FxMuzzle>>> = {
   dungeonFarmerFinish: m(-108, -74),
   heroAcademyStar2: m(-84, -60, 0),
   zoltraakRay: m(-76, -60, 56),
-  soulTrackVolley: m(-64, -48, 56),
+  purpleMagePayoff1: m(-64, -48, 56),
   moeTriBeam: m(-54, -26, 48),
   meroBeam: m(-76, -62, 40),
   arcaneBeam: m(0, 14),

@@ -7,7 +7,7 @@ import { heroUltiAt } from './ulti-evolution';
 
 export const LONG_RANGE_FX: ReadonlySet<PixelFxId> = new Set<PixelFxId>([
   // Beams and energy waves.
-  'kamehameha', 'finalFlash', 'kiBeam', 'arcaneBeam', 'zoltraakRay', 'soulTrackVolley', 'moeTriBeam', 'meroBeam', 'shinsuThornBeam',
+  'kamehameha', 'finalFlash', 'kiBeam', 'arcaneBeam', 'zoltraakRay', 'purpleMagePayoff1', 'moeTriBeam', 'meroBeam', 'shinsuThornBeam',
   'slayerWave', 'concertWave', 'hollowPurple', 'lapseBlue', 'kiSphere',
   // Cast from where the hero stands: the domain opens around both fighters.
   'unlimitedVoid',
