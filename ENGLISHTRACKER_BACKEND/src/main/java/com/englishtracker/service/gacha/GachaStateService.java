@@ -68,11 +68,13 @@ public class GachaStateService {
             if (cfg.animeEnabled().contains(work)) shop.add(entry(ScopeType.ANIME, work, ownedIds, false));
         }
         boolean goalToday = day.equals(g.day());
+        // The stored count only moves when a goal is reached, so a missed day is noticed here.
+        boolean streakAlive = g.lastDay() != null && !g.lastDay().isBefore(day.minusDays(1));
         return new StateView(coins.balance(student), cards,
                 s.pity(), s.pityScope(),
                 day.equals(s.bagsDay()) ? s.bagsToday() : 0,
                 s.starterLeft(), s.freeKhamPha(), s.freeThuong(),
-                new GoalView(goalToday ? g.words() : 0, DailyGoalService.GOAL_WORDS, goalToday && g.claimed(), g.streak()),
+                new GoalView(goalToday ? g.words() : 0, DailyGoalService.GOAL_WORDS, goalToday && g.claimed(), streakAlive ? g.streak() : 0),
                 shop, new ConfigView(cfg.factMode(), weekly, cfg.animeEnabled(), cfg.coins()), store.loadPlayStyle(student), loginBag);
     }
 

@@ -22,6 +22,7 @@ import { LobbyTour } from '@/components/onboarding/LobbyTour';
 import { buildHeroGateRedirect, isHeroGateBlocked } from '@/lib/hero-gate';
 import { getActiveOnboardingStudentId, hydrateOnboardingFromLocal } from '@/lib/onboarding/store';
 import { StationArt } from './LobbyProps';
+import { DailyGoalBar } from './DailyGoalBar';
 import { NextMissionHeroCard } from './NextMissionHeroCard';
 import { orderMissions, readLobbySchedule } from '@/lib/lobby-schedule';
 import { listDraftAssignmentIds } from '@/lib/draft-store';
@@ -559,6 +560,9 @@ export function QuestLobby() {
           )}
         </section>
       )}
+
+      {/* An empty shop list means the wallet has not arrived yet: show nothing rather than a false 0. */}
+      {gachaEnabled() && isOnlineStudent && wallet.shop.length > 0 && <DailyGoalBar goal={wallet.goal} />}
 
       {online && heroMission && !heroGateBlocked && !isOfflineGuest(currentUser) && (
         <div className={styles.nowCard}>
