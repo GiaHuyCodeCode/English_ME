@@ -131,3 +131,34 @@ test('daily progress: the class daily review deck is not in the target of a pers
   });
   assert.deepEqual(Object.fromEntries(rows.map((r) => [r.name, r.target])), { Cu: 2, Moi: 1, Muon: 0 });
 });
+
+test('a student who only does their daily review is not absent', () => {
+  const input = {
+    day: '2026-12-14', toDay, studentNames: ['An'], assignments: [],
+    submissions: [s('An', '1', '2026-12-09T09:00:00')],
+  };
+  assert.deepEqual(buildAttentionList(input).map((r) => r.reasons), [['Vắng 5 ngày']]);
+  assert.deepEqual(buildAttentionList({ ...input, reviewRuns: [{ studentName: 'An', completedAt: '2026-12-13T09:00:00' }] }), []);
+  // A review after the viewed day does not count for that day.
+  assert.equal(buildAttentionList({ ...input, reviewRuns: [{ studentName: 'An', completedAt: '2026-12-15T09:00:00' }] }).length, 1);
+  // A student with reviews only has studied, so is never "has not submitted anything".
+  assert.deepEqual(buildAttentionList({
+    ...input, submissions: [], assignments: [a('1', '2026-12-13T08:00:00')],
+    reviewRuns: [{ studentName: 'An', completedAt: '2026-12-14T09:00:00' }],
+  }), []);
+});
+
+test('a student who attends but averages below 50 over recent work is flagged', () => {
+  const at = (d, score, extra) => s('An', `x${d}`, `2026-12-${d}T09:00:00`, { score, ...extra });
+  const run = (submissions) => buildAttentionList({ day: '2026-12-14', toDay, studentNames: ['An'], assignments: [], submissions })
+    .flatMap((r) => r.reasons);
+  assert.deepEqual(run([at(12, 40), at(13, 45), at(14, 50)]), ['Điểm thấp (TB 45)']);
+  assert.deepEqual(run([at(12, 50), at(13, 50), at(14, 50)]), [], '50 is not below 50');
+  assert.deepEqual(run([at(13, 10), at(14, 10)]), [], 'fewer than 3 scored submissions');
+  assert.deepEqual(run([at(13, 10), at(14, 10), at(12, 0, { durationMs: 0 }), at(11, 0, { isTeacherSynced: true })]), [], 'fake rows are not scores');
+  // Only the 5 latest count: old bad scores do not outlive a recovery.
+  assert.deepEqual(run([at('05', 0), at('06', 0), at(10, 60), at(11, 60), at(12, 60), at(13, 60), at(14, 60)]), []);
+  assert.deepEqual(buildAttentionList({
+    day: '2026-12-31', toDay, studentNames: ['An'], assignments: [], submissions: [at('01', 0), at('02', 0), at('03', 0)],
+  }).flatMap((r) => r.reasons), ['Vắng 28 ngày'], 'scores older than the debt window are not recent');
+});

@@ -5,6 +5,12 @@ export const ABSENT_DAYS_THRESHOLD = 2;
 export const DEBT_THRESHOLD = 2;
 /** Only assignments given within this many days before the viewed day can count as debt. */
 export const DEBT_WINDOW_DAYS = 14;
+/** A student who comes but keeps failing: the average of their latest scores is below this. */
+export const LOW_SCORE_THRESHOLD = 50;
+/** Fewer scored submissions than this say nothing yet. */
+export const LOW_SCORE_MIN_COUNT = 3;
+/** How many of the latest submissions (within DEBT_WINDOW_DAYS) the average is taken over. */
+export const LOW_SCORE_RECENT_COUNT = 5;
 
 export interface AttentionRow {
   name: string;
@@ -18,7 +24,9 @@ export interface AttentionRow {
 interface Input {
   studentNames: string[];
   assignments: Pick<Assignment, 'id' | 'title' | 'type' | 'createdAt' | 'dueDate' | 'isHidden' | 'isScheduled'>[];
-  submissions: Pick<Submission, 'studentName' | 'assignmentId' | 'assignmentTitle' | 'submittedAt' | 'durationMs' | 'isTeacherSynced'>[];
+  submissions: Pick<Submission, 'studentName' | 'assignmentId' | 'assignmentTitle' | 'submittedAt' | 'durationMs' | 'isTeacherSynced' | 'score'>[];
+  /** Finished due-word reviews; a student who did one was there that day. */
+  reviewRuns?: ReviewRun[];
   /** Viewed day, YYYY-MM-DD. */
   day: string;
   toDay: (iso: string) => string;
@@ -34,10 +42,10 @@ function dayNumber(ymd: string): number {
 }
 
 /**
- * Students who need the teacher's attention on a given day: absent for 2+ days or owing 2+ assignments.
- * Absence counts only real work (not teacher-synced rows, duration > 0); debt uses the student's own "done" rule.
+ * Students who need the teacher's attention on a given day: absent for 2+ days, owing 2+ assignments, or scoring low.
+ * Absence and scores count only real work (not teacher-synced rows, duration > 0; reviews count as being there); debt uses the student's own "done" rule.
  */
-export function buildAttentionList({ studentNames, assignments, submissions, day, toDay, personalMode = false, joinedAt = {} }: Input): AttentionRow[] {
+export function buildAttentionList({ studentNames, assignments, submissions, day, toDay, personalMode = false, joinedAt = {}, reviewRuns = [] }: Input): AttentionRow[] {
   const today = dayNumber(day);
   const real = submissions.filter(
     (s) => !s.isTeacherSynced && Number(s.durationMs) > 0 && dayNumber(toDay(s.submittedAt)) <= today
@@ -51,7 +59,11 @@ export function buildAttentionList({ studentNames, assignments, submissions, day
     const owedOpts = { personal: personalMode, joinedAt: joinedAt[name] };
     const owed = given.filter((a) => isLessonOwed(a, owedOpts, toDay));
     const mine = real.filter((s) => s.studentName === name);
-    const last = mine.reduce((max, s) => Math.max(max, dayNumber(toDay(s.submittedAt))), -Infinity);
+    const studied = [
+      ...mine.map((s) => s.submittedAt),
+      ...reviewRuns.filter((r) => r.studentName === name).map((r) => r.completedAt),
+    ].map((iso) => dayNumber(toDay(iso))).filter((n) => n <= today);
+    const last = studied.reduce((max, n) => Math.max(max, n), -Infinity);
     const daysAbsent = Number.isFinite(last) ? today - last : null;
     // "Done" follows the student's own page: any submission of that student counts, matched by id or title,
     // including teacher-synced rows and lessons recorded without a duration.
@@ -76,6 +88,13 @@ export function buildAttentionList({ studentNames, assignments, submissions, day
     if (longEnoughHere && daysAbsent === null && marked.length === 0 && owed.length > 0) reasons.push('Chưa nộp bài nào');
     else if (longEnoughHere && daysAbsent !== null && daysAbsent >= ABSENT_DAYS_THRESHOLD) reasons.push(`Vắng ${daysAbsent} ngày`);
     if (debts.length >= DEBT_THRESHOLD) reasons.push(`Nợ ${debts.length} bài`);
+    const scores = mine
+      .filter((s) => Number.isFinite(s.score) && today - dayNumber(toDay(s.submittedAt)) <= DEBT_WINDOW_DAYS)
+      .sort((a, b) => Date.parse(b.submittedAt) - Date.parse(a.submittedAt))
+      .slice(0, LOW_SCORE_RECENT_COUNT)
+      .map((s) => Number(s.score));
+    const average = scores.reduce((sum, x) => sum + x, 0) / scores.length;
+    if (scores.length >= LOW_SCORE_MIN_COUNT && average < LOW_SCORE_THRESHOLD) reasons.push(`Điểm thấp (TB ${Math.floor(average)})`);
     if (reasons.length === 0) continue;
 
     rows.push({ name, daysAbsent, debtCount: debts.length, debtTitles: debts.map((a) => a.title), reasons });
