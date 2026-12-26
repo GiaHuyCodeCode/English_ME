@@ -27,7 +27,7 @@ import {
   safeLocalStorageSet,
   seedIfEmpty,
 } from '@/lib/local-store';
-import { clearAssignmentDraft, markAssignmentDraft } from '@/lib/draft-store';
+import { clearAssignmentDraft, clearDraftText, markAssignmentDraft, readAnswerDraft, saveAnswerDraft } from '@/lib/draft-store';
 import { isAssignmentVisibleToStudent } from '@/lib/quest-map';
 import { cn, generateUUID } from '@/lib/utils';
 import { createSubmitKey } from '@/lib/submit-key';
@@ -39,7 +39,7 @@ import { RaceTrackLeaderboard } from '@/components/ui/RaceTrackLeaderboard';
 import { PracticeNotice } from '@/components/ui/PracticeNotice';
 import { ExerciseTimer } from '@/components/ui/ExerciseTimer';
 import { alignDictation, buildDictationHint, describeErrors } from '@/lib/dictation-scoring';
-import { parseSentences, wholeClip } from '@/lib/lesson-audio';
+import { canPlayWhole, parseSentences } from '@/lib/lesson-audio';
 import { readLessonInfo } from '@/lib/lesson-json';
 import type { LessonInfo } from '@/lib/types';
 import { useSentenceAudio } from '@/hooks/useSentenceAudio';
@@ -47,6 +47,7 @@ import { YoutubeEmbed } from '@/components/exercises/YoutubeEmbed';
 import { ComprehensionStage } from '@/components/exercises/ComprehensionStage';
 import { gradeComprehension, lessonPlays, usableQuestions } from '@/lib/listening-questions';
 import { ReviewSplit } from '@/components/review/ReviewSplit';
+import { RetryMistakesLink } from '@/components/review/RetryMistakesLink';
 import { LessonWords } from '@/components/review/LessonWords';
 import { DictationSentenceReview } from '@/components/exercises/DictationSentenceReview';
 import { AudioBlockedNotice, DeviceVoiceNotice } from '@/components/exercises/DeviceVoiceNotice';
@@ -63,9 +64,24 @@ import { buildHeroGateRedirect } from '@/lib/hero-gate';
 import { TowerAudioMeter } from '@/components/exercises/TowerAudioMeter';
 import { playAttackSfx, playDamageSfx } from '@/lib/game-sfx';
 import { Skeleton } from '@/components/ui/skeleton';
+import { LANGUAGE } from '@/lib/language';
+import { isComposing } from '@/lib/text-input';
 
 /** The first check of a sentence decides its score; later tries only finish the sentence. */
 type FirstTry = { text: string; accuracy: number; errors: string[] };
+
+/** Unfinished work kept over a reload: sentences were already marked, so starting over would be a free retake. */
+type DictationDraft = {
+  firstTries: (FirstTry | null)[];
+  attempts: number[];
+  replays: (number | null)[];
+  completed: number[];
+  index: number;
+  comprehension: Record<number, string> | null;
+  elapsedMs: number;
+};
+
+const draftContent = (sentences: DictationSentence[], questions: unknown) => [sentences.map((s) => [s.id, s.text]), questions ?? null];
 
 function averageScore(firstTries: (FirstTry | undefined)[], count: number): number {
   if (!count) return 0;
@@ -81,6 +97,7 @@ function ResultScreen({
   leaderboard,
   currentStudentName,
   onOpenLeaderboard,
+  retry,
 }: {
   info: LessonInfo;
   sentences: DictationSentence[];
@@ -90,6 +107,7 @@ function ResultScreen({
   leaderboard?: AssignmentLeaderboardResponse | null;
   currentStudentName?: string;
   onOpenLeaderboard?: () => void;
+  retry?: React.ReactNode;
 }) {
   const perfect = sentences.filter((s) => (results.find((r) => String(r.sentenceId) === String(s.id))?.accuracy ?? 0) >= 100).length;
 
@@ -114,6 +132,7 @@ function ResultScreen({
           {comprehension && ` Nghe hiểu đúng ${comprehension.correct}/${comprehension.total} câu.`}
         </p>
       </div>
+      {retry}
       <DictationSentenceReview sentences={sentences} results={results} />
       <LessonWords info={info} />
     </ReviewSplit>
@@ -199,6 +218,18 @@ function DictationExercisePageContent() {
       if (parsed.length > 0) {
         setSentences(parsed);
         setAttemptsByIdx(Array(parsed.length).fill(0));
+        const draft = !isPractice && name
+          ? readAnswerDraft<DictationDraft>(assignmentId, name, draftContent(parsed, a.questions))
+          : null;
+        if (draft) {
+          setFirstTries(draft.firstTries.map((t) => t ?? undefined));
+          setAttemptsByIdx(draft.attempts);
+          setReplaysByIdx(draft.replays.map((n) => n ?? 0));
+          setCompletedIdx(new Set(draft.completed));
+          setCurrentIdx(draft.index);
+          setCompAnswers(draft.comprehension);
+          startTimeRef.current = Date.now() - draft.elapsedMs;
+        }
       }
     };
 
@@ -206,12 +237,26 @@ function DictationExercisePageContent() {
     return () => {
       active = false;
     };
-  }, [assignmentId]);
+  }, [assignmentId, isPractice]);
+
+  useEffect(() => {
+    if (isPractice || showDone || !studentName || !assignment || !sentences.length) return;
+    if (!firstTries.some(Boolean) && !compAnswers) return;
+    saveAnswerDraft(assignmentId, studentName, draftContent(sentences, assignment.questions), {
+      firstTries: firstTries.map((t) => t ?? null),
+      attempts: attemptsByIdx,
+      replays: replaysByIdx,
+      completed: Array.from(completedIdx),
+      index: currentIdx,
+      comprehension: compAnswers,
+      elapsedMs: Date.now() - startTimeRef.current,
+    } satisfies DictationDraft);
+  }, [assignmentId, assignment, isPractice, showDone, studentName, sentences, firstTries, attemptsByIdx, replaysByIdx, completedIdx, currentIdx, compAnswers]);
 
   const info = useMemo(() => readLessonInfo(assignment?.passage), [assignment]);
   // Lessons with comprehension questions start with a whole-passage listen; it needs the lesson's own audio file.
   const questions = useMemo(() => usableQuestions(assignment?.questions), [assignment]);
-  const needsComp = questions.length > 0 && compAnswers === null && !showDone && wholeClip(sentences) !== null;
+  const needsComp = questions.length > 0 && compAnswers === null && !showDone && canPlayWhole(sentences);
 
   const speakCurrent = useCallback(() => {
     if (sentences[currentIdx]) play(sentences[currentIdx], speed);
@@ -284,6 +329,8 @@ function DictationExercisePageContent() {
         idempotencyKey: submitKey.keyFor([results, compAnswers]),
       });
       submitKey.reset();
+      // Before the mounted check: work that was handed in must not come back, even if the page was left meanwhile.
+      if (studentName) clearDraftText(assignmentId, studentName);
       if (!isMounted.current) return;
       if (studentName) clearAssignmentDraft(assignmentId, studentName);
       setSavedSubmission(sub);
@@ -412,7 +459,7 @@ function DictationExercisePageContent() {
     feedback === 'wrong' && currentSentence
       ? buildDictationHint(currentSentence.text, input, attemptsByIdx[currentIdx] || 0)
       : null;
-  const hasWholeAudio = wholeClip(sentences) !== null;
+  const hasWholeAudio = canPlayWhole(sentences);
 
   // Only how many missed it: a classmate's mistakes are not for the class to read by name.
   const missedBy = new Set(
@@ -491,6 +538,7 @@ function DictationExercisePageContent() {
             leaderboard={leaderboard}
             currentStudentName={studentName}
             onOpenLeaderboard={isPractice ? undefined : () => setShowLeaderboardModal(true)}
+            retry={<RetryMistakesLink submission={savedSubmission} assignment={assignment} />}
           />
       ) : needsComp ? (
         <ComprehensionStage sentences={sentences} questions={questions} plays={lessonPlays(assignment.questions)} onFinish={setCompAnswers} />
@@ -580,11 +628,11 @@ function DictationExercisePageContent() {
                   }}
                   disabled={feedback === 'correct' || completedIdx.has(currentIdx)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' && input.trim() && feedback !== 'correct' && !completedIdx.has(currentIdx)) {
+                    if (e.key === 'Enter' && !isComposing(e) && input.trim() && feedback !== 'correct' && !completedIdx.has(currentIdx)) {
                       handleCheck();
                     }
                   }}
-                  placeholder="Nhập câu tiếng Anh..."
+                  placeholder={`Nhập câu ${LANGUAGE.name}...`}
                   className={cn(
                     'h-12 text-base',
                     feedback === 'correct' && 'border-success bg-success/8',

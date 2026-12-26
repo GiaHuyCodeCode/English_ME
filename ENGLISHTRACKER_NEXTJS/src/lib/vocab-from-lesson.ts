@@ -1,3 +1,4 @@
+import { hasCjk } from './cjk';
 import type { DictationSentence, LessonInfo } from './types';
 
 const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -14,6 +15,11 @@ function inflected(word: string): string {
 /** The first whole-word match, the exact form before an inflected one. */
 function findWord(sentence: string, word: string): { start: number; form: string } | null {
   const words = word.split(/\s+/);
+  // Chinese and Japanese have no spaces between words and no endings, so the word is looked up as written.
+  if (hasCjk(word)) {
+    const found = new RegExp(words.map(escape).join('\\s*'), 'iu').exec(sentence);
+    return found && { start: found.index, form: found[0] };
+  }
   for (const source of [words.map(escape), words.map(inflected)]) {
     // The character before is matched, not looked behind: older Safari has no lookbehind.
     const match = new RegExp(`(^|[^\\p{L}\\p{N}])(${source.join('\\s+')})(?![\\p{L}\\p{N}])`, 'iu').exec(sentence);

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, AlertCircle, RotateCcw, BookOpen, ChevronRight, FileText, Headphones, Layers, ListChecks, NotebookText, MessageCircle, Mic, PencilLine, RefreshCw, ScrollText } from 'lucide-react';
+import { ArrowLeft, AlertCircle, RotateCcw, BookOpen, ChevronRight, FileText, Headphones, Layers, ListChecks, NotebookText, MessageCircle, Mic, PencilLine, RefreshCw, ScrollText, Lightbulb } from 'lucide-react';
 import { getAssignments, hydrateFromBackend, seedIfEmpty, type Assignment } from '@/lib/local-store';
 import type { LessonKind } from '@/lib/types';
 import { countAssignmentItems, getPracticeHref, isAssignmentVisibleToStudent } from '@/lib/quest-map';
@@ -13,6 +13,7 @@ import { lessonKind } from '@/lib/writing-grade';
 import { FilePdf } from '@/components/ui/FilePdf';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LANGUAGE } from '@/lib/language';
 
 const categories = [
   { type: 'vocabulary', title: 'Luyện từ vựng', task: 'Học từ qua thẻ, nghe chép, nối từ và phát âm.', Icon: BookOpen },
@@ -20,9 +21,9 @@ const categories = [
   { type: 'vocab_context', title: 'Từ vựng ngữ cảnh', task: 'Đọc đoạn văn và điền từ đúng vào ngữ cảnh.', Icon: ScrollText },
   { type: 'multiple_choice', title: 'Trắc nghiệm tự luyện', task: 'Luyện trả lời câu hỏi và xem giải thích.', Icon: ListChecks },
   { type: 'grammar_lesson', title: 'Ngữ pháp', task: 'Đọc quy tắc rồi làm bài tập.', Icon: NotebookText },
-  { type: 'rewrite_vocab', title: 'Luyện viết', task: 'Viết câu, đoạn văn hoặc bài luận bằng tiếng Anh.', Icon: PencilLine },
+  { type: 'rewrite_vocab', title: 'Luyện viết', task: `Viết câu, đoạn văn hoặc bài luận bằng ${LANGUAGE.name}.`, Icon: PencilLine },
   { type: 'free_speaking', title: 'Nói tự do', task: 'Trả lời câu hỏi bằng lời của bạn.', Icon: MessageCircle },
-  { type: 'dictation', title: 'Nghe chép', task: 'Nghe câu tiếng Anh rồi gõ lại nội dung.', Icon: Headphones },
+  { type: 'dictation', title: 'Nghe chép', task: `Nghe câu ${LANGUAGE.name} rồi gõ lại nội dung.`, Icon: Headphones },
   { type: 'shadowing', title: 'Luyện nói', task: 'Nghe mẫu và luyện phát âm theo.', Icon: Mic },
   { type: 'grammar', title: 'Tài liệu ngữ pháp', task: 'Đọc tài liệu PDF và học phần lý thuyết.', Icon: FilePdf },
 ] satisfies { type: LessonKind; title: string; task: string; Icon: React.ComponentType<{ className?: string }> }[];
@@ -97,6 +98,7 @@ export default function LessonsPage() {
               <h2 id="lessons-review" className="text-lg font-bold">Xem lại những gì đã học</h2>
               <ul className="mt-3 grid border-t border-border lg:grid-cols-2 lg:gap-x-10">
                 <FolderRow href="/student/library" Icon={Layers} title="Kho từ vựng" task="Tra từ đã học, xem từ nào đến hạn ôn." />
+                <FolderRow href="/student/explain" Icon={Lightbulb} title="Giảng lại" task="Tự giải thích một điều vừa học để tìm chỗ còn hổng." />
                 <FolderRow href="/student/listening-errors" Icon={AlertCircle} title="Sổ lỗi nghe" task="Bạn hay nghe sai kiểu nào, luyện lại các câu đó." />
                 {mistakes > 0 && <FolderRow href="/student/mistakes" Icon={RotateCcw} title="Sổ câu sai" task="Làm lại câu hỏi và câu viết em đã làm sai." count={mistakes} unit="câu" />}
               </ul>

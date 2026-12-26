@@ -19,17 +19,17 @@ import {
 import { Dialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { getCurrentUser } from '@/lib/local-store';
-import { sanitizeReturnTo } from '@/lib/hero-gate';
 import { isOfflineGuest } from '@/lib/offline';
 import { getHelpTopic, HELP_TOPICS } from '@/lib/onboarding/help-topics';
 import { updateOnboarding } from '@/lib/onboarding/store';
 import type { HelpTopicId } from '@/lib/onboarding/types';
 import { cn } from '@/lib/utils';
+import { IS_ENGLISH, LANGUAGE } from '@/lib/language';
 
 const TOPIC_META: Record<HelpTopicId, { shortLabel: string; Icon: LucideIcon }> = {
   coins: { shortLabel: 'Xu & Mục tiêu', Icon: Coins },
   heroes: { shortLabel: 'Hero & Túi Mê', Icon: Shield },
-  lobby: { shortLabel: 'Sảnh & Tra từ', Icon: MapIcon },
+  lobby: { shortLabel: IS_ENGLISH ? 'Sảnh & Tra từ' : 'Sảnh', Icon: MapIcon },
   submit: { shortLabel: 'Nộp bài & Kỷ lục', Icon: Send },
   arena: { shortLabel: 'Đấu trường', Icon: Swords },
   srs: { shortLabel: 'Lịch ôn từ', Icon: BookOpenCheck },
@@ -76,19 +76,6 @@ export function HelpDialog({ open, onClose, defaultTopic = 'lobby' }: HelpDialog
     }
   };
 
-  const handleOpenSandbox = () => {
-    onClose();
-    if (pathname === '/student/sandbox') {
-      const existingReturnTo =
-        typeof window !== 'undefined'
-          ? sanitizeReturnTo(new URLSearchParams(window.location.search).get('returnTo'), '/')
-          : '/';
-      router.push(`/student/sandbox?returnTo=${encodeURIComponent(existingReturnTo)}`);
-      return;
-    }
-    router.push(`/student/sandbox?returnTo=${encodeURIComponent(pathname || '/')}`);
-  };
-
   const handleResetAll = async () => {
     setBusyAction('reset');
     setStatusMessage(null);
@@ -106,7 +93,7 @@ export function HelpDialog({ open, onClose, defaultTopic = 'lobby' }: HelpDialog
     <Dialog
       open={open}
       onClose={onClose}
-      title="Hướng dẫn học tập Mê English"
+      title={`Hướng dẫn học tập ${LANGUAGE.brand}`}
       description="Tra cứu luật chơi, cách tính xu/sao, quy tắc nộp bài và phím tắt."
       maxWidthClass="max-w-3xl"
       footer={
@@ -124,17 +111,6 @@ export function HelpDialog({ open, onClose, defaultTopic = 'lobby' }: HelpDialog
               >
                 <Compass className="h-4 w-4" aria-hidden="true" />
                 Xem lại Tour Sảnh
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                disabled={busyAction !== null}
-                onClick={handleOpenSandbox}
-                className="min-h-[44px]"
-              >
-                <Swords className="h-4 w-4" aria-hidden="true" />
-                Tập trận Sân Tập (2 từ)
               </Button>
               <Button
                 type="button"
@@ -234,12 +210,14 @@ export function HelpDialog({ open, onClose, defaultTopic = 'lobby' }: HelpDialog
                   </div>
                 ))}
               </div>
-              <div className="flex items-start gap-2 rounded-lg border border-border bg-surface-elevated px-3.5 py-2.5 text-xs text-foreground">
-                <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                <span>
-                  Bôi đen bất kỳ từ tiếng Anh nào trên màn hình bài tập hoặc tài liệu để mở từ điển nhanh kèm phiên âm và phát âm.
-                </span>
-              </div>
+              {IS_ENGLISH && (
+                <div className="flex items-start gap-2 rounded-lg border border-border bg-surface-elevated px-3.5 py-2.5 text-xs text-foreground">
+                  <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                  <span>
+                    Bôi đen bất kỳ từ tiếng Anh nào trên màn hình bài tập hoặc tài liệu để mở từ điển nhanh kèm phiên âm và phát âm.
+                  </span>
+                </div>
+              )}
             </div>
           )}
 

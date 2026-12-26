@@ -2,6 +2,8 @@ package com.englishtracker.service;
 
 import com.englishtracker.common.ApiException;
 import com.englishtracker.common.DateTimeUtils;
+import com.englishtracker.common.Cjk;
+import com.englishtracker.common.DictationWords;
 import com.englishtracker.common.FuzzyMatchUtils;
 import com.englishtracker.dto.SubmissionDtos.*;
 import com.englishtracker.entity.AssignmentEntity;
@@ -175,6 +177,13 @@ public class SubmissionService {
                 candidate.setDetails(req.details());
             }
             scoreAndPopulate(candidate, assignment, req, null);
+            // submittedAt is the class-calendar day, so the listening book needs the real time of these typed sentences.
+            // It lives in `details` and drives no schedule (completedAt does).
+            if ("dictation".equals(assignment.getType())) {
+                Map<String, Object> details = new LinkedHashMap<>(candidate.getDetails() != null ? candidate.getDetails() : Map.of());
+                details.put("handedInAt", now.toString());
+                candidate.setDetails(details);
+            }
         } else {
             VocabularySessionService.complete(session, req.sessionAnswers(), req.sessionMilestonesMs(), now);
             reward = vocabularySessions.awardSession(student, session, now);
@@ -324,15 +333,18 @@ public class SubmissionService {
     }
 
     private static List<Map<String, Object>> vocabularyAnswers(VocabularyReviewSession session) {
-        return session.getAnswers().stream().map(answer -> Map.<String, Object>of(
-                "cardId", answer.cardId().toString(),
-                "word", answer.word(),
-                "studentAnswer", answer.studentAnswer(),
-                "isCorrect", answer.isCorrect(),
-                "corrected", answer.corrected(),
-                "attempts", answer.attempts(),
-                "correctAnswer", answer.correctAnswer()
-        )).toList();
+        return session.getAnswers().stream().map(answer -> {
+            Map<String, Object> stored = new LinkedHashMap<>(Map.of(
+                    "cardId", answer.cardId().toString(),
+                    "word", answer.word(),
+                    "studentAnswer", answer.studentAnswer(),
+                    "isCorrect", answer.isCorrect(),
+                    "corrected", answer.corrected(),
+                    "attempts", answer.attempts(),
+                    "correctAnswer", answer.correctAnswer()));
+            if (answer.srsRating() != null) stored.put("srsRating", answer.srsRating());
+            return stored;
+        }).toList();
     }
 
     @Transactional
@@ -723,11 +735,20 @@ public class SubmissionService {
     static boolean comprehensionAnswerMatches(Map<String, Object> question, String studentAnswer) {
         String typed = normalizeAnswer(studentAnswer);
         if (typed.isEmpty()) return false;
-        if (typed.equals(normalizeAnswer(String.valueOf(question.getOrDefault("answer", ""))))) return true;
-        if ("gap".equals(question.get("kind")) && question.get("accept") instanceof List<?> accepted) {
-            return accepted.stream().anyMatch(x -> typed.equals(normalizeAnswer(String.valueOf(x))));
-        }
-        return false;
+        String answer = String.valueOf(question.getOrDefault("answer", ""));
+        if (!"gap".equals(question.get("kind"))) return typed.equals(normalizeAnswer(answer)) && !otherMoney(answer, studentAnswer);
+        // A gap is also right when dictation would call it perfect (7 = seven, £15 = 15 pounds).
+        List<Object> answers = new ArrayList<>(List.of(answer));
+        if (question.get("accept") instanceof List<?> accepted) answers.addAll(accepted);
+        return answers.stream().map(String::valueOf)
+                .anyMatch(x -> (typed.equals(normalizeAnswer(x)) && !otherMoney(x, studentAnswer)) || DictationWords.perfect(x, studentAnswer));
+    }
+
+    /** "$15" is not "£15", although they compare alike once punctuation is dropped. A missing symbol is fine. */
+    private static boolean otherMoney(String answer, String typed) {
+        String a = Cjk.foldWidth(answer).replaceAll("[^£$€]", "");
+        String b = typed == null ? "" : Cjk.foldWidth(typed).replaceAll("[^£$€]", "");
+        return !a.isEmpty() && !b.isEmpty() && a.charAt(0) != b.charAt(0);
     }
 
     static boolean gapAnswerMatches(Map<String, Object> question, String studentAnswer) {
@@ -740,13 +761,21 @@ public class SubmissionService {
 
     /** Same rule as `normalizeGapAnswer` in the web app. Apostrophes, hyphens and accents count, so "its" is not "it's". */
     private static String normalizeGapAnswer(String s) {
-        return s.replaceAll("[\\u2018\\u2019]", "'").toLowerCase(Locale.ROOT)
-                .replaceAll("[ \t\n\r\\u00a0]+", " ").replaceAll("[ .!?]+$", "").trim();
+        String text = Cjk.foldWidth(s).replaceAll("[\\u2018\\u2019]", "'").toLowerCase(Locale.ROOT);
+        // In Chinese and Japanese neither punctuation nor spaces count.
+        if (Cjk.has(text)) return text.replaceAll("[\\p{P}\\p{Z}\\s]", "");
+        return text.replaceAll("[ \t\n\r\\u00a0]+", " ").replaceAll("[ .!?\\u3002]+$", "").trim();
     }
 
-    /** Same rule as `normalizeAnswer` in the web app: lower case, letters and digits only, single spaces. */
+    /**
+     * Same rule as `normalizeAnswer` in the web app: lower case, letters and digits only, single spaces.
+     * Chinese and Japanese keep their characters, and spaces do not count there.
+     */
     static String normalizeAnswer(String s) {
-        return s == null ? "" : s.toLowerCase().replaceAll("[^\\p{L}\\p{N}\\s]", "").replaceAll("\\s+", " ").trim();
+        if (s == null) return "";
+        String text = Cjk.foldWidth(s).toLowerCase();
+        if (Cjk.has(text)) return text.replaceAll("[^\\p{L}\\p{N}\\p{M}]", "");
+        return text.replaceAll("[^\\p{L}\\p{N}\\s]", "").replaceAll("\\s+", " ").trim();
     }
 
     private double toDouble(Object v) {

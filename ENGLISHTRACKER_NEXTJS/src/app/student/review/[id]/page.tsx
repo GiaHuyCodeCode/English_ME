@@ -21,6 +21,7 @@ import { hasEssay, isWritingTasks } from '@/lib/writing-grade';
 import { isEssayAnswer } from '@/lib/writing-marks';
 import { StageScore } from '@/components/game/StageScore';
 import { ReviewSplit } from '@/components/review/ReviewSplit';
+import { RetryMistakesLink } from '@/components/review/RetryMistakesLink';
 import { ShadowingReview } from '@/components/review/ShadowingReview';
 import { VocabReview } from '@/components/review/VocabReview';
 import { getPracticeHref } from '@/lib/quest-map';
@@ -256,6 +257,7 @@ export default function StudentReviewPage() {
               </Link>
               <Link href="/" className="tower-back tower-cta">Về sảnh</Link>
             </StageScore>
+            <RetryMistakesLink submission={submission} assignment={assignment} />
           </div>
         </div>
       </header>
@@ -333,6 +335,7 @@ export default function StudentReviewPage() {
                 questions={assignment.questions ?? []}
                 answers={submission.quizAnswers}
                 details={submission.details}
+                submissionId={submission.id}
                 hideTyped={!Number(submission.durationMs)}
               />
             </Card>

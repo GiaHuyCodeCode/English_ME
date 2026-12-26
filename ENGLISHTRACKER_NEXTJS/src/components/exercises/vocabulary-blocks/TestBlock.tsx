@@ -32,6 +32,7 @@ import { activeWarrior, drawLineup, permanentStar, rerollLineup, visualForm } fr
 import { recordMasteryWord, resetMastery } from '@/lib/gacha/mastery-buffer';
 import { useBattleHeroes } from '@/lib/gacha/useBattleHeroes';
 import { advanceStar, initialStarState } from '@/lib/hero-progress';
+import { LANGUAGE } from '@/lib/language';
 
 interface TestBlockProps {
   vocabCards: VocabCard[];
@@ -437,7 +438,7 @@ export function TestBlock({
             Câu {currentActiveIdx + 1}/{shuffledCards.length}{blankedExample && ' · Dẫn chứng'}
           </h3>
           {blankedExample ? (
-            <p lang="en" className="text-sm sm:text-base italic leading-snug sm:leading-relaxed text-foreground">&quot;{blankedExample}&quot;</p>
+            <p lang={LANGUAGE.htmlLang} className="text-sm sm:text-base italic leading-snug sm:leading-relaxed text-foreground">&quot;{blankedExample}&quot;</p>
           ) : (
             <p className="text-sm sm:text-base font-medium text-foreground">Chọn từ đúng cho &quot;{card.meaning}&quot;</p>
           )}
@@ -465,7 +466,7 @@ export function TestBlock({
                 <span className="grid size-6 shrink-0 place-items-center rounded-sm border border-current font-mono text-xs font-bold">
                   {'ABCD'[index]}
                 </span>
-                <span lang="en" className="min-w-0 flex-1 break-words">{option}</span>
+                <span lang={LANGUAGE.htmlLang} className="min-w-0 flex-1 break-words">{option}</span>
                 {correct && <CheckCircle2 aria-hidden="true" className="size-4 shrink-0" />}
                 {wrong && <XCircle aria-hidden="true" className="size-4 shrink-0" />}
               </button>
@@ -479,12 +480,12 @@ export function TestBlock({
               {correctChoice ? (
                 <p className="font-semibold text-success">Chính xác!</p>
               ) : (
-                <p className="font-semibold text-destructive">{chosen ? 'Chưa đúng.' : 'Chưa chọn.'} Đáp án đúng là <span lang="en">{card.word}</span>.</p>
+                <p className="font-semibold text-destructive">{chosen ? 'Chưa đúng.' : 'Chưa chọn.'} Đáp án đúng là <span lang={LANGUAGE.htmlLang}>{card.word}</span>.</p>
               )}
               <p className="text-secondary-foreground max-sm:line-clamp-1">{card.meaning}</p>
-              {card.example && <p lang="en" className="hidden sm:block italic text-secondary-foreground">&quot;{filledExample(card).join('')}&quot;</p>}
+              {card.example && <p lang={LANGUAGE.htmlLang} className="hidden sm:block italic text-secondary-foreground">&quot;{filledExample(card).join('')}&quot;</p>}
               {card.synonyms?.length > 0 && (
-                <p className="hidden sm:block text-secondary-foreground">Đồng nghĩa <span lang="en">{Array.isArray(card.synonyms) ? card.synonyms.join(', ') : card.synonyms}</span></p>
+                <p className="hidden sm:block text-secondary-foreground">Đồng nghĩa <span lang={LANGUAGE.htmlLang}>{Array.isArray(card.synonyms) ? card.synonyms.join(', ') : card.synonyms}</span></p>
               )}
             </div>
           )}
@@ -533,7 +534,7 @@ export function TestBlock({
           {wrongCards.length > 0 && (
             <>
               <p className="text-sm text-secondary-foreground">Từ cần ôn lại</p>
-              <ul lang="en" className="list-inside list-disc text-sm text-foreground">
+              <ul lang={LANGUAGE.htmlLang} className="list-inside list-disc text-sm text-foreground">
                 {wrongCards.map((item) => <li key={item.id}>{item.word}</li>)}
               </ul>
             </>

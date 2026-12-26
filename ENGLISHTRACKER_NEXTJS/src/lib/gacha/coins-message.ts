@@ -25,7 +25,7 @@ export function coinsMessage(reward: CoinsReward | null | undefined, walletDelta
       title: '+0 coin',
       detail: practice
         ? `Bài này đã luyện ${PRACTICE_PAID_ATTEMPTS} lần hôm nay, các lần luyện tiếp không nhận thêm coin`
-        : 'Bài này không có coin',
+        : 'Chưa đúng câu nào nên chưa được coin',
     };
   }
   return { title: walletDelta > 0 ? `+${walletDelta} coin` : 'Coin của bài này đã được tính' };
@@ -47,7 +47,7 @@ export function answerRuns(answers: readonly { isCorrect: boolean }[]): { correc
 }
 
 /**
- * Where a battle's coins came from: the base for finishing, a rate per correct answer, bonuses for 5/10/15/20 in a row,
+ * Where a battle's coins came from: the base for finishing (less when under half the answers are right), a rate per correct answer, bonuses for 5/10/15/20 in a row,
  * and for a practice run a percent of the quest total. Mirrors GachaEconomy on the server; if the rows do not add up
  * to what the server paid, only the paid total is returned so the table never lies.
  */
@@ -55,7 +55,8 @@ export function coinsBreakdown(reward: CoinsReward | null | undefined, answers: 
   const total = reward?.coins ?? 0;
   if (!reward || !answers || answers.length === 0) return { lines: [], total, exact: false };
   const { correct, streak } = answerRuns(answers);
-  const lines: CoinLine[] = [{ label: 'Hoàn thành bài', amount: rates.base }];
+  const base = Math.round(rates.base * Math.min(1, (2 * correct) / answers.length));
+  const lines: CoinLine[] = [{ label: 'Hoàn thành bài', amount: base, note: base < rates.base ? 'đúng dưới một nửa nên được ít hơn' : undefined }];
   lines.push({ label: `Trả lời đúng ${correct}/${answers.length} câu`, amount: rates.perCorrect * correct, note: `${rates.perCorrect} coin mỗi câu` });
   for (const [need, bonus] of [[5, 5], [10, 10], [15, 15], [20, 25]] as const) {
     if (streak >= need) lines.push({ label: `Chuỗi ${need} câu đúng liên tiếp`, amount: bonus });

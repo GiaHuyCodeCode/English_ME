@@ -1,5 +1,6 @@
 package com.englishtracker.service;
 
+import com.englishtracker.config.AppLanguage;
 import com.englishtracker.common.ApiException;
 import com.englishtracker.common.SentenceScoring;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -22,7 +23,11 @@ final class GrammarLesson {
     private GrammarLesson() {}
 
     static void validate(String passage, List<Map<String, Object>> questions) {
-        boolean grammar = checkRules(passage);
+        validate(passage, questions, AppLanguage.EN);
+    }
+
+    static void validate(String passage, List<Map<String, Object>> questions, AppLanguage language) {
+        boolean grammar = checkRules(passage, language);
         Set<String> ids = new HashSet<>();
         for (int i = 0; i < questions.size(); i++) {
             Map<String, Object> q = questions.get(i);
@@ -42,7 +47,7 @@ final class GrammarLesson {
     }
 
     /** True for a grammar lesson; a reading text is left alone. */
-    private static boolean checkRules(String passage) {
+    private static boolean checkRules(String passage, AppLanguage language) {
         if (passage == null || !passage.stripLeading().startsWith("{")) return false;
         JsonNode rules;
         try {
@@ -59,7 +64,7 @@ final class GrammarLesson {
             JsonNode examples = rule.path("examples");
             JsonNode mistake = rule.path("mistake");
             if (!examples.isMissingNode() && !examples.isArray()) throw invalid(label + ": \"examples\" không đúng dạng.");
-            for (JsonNode example : examples) if (example.path("en").asText().isBlank()) throw invalid(label + ": ví dụ thiếu câu tiếng Anh.");
+            for (JsonNode example : examples) if (example.path("en").asText().isBlank()) throw invalid(label + ": ví dụ thiếu câu " + language.vietnamese + ".");
             if (!mistake.isMissingNode() && (mistake.path("wrong").asText().isBlank() || mistake.path("right").asText().isBlank())) {
                 throw invalid(label + ": \"mistake\" phải có đủ câu sai và câu đúng.");
             }

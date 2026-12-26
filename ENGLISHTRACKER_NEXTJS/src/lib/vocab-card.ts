@@ -1,3 +1,4 @@
+import { hasCjk } from './cjk';
 import type { VocabCard, VocabCardDetail, VocabFamilyWord } from './types';
 
 /** A word as the typing screen needs it, whichever format it was saved in. */
@@ -94,7 +95,9 @@ export function toTypingCard(card: Pick<VocabCard, 'word' | 'meaning'> & Partial
     sentence = [example.slice(0, blank.index), example.slice(blank.index! + blank[0].length)];
   } else {
     // An old sentence with the word written out would give the answer away.
-    const spelled = example.match(new RegExp(`\\b${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[a-z]*`, 'i'));
+    const literal = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    // Chinese and Japanese have no spaces between words and no endings, so the word is looked up as written.
+    const spelled = example.match(new RegExp(hasCjk(word) ? literal : `\\b${literal}[a-z]*`, 'i'));
     if (spelled) {
       if (!detail.answer) answer = spelled[0];
       sentence = [example.slice(0, spelled.index), example.slice(spelled.index! + spelled[0].length)];

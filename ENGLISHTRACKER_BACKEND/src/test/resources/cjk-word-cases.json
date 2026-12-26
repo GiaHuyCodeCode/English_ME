@@ -1,0 +1,21 @@
+{
+  "words": [
+    { "text": "我喜欢喝茶。", "words": ["我", "喜", "欢", "喝", "茶"] },
+    { "text": "「你好」，再见！", "words": ["你", "好", "再", "见"] },
+    { "text": "コーヒーを飲みます。", "words": ["コ", "ー", "ヒ", "ー", "を", "飲", "み", "ま", "す"] },
+    { "text": "ｺｰﾋｰ　ﾃﾞｽ", "words": ["コ", "ー", "ヒ", "ー", "デ", "ス"] },
+    { "text": "我喜欢Python。", "words": ["我", "喜", "欢", "python"] },
+    { "text": "３時１５分です", "words": ["3", "時", "15", "分", "で", "す"] },
+    { "text": "时々", "words": ["时", "々"] }
+  ],
+  "dictation": [
+    { "target": "我喜欢喝茶。", "typed": "我喜欢喝茶", "perfect": true },
+    { "target": "我喜欢喝茶。", "typed": "我 喜欢，喝茶！", "perfect": true },
+    { "target": "我喜欢喝茶。", "typed": "我喜欢喝", "perfect": false },
+    { "target": "我喜欢喝茶。", "typed": "", "perfect": false },
+    { "target": "学生です。", "typed": "がくせいです", "perfect": false },
+    { "target": "３時です", "typed": "3時です。", "perfect": true },
+    { "target": "コーヒー", "typed": "ｺｰﾋｰ", "perfect": true },
+    { "target": "コーヒー", "typed": "コヒ", "perfect": false }
+  ]
+}

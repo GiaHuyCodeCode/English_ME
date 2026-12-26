@@ -1,18 +1,32 @@
+import { foldWidth, hasCjk } from './cjk';
+import { alignDictation } from './dictation-scoring';
 import { isTyped } from './quiz-json';
 import type { QuizQuestion } from './types';
 
 export const DEFAULT_PLAYS = 2;
 
-/** Same rule as `normalizeAnswer` in SubmissionService.java: lower case, letters and digits only, single spaces. */
+const NOT_IN_CJK = new RegExp('[^\\p{L}\\p{N}\\p{M}]', 'gu');
+
+/**
+ * Same rule as `normalizeAnswer` in SubmissionService.java: lower case, letters and digits only, single spaces.
+ * Chinese and Japanese keep their characters, and spaces do not count there.
+ */
 export function normalizeAnswer(s: string | null | undefined): string {
-  return (s ?? '').toLowerCase().replace(/[^a-z0-9\s\u00c0-\u024f\u1e00-\u1eff]/g, '').replace(/\s+/g, ' ').trim();
+  const text = foldWidth(s ?? '').toLowerCase();
+  if (hasCjk(text)) return text.replace(NOT_IN_CJK, '');
+  return text.replace(/[^a-z0-9\s\u00c0-\u024f\u1e00-\u1eff]/g, '').replace(/\s+/g, ' ').trim();
 }
 
+const currency = (s: string) => /[£$€]/.exec(s)?.[0];
+/** "$15" is not "£15", although they compare alike once punctuation is dropped. A missing symbol is fine. */
+const otherMoney = (a: string, b: string) => Boolean(currency(a) && currency(b) && currency(a) !== currency(b));
+
+/** A gap is also right when dictation would call it perfect (7 = seven, £15 = 15 pounds). Same in SubmissionService.java. */
 export function answerMatches(q: QuizQuestion, typed: string): boolean {
   const t = normalizeAnswer(typed);
   if (!t) return false;
-  if (t === normalizeAnswer(q.answer)) return true;
-  return q.kind === 'gap' && (q.accept ?? []).some((a) => t === normalizeAnswer(a));
+  const answers = q.kind === 'gap' ? [q.answer, ...(q.accept ?? [])] : [q.answer];
+  return answers.some((a) => (t === normalizeAnswer(a) && !otherMoney(a, typed)) || (q.kind === 'gap' && alignDictation(a, typed).perfect));
 }
 
 export type ComprehensionResult = {

@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
+import { LANGUAGE } from '@/lib/language';
 
 interface UseSpeechRecognitionReturn {
   isListening: boolean;
@@ -8,7 +9,7 @@ interface UseSpeechRecognitionReturn {
   stop: () => void;
 }
 
-export function useSpeechRecognition(lang = 'en-US'): UseSpeechRecognitionReturn {
+export function useSpeechRecognition(lang: string = LANGUAGE.locale): UseSpeechRecognitionReturn {
   const [isListening, setIsListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

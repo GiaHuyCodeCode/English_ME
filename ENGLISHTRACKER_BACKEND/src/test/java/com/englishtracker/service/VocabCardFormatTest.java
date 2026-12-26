@@ -60,4 +60,20 @@ class VocabCardFormatTest {
         assertTrue(fixed.corrected());
         assertThrows(RuntimeException.class, () -> VocabularySessionService.grade("test", cards, List.of(new SessionAnswer(id, List.of("designated")))));
     }
+
+    @Test
+    void acceptsTheSameFormAsTheTypingScreen() throws Exception {
+        try (var stream = getClass().getResourceAsStream("/accepted-form-cases.json")) {
+            var cases = new com.fasterxml.jackson.databind.ObjectMapper().readTree(stream);
+            org.junit.jupiter.api.Assertions.assertFalse(cases.isEmpty());
+            for (var item : cases) {
+                Map<String, Object> detail = item.has("answer") ? Map.of("answer", item.get("answer").asText()) : null;
+                var card = new com.englishtracker.dto.TrackingAndVocabDtos.VocabCardDto(UUID.randomUUID(),
+                        item.get("word").asText(), null, List.of(), "", item.get("example").asText(), null,
+                        java.time.Instant.EPOCH, detail);
+                org.junit.jupiter.api.Assertions.assertEquals(item.get("accepted").asText(),
+                        VocabCardFormat.answer(card), item.get("name").asText());
+            }
+        }
+    }
 }

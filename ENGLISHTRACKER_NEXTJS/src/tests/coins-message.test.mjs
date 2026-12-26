@@ -42,3 +42,12 @@ test('coin breakdown for practice applies the attempt factor and refuses numbers
   assert.equal(coinsBreakdown({ coins: 99, attemptNo: 0 }, answers).exact, false);
   assert.equal(coinsBreakdown({ coins: 100, attemptNo: 1 }, undefined).exact, false);
 });
+
+test('under half the answers right shrinks the base, as the server pays it', () => {
+  const run = (right, total) => [...Array(right).fill({ isCorrect: true }), ...Array(total - right).fill({ isCorrect: false })];
+  assert.equal(coinsBreakdown({ coins: 0, attemptNo: 0 }, run(0, 10)).exact, true);
+  const low = coinsBreakdown({ coins: 17, attemptNo: 0 }, run(1, 10));
+  assert.deepEqual([low.exact, low.lines[0].amount], [true, 12]);
+  assert.equal(coinsBreakdown({ coins: 90, attemptNo: 0 }, run(5, 10)).lines[0].amount, 60);
+  assert.match(coinsMessage({ coins: 0, attemptNo: 0 }, 0).detail, /Chưa đúng câu nào/);
+});

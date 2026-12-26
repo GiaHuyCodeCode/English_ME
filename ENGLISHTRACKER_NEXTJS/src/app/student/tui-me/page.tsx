@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, CheckCircle2, PackageOpen, Swords } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, PackageOpen } from 'lucide-react';
 import { CoinTips } from '@/components/gacha/CoinTips';
 import { BagShop } from '@/components/gacha/BagShop';
 import { ScrollTopButton } from '@/components/gacha/ScrollTopButton';
@@ -30,7 +30,6 @@ import { sanitizeReturnTo } from '@/lib/hero-gate';
 import { readyToUpgrade } from '@/lib/gacha/mastery';
 import { heroEntry } from '@/components/gacha/HeroCard';
 import { hydrateFromBackend } from '@/lib/local-store';
-import { getOnboardingState, subscribeOnboarding } from '@/lib/onboarding/store';
 import { cn } from '@/lib/utils';
 
 type Tab = 'shop' | 'chest' | 'collection';
@@ -48,7 +47,6 @@ const TABS: { id: Tab; label: string }[] = [
 
 export default function TuiMePage() {
   const state = useSyncExternalStore(subscribeGacha, getGachaState, getGachaState);
-  const onboarding = useSyncExternalStore(subscribeOnboarding, getOnboardingState, getOnboardingState);
   const [tab, setTab] = useState<Tab>('shop');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -172,9 +170,7 @@ export default function TuiMePage() {
   const starterOpened = Math.max(0, Math.min(STARTER_CHESTS, STARTER_CHESTS - state.starterLeft));
   const starterProgressPct = (starterOpened / STARTER_CHESTS) * 100;
   const starterDone = loaded && state.starterLeft === 0 && state.cards.length >= 1 && (justFinishedStarter || needHero);
-  const showSandboxPrimary = !onboarding.sandboxCompleted && !onboarding.sandboxDismissed;
   const hasSpecificReturn = returnTo !== '/' && returnTo !== '/student' && returnTo !== '/student/tui-me';
-  const sandboxHref = `/student/sandbox?returnTo=${encodeURIComponent(returnTo)}`;
 
   return (
     <div style={NAVY} className="min-h-dvh bg-[#0d1020] text-[#f6efe4]">
@@ -251,27 +247,20 @@ export default function TuiMePage() {
             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#f1c583]" aria-hidden="true" />
             <div className="space-y-1">
               <h2 className="text-base font-bold text-[#fff3d6]">Đã mở đủ 4 rương khởi đầu!</h2>
-              <p className="text-sm text-[#c4c9dc]">Đội hình đã sẵn sàng. Vào Sân Tập để làm quen nút bấm trước khi làm bài thật.</p>
+              <p className="text-sm text-[#c4c9dc]">Đội hình đã sẵn sàng.</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
-            {showSandboxPrimary && (
-              <Link href={sandboxHref} className="tower-cta inline-flex min-h-[44px] items-center gap-2 rounded-md border px-4 text-sm font-bold">
-                <Swords className="h-4 w-4" aria-hidden="true" />
-                Vào Sân Tập
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            )}
             {hasSpecificReturn && (
               <Link
                 href={returnTo}
-                className={cn('inline-flex min-h-[44px] items-center gap-2 rounded-md border px-4 text-sm font-bold', showSandboxPrimary ? 'border-[#333951] bg-[#0d1020] text-[#f6efe4] hover:bg-[#1d2340]' : 'tower-cta')}
+                className="tower-cta inline-flex min-h-[44px] items-center gap-2 rounded-md border px-4 text-sm font-bold"
               >
                 Quay lại bài đang chọn
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             )}
-            <Link href="/" className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-[#333951] bg-[#0d1020] px-4 text-sm font-semibold text-[#f6efe4] hover:bg-[#1d2340]">
+            <Link href="/" className={cn('inline-flex min-h-[44px] items-center gap-2 rounded-md border px-4 text-sm font-semibold', hasSpecificReturn ? 'border-[#333951] bg-[#0d1020] text-[#f6efe4] hover:bg-[#1d2340]' : 'tower-cta')}>
               Về Sảnh Nhiệm Vụ
             </Link>
           </div>

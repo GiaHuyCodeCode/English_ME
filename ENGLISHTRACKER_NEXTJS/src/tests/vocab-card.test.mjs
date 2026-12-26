@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import { blankedSentence, canonicalVocabCard, filledExample, jsonBoxText, lessonsOf, renameSynonyms, toTypingCard } from '../lib/vocab-card.ts';
 
 const NEW = {
@@ -106,4 +107,14 @@ test('the JSON box holds the cards as edited, and stays empty for an old lesson 
   assert.deepEqual(JSON.parse(jsonBoxText([edited])).map(canonicalVocabCard), [edited]);
   assert.equal(jsonBoxText([edited, { word: 'old', meaning: 'x', synonyms: [], example: '' }]), '');
   assert.equal(jsonBoxText([]), '');
+});
+
+// The server grades with the same rule: both sides read the same cases.
+const FORM_CASES = JSON.parse(readFileSync(
+  new URL('../../../ENGLISHTRACKER_BACKEND/src/test/resources/accepted-form-cases.json', import.meta.url), 'utf8'));
+test('the form accepted for a card matches the shared cases', () => {
+  for (const { name, word, example, answer, accepted } of FORM_CASES) {
+    const card = toTypingCard({ word, meaning: '', example, ...(answer ? { detail: { answer } } : {}) });
+    assert.equal(card.answer.toLowerCase(), accepted, name);
+  }
 });

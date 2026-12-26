@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyDictationErrors, collectListeningErrors, countByKind, isFixed, pickPracticeSentences, recordPractice, sentenceKey, troubleWords } from '../lib/listening-errors.ts';
+import { classifyDictationErrors, collectListeningErrors, countByKind, isFixed, pickPracticeSentences, recordPractice, sentenceKey, troubleWords, vnDay } from '../lib/listening-errors.ts';
 
 const kinds = (t, s) => classifyDictationErrors(t, s).map((e) => e.kind);
 
@@ -67,4 +67,25 @@ test('practice picks the worst unfixed sentences, at most the limit', () => {
   assert.deepEqual(pickPracticeSentences(events, {}).map((p) => p.sentence.id), [1, 2]);
   assert.deepEqual(pickPracticeSentences(events, { [sentenceKey('a1', 1)]: ['d1', 'd2'] }).map((p) => p.sentence.id), [2]);
   assert.equal(pickPracticeSentences(events, {}, 1).length, 1);
+});
+
+test('a wrong first try clears the recorded days', () => {
+  const key = sentenceKey('a1', 1);
+  let log = recordPractice({}, key, true, '2026-12-21');
+  log = recordPractice(log, key, false, '2026-12-22');
+  log = recordPractice(log, key, true, '2026-12-23');
+  assert.equal(isFixed(log, key), false);
+});
+
+test('a practice day is the day in Vietnam', () => {
+  assert.equal(vnDay(new Date('2026-12-21T16:59:00Z')), '2026-12-21');
+  assert.equal(vnDay(new Date('2026-12-21T17:00:00Z')), '2026-12-22');
+});
+
+test('a lesson handed in late counts from the day it was done, not the day it was set', () => {
+  const since = { sinceMs: Date.parse('2026-12-01') };
+  const old = { submittedAt: '2026-10-01T00:00:00Z' };
+  assert.equal(collectListeningErrors([sub(old)], [assignment], since).length, 0);
+  assert.equal(collectListeningErrors([sub({ ...old, details: { handedInAt: '2026-12-20T00:00:00Z' } })], [assignment], since).length, 2);
+  assert.equal(collectListeningErrors([sub({ ...old, completedAt: '2026-12-20T00:00:00Z' })], [assignment], since).length, 2);
 });

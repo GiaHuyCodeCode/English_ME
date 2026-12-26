@@ -3,14 +3,15 @@ import { keepIds } from './lesson-json';
 import { sentenceAccuracy } from './sentence-scoring';
 import type { QuizQuestion, VocabKeyword, WritingEssay } from './types';
 import { passageParts } from './writing-grade';
+import { LANGUAGE } from '@/lib/language';
 
 export type ContextLesson = { title: string; passage: string; keywords: VocabKeyword[]; warnings: string[] };
 export type RewriteLesson = ContextLesson & { questions: QuizQuestion[] };
 type Saved = { title?: string; passage?: string | null; keywords?: VocabKeyword[] | null; questions?: QuizQuestion[] | null };
 
-export const REWRITE_PROMPT = 'Viết một đoạn văn ngắn bằng tiếng Anh, có dùng các từ dưới đây.';
+export const REWRITE_PROMPT = `Viết một đoạn văn ngắn bằng ${LANGUAGE.name}, có dùng các từ dưới đây.`;
 /** What learners see on lessons that were saved without a prompt. */
-export const LEGACY_REWRITE_PROMPT = 'Viết một đoạn văn ngắn bằng tiếng Việt, có sử dụng các từ khóa tiếng Anh dưới đây.';
+export const LEGACY_REWRITE_PROMPT = `Viết một đoạn văn ngắn bằng tiếng Việt, có sử dụng các từ khóa ${LANGUAGE.name} dưới đây.`;
 
 /** Official length and time of each part. TOEIC gives 8 minutes to all five pictures together, so one picture has no time of its own. */
 const PARTS: Record<string, { exam: 'IELTS' | 'TOEIC'; minWords: number; minutes: number }> = {
@@ -117,7 +118,7 @@ function readSentence(raw: Json, id: number, label: string): QuizQuestion {
   const vi = str(raw.vi);
   const answer = str(raw.answer);
   if (!vi) throw new Error(`${label} thiếu "vi" (câu tiếng Việt).`);
-  if (!answer) throw new Error(`${label} thiếu "answer" (câu tiếng Anh mẫu).`);
+  if (!answer) throw new Error(`${label} thiếu "answer" (câu ${LANGUAGE.name} mẫu).`);
   if (sentenceAccuracy(answer, answer) !== 100) throw new Error(`${label}: "answer" phải có chữ.`);
   const accept = strings(raw.accept);
   const hint = str(raw.hint);

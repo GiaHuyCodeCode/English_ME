@@ -14,6 +14,7 @@ import { ShopFx, type ShopFxHandle } from './ShopFx';
 import { ShopScene } from './ShopScene';
 import styles from './BagShop.module.css';
 import { CoinAmount } from './Stars';
+import { LANGUAGE } from '@/lib/language';
 
 const BAGS: { kind: BagKind; icon: LucideIcon; promise: string }[] = [
   { kind: 'THUONG', icon: Shuffle, promise: 'Một hero bất kỳ. Trùng thì +60 MP.' },
@@ -201,7 +202,7 @@ export function BagShop({ state, busy, onOpen, onOpenStarter }: Props) {
             {waifuLegendary} Huyền Thoại nữ ({LEGENDARY_RATE_PERCENT}%, ~{(LEGENDARY_RATE_PERCENT / waifuLegendary).toFixed(2)}%/hero) và{' '}
             {waifuRegular} hero nữ còn lại ({100 - LEGENDARY_RATE_PERCENT}%, ~{((100 - LEGENDARY_RATE_PERCENT) / waifuRegular).toFixed(2)}%/hero).
           </li>
-          <li>Mỗi ngày vào Mê English lần đầu được tặng 1 rương Lữ Hành miễn phí.</li>
+          <li>Mỗi ngày vào {LANGUAGE.brand} lần đầu được tặng 1 rương Lữ Hành miễn phí.</li>
           <li>Không giới hạn số rương mở mỗi ngày.</li>
         </ul>
       </details>

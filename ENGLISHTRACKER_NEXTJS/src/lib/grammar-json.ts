@@ -1,5 +1,6 @@
 import { isTyped, parseQuizJson, quizToJson, type ParsedQuiz } from './quiz-json';
 import type { Assignment, GrammarRule, QuizQuestion } from './types';
+import { LANGUAGE } from '@/lib/language';
 
 /**
  * A grammar lesson is a `multiple_choice` lesson whose `passage` holds its rules as `{ schemaVersion, rules }`.
@@ -40,7 +41,7 @@ function parseRule(raw: unknown, index: number, unused: Set<string>): GrammarRul
     ? raw.examples.map((e) => (isObject(e) ? [e.en, e.vi] : [e, '']))
     : isObject(raw.examples) ? Object.entries(raw.examples) : raw.examples === undefined ? [] : [[raw.examples, '']];
   const examples = pairs.map(([en, vi], i) => {
-    if (!str(en)) throw new Error(`${label}: ví dụ ${i + 1} thiếu câu tiếng Anh.`);
+    if (!str(en)) throw new Error(`${label}: ví dụ ${i + 1} thiếu câu ${LANGUAGE.name}.`);
     return { en: str(en), ...(str(vi) ? { vi: str(vi) } : {}) };
   });
 

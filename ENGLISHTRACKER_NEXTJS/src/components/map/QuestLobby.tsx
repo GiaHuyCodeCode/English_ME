@@ -22,8 +22,9 @@ import { LobbyTour } from '@/components/onboarding/LobbyTour';
 import { buildHeroGateRedirect, isHeroGateBlocked } from '@/lib/hero-gate';
 import { getActiveOnboardingStudentId, hydrateOnboardingFromLocal } from '@/lib/onboarding/store';
 import { StationArt } from './LobbyProps';
+import { DailyGoalBar } from './DailyGoalBar';
 import { NextMissionHeroCard } from './NextMissionHeroCard';
-import { readLobbySchedule } from '@/lib/lobby-schedule';
+import { orderMissions, readLobbySchedule } from '@/lib/lobby-schedule';
 import { listDraftAssignmentIds } from '@/lib/draft-store';
 import { playStepSfx } from '@/lib/game-sfx';
 import {
@@ -48,6 +49,7 @@ import { warmOfflinePractice } from '@/lib/offline-warm';
 import { warmSoloAssets } from '@/lib/pvp/solo-assets';
 import { useScrollLock } from '@/lib/use-scroll-lock';
 import styles from './QuestLobby.module.css';
+import { LANGUAGE } from '@/lib/language';
 
 const stations = {
   practice: { label: 'Luyện tập', icon: Dumbbell },
@@ -405,13 +407,9 @@ export function QuestLobby() {
       : bestHonor.rank === 2 ? styles.aura_silver : styles.aura_bronze
     : undefined;
   const honorChampions = (honors ?? []).filter((b) => b.top.length > 0).map((b) => ({ title: b.title, who: b.top[0] }));
-  const pendingMissions = schedule?.pendingAll ?? [];
-  const heroMission =
-    pendingMissions.find((a) => draftIds.has(a.id)) ?? pendingMissions[0];
-  // Hero first, then the rest; 3 per page so students see every pending mission.
-  const orderedMissions = heroMission
-    ? [heroMission, ...pendingMissions.filter((a) => a.id !== heroMission.id)]
-    : [];
+  const orderedMissions = orderMissions(schedule?.pendingAll ?? [], draftIds);
+  const heroMission = orderedMissions[0];
+  // 3 per page so students see every pending mission.
   const pageMissions = orderedMissions.slice(contentPage * 3, contentPage * 3 + 3);
   const missionPageCount = Math.ceil(orderedMissions.length / 3);
   const quickLessons = (schedule?.visible ?? [])
@@ -463,7 +461,7 @@ export function QuestLobby() {
     <div className={styles.lobby}>
       <header className={styles.header}>
         <div className={styles.titleBlock}>
-          <h1 className="tower-heading">Sảnh học tập Mê English</h1>
+          <h1 className="tower-heading">Sảnh học tập {LANGUAGE.brand}</h1>
           <p className={styles.intro}>Chọn một khu trong sảnh để bắt đầu.</p>
           {king && (
             <p className={styles.kingLine}>
@@ -566,6 +564,22 @@ export function QuestLobby() {
             </ul>
           )}
         </section>
+      )}
+
+      {/* An empty shop list means the wallet has not arrived yet: show nothing rather than a false 0. */}
+      {gachaEnabled() && isOnlineStudent && wallet.shop.length > 0 && <DailyGoalBar goal={wallet.goal} />}
+
+      {online && heroMission && !heroGateBlocked && !isOfflineGuest(currentUser) && (
+        <div className={styles.nowCard}>
+          <NextMissionHeroCard
+            kicker="Làm ngay"
+            assignment={heroMission}
+            hasDraft={draftIds.has(heroMission.id)}
+            classProgress={classProgress?.progressByAssignment[heroMission.id]}
+            totalStudents={fallbackTotalStudents}
+            onStart={handleMissionStart}
+          />
+        </div>
       )}
 
       <div className={styles.map} ref={mapRef} aria-label="Bản đồ sảnh học tập">

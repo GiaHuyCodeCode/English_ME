@@ -64,7 +64,14 @@ public class TrackingAndVocabDtos {
     }
 
     public record VocabularySessionStart(UUID id, String mode, List<VocabCardDto> cards,
-                                         List<VocabularyOpponent> opponents, String deckVersion, boolean ranked) {}
+                                         List<VocabularyOpponent> opponents, String deckVersion, boolean ranked,
+                                         /** Words still waiting after this batch of a self-review. */
+                                         int remaining) {
+        public VocabularySessionStart(UUID id, String mode, List<VocabCardDto> cards,
+                                      List<VocabularyOpponent> opponents, String deckVersion, boolean ranked) {
+            this(id, mode, cards, opponents, deckVersion, ranked, 0);
+        }
+    }
 
     public record VocabularyRacePreview(String mode, String deckVersion, String title, int wordCount,
                                         List<VocabularyOpponent> opponents) {}
@@ -83,7 +90,10 @@ public class TrackingAndVocabDtos {
     public record VocabularyLeaderboard(LocalDate weekStart, List<VocabularyLeaderboardEntry> entries,
                                        VocabularyLeaderboardChallenge challenge) {}
 
-    public record SessionAnswer(UUID cardId, List<String> attempts) {}
+    /** {@code hinted}: a hint was opened, or the word was played, before the first attempt. Affects the review schedule only. */
+    public record SessionAnswer(UUID cardId, List<String> attempts, boolean hinted) {
+        public SessionAnswer(UUID cardId, List<String> attempts) { this(cardId, attempts, false); }
+    }
 
     public record FinishVocabularySessionRequest(List<SessionAnswer> answers, List<Integer> milestonesMs,
                                                  java.util.Map<String, List<String>> wordIdsByHero) {
@@ -92,7 +102,14 @@ public class TrackingAndVocabDtos {
     }
 
     public record SessionAnswerResult(UUID cardId, String word, String studentAnswer, boolean isCorrect,
-                                        boolean corrected, int attempts, String correctAnswer) {}
+                                        boolean corrected, int attempts, String correctAnswer,
+                                        /** How the review schedule reads this answer; null on answers stored before it was recorded. */
+                                        String srsRating) {
+        public SessionAnswerResult(UUID cardId, String word, String studentAnswer, boolean isCorrect,
+                                   boolean corrected, int attempts, String correctAnswer) {
+            this(cardId, word, studentAnswer, isCorrect, corrected, attempts, correctAnswer, null);
+        }
+    }
 
     public record VocabularySessionResult(UUID id, String mode, int score, int durationMs,
                                           List<SessionAnswerResult> answers, List<Integer> milestonesMs,

@@ -165,6 +165,16 @@ class GachaServiceTest {
     }
 
     @Test
+    void theStreakShownIsZeroOnceAGoalDayHasBeenMissed() {
+        var stateService = new GachaStateService(store, catalog, config, coins);
+        var lastGoal = java.time.LocalDate.of(2026, 3, 2);
+        store.saveGoal(student, new GachaStore.Goal(lastGoal, 50, true, 4, lastGoal));
+        assertEquals(4, stateService.stateFor(student, lastGoal).goal().streak());
+        assertEquals(4, stateService.stateFor(student, lastGoal.plusDays(1)).goal().streak(), "still alive until today ends");
+        assertEquals(0, stateService.stateFor(student, lastGoal.plusDays(2)).goal().streak());
+    }
+
+    @Test
     void thereIsNoDailyCapOnBags() {
         for (int i = 1; i <= 8; i++) gacha.open(student, bag(BagKind.THUONG, "breathing", "k" + i), NOON, new Random(i));
         assertEquals(10_000 - 8 * 400, coins.balance(student));

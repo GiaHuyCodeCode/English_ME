@@ -3,6 +3,7 @@ import { VocabCard } from '@/lib/local-store';
 import { LayoutGrid, CheckCircle2, Trophy } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
+import { LANGUAGE } from '@/lib/language';
 
 interface MatchGameBlockProps {
   vocabCards: VocabCard[];
@@ -87,7 +88,7 @@ export function MatchGameBlock({
       <Card variant="muted" padding="sm" className="border-border-strong">
         <div className="flex items-start gap-2.5 text-sm text-secondary-foreground">
           <LayoutGrid className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-          <span>Tìm và ghép từng từ tiếng Anh với nghĩa tiếng Việt tương ứng.</span>
+          <span>Tìm và ghép từng từ {LANGUAGE.name} với nghĩa tiếng Việt tương ứng.</span>
         </div>
       </Card>
 

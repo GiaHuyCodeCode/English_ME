@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { VocabCard } from '@/lib/types';
 import { filledExample } from '@/lib/vocab-card';
+import { LANGUAGE } from '@/lib/language';
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -11,7 +12,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-const en = (text: string) => <strong lang="en" className="font-semibold">{text}</strong>;
+const en = (text: string) => <strong lang={LANGUAGE.htmlLang} className="font-semibold">{text}</strong>;
 
 /**
  * Everything a new-format card teaches about its word, empty parts left out. It names the word, so it only belongs where
@@ -28,11 +29,11 @@ export function WordDetail({ card }: { card: VocabCard }) {
       {detail.secondary_meaning && <Row label="Nghĩa khác">{detail.secondary_meaning}</Row>}
       {card.example && (
         <Row label="Ví dụ">
-          <span lang="en">{before}{answer && <strong className="font-semibold underline underline-offset-4">{answer}</strong>}{after}</span>
+          <span lang={LANGUAGE.htmlLang}>{before}{answer && <strong className="font-semibold underline underline-offset-4">{answer}</strong>}{after}</span>
         </Row>
       )}
       {detail.collocation && detail.collocation.length > 0 && (
-        <Row label="Cụm từ hay đi cùng"><span lang="en">{list(detail.collocation)}</span></Row>
+        <Row label="Cụm từ hay đi cùng"><span lang={LANGUAGE.htmlLang}>{list(detail.collocation)}</span></Row>
       )}
       {detail.word_family && detail.word_family.length > 0 && (
         <Row label="Họ từ">{list(detail.word_family.map((item) => <>{en(item.word)}{item.pos && ` (${item.pos})`}{item.meaning && `: ${item.meaning}`}</>))}</Row>

@@ -69,7 +69,9 @@ public class StudentInsightsService {
         int total = 0;
         for (ReviewRow review : reviews) {
             total++;
-            if (!"again".equalsIgnoreCase(review.rating())) correct++;
+            // Stored ratings may carry the rules prefix ("v2:again"); a forgotten word is not a retained one.
+            String rating = review.rating().replaceFirst("^v2:", "");
+            if (!"again".equalsIgnoreCase(rating) && !"lapse".equalsIgnoreCase(rating)) correct++;
         }
         for (VocabularyReviewSession session : recentSessions) {
             // Lesson practice (assignment-bound) never feeds the SRS, so it says nothing about retention.

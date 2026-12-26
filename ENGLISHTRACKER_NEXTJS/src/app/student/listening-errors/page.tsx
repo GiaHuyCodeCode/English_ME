@@ -13,6 +13,7 @@ import {
   recordPractice,
   troubleWords,
   isFixed,
+  vnDay,
   type ErrorEvent,
   type PracticeLog,
 } from '@/lib/listening-errors';
@@ -23,8 +24,9 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { isComposing } from '@/lib/text-input';
 import { EmptyState } from '@/components/ui/empty-state';
-import { toLocalDateString } from '@/lib/utils';
+import { MarkedLine } from '@/components/exercises/DictationSentenceReview';
 
 const BOOK = 'et_listening_practice';
 
@@ -88,7 +90,7 @@ export default function ListeningErrorsPage() {
           <Practice
             items={queue}
             onDone={() => setPractising(false)}
-            onResult={(key, correct) => saveLog(recordPractice(log, key, correct, toLocalDateString(new Date())))}
+            onResult={(key, correct) => saveLog(recordPractice(log, key, correct, vnDay()))}
             play={play}
             deviceVoice={source === 'device'}
           />
@@ -164,6 +166,8 @@ function Practice({
   const [index, setIndex] = useState(0);
   const [typed, setTyped] = useState('');
   const [checked, setChecked] = useState<boolean | null>(null);
+  /** The latest wrong typing of this sentence. It stays on screen until the sentence is typed right. */
+  const [missed, setMissed] = useState<string | null>(null);
   const [right, setRight] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const current = queue[index];
@@ -183,16 +187,25 @@ function Practice({
     );
   }
 
-  const align = checked === null ? null : alignDictation(current.sentence.text, typed);
+  const align = missed === null ? null : alignDictation(current.sentence.text, missed);
   const check = () => {
     if (!typed.trim()) return;
     const ok = alignDictation(current.sentence.text, typed).perfect;
-    setChecked(ok);
-    if (ok) setRight((n) => n + 1);
-    onResult(current.key, ok);
+    // Only the first try counts: a retype comes right after seeing the sentence.
+    if (missed === null) {
+      if (ok) setRight((n) => n + 1);
+      onResult(current.key, ok);
+    }
+    if (ok) setChecked(true);
+    else {
+      setMissed(typed);
+      setTyped('');
+      inputRef.current?.focus();
+    }
   };
   const next = () => {
     setTyped('');
+    setMissed(null);
     setChecked(null);
     setIndex((i) => i + 1);
   };
@@ -208,22 +221,26 @@ function Practice({
       </Button>
       {deviceVoice && <DeviceVoiceNotice />}
       <label className="block space-y-1.5 text-sm font-medium">
-        Gõ lại câu em nghe được
+        {missed === null ? 'Gõ lại câu em nghe được' : 'Gõ lại cho đúng cả câu để đi tiếp'}
         <Input
           ref={inputRef}
           value={typed}
           disabled={checked !== null}
           onChange={(e) => setTyped(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter') (checked === null ? check : next)(); }}
+          onKeyDown={(e) => { if (e.key === 'Enter' && !e.repeat && !isComposing(e)) (checked === null ? check : next)(); }}
           autoComplete="off"
           autoCapitalize="off"
           spellCheck={false}
         />
       </label>
-      {align && (
-        <p role="status" className={checked ? 'text-sm font-semibold text-success' : 'text-sm font-semibold text-destructive'}>
-          {checked ? 'Đúng rồi!' : <>Chưa đúng. Câu đúng là: <span className="text-foreground">{current.sentence.text}</span></>}
-        </p>
+      {checked && <p role="status" className="text-sm font-semibold text-success">Đúng rồi!</p>}
+      {!checked && align && (
+        <div role="status" className="space-y-1">
+          <p className="text-sm font-semibold text-destructive">Chưa đúng. So với câu đúng:</p>
+          <p className="break-words text-base leading-relaxed">
+            <MarkedLine ops={align.ops} />
+          </p>
+        </div>
       )}
       {checked === null ? (
         <Button onClick={check} disabled={!typed.trim()} className="min-h-11">Kiểm tra</Button>

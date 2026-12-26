@@ -1,0 +1,24 @@
+{
+  "gap": [
+    { "typed": "喝茶", "answer": "喝茶。", "ok": true },
+    { "typed": "喝茶？", "answer": "喝茶", "ok": true },
+    { "typed": "喝 茶", "answer": "喝茶！", "ok": true },
+    { "typed": "ｺｰﾋｰ。", "answer": "コーヒー", "ok": true },
+    { "typed": "喝水", "answer": "喝茶", "ok": false },
+    { "typed": "。", "answer": "喝茶", "ok": false },
+    { "typed": "seven。", "answer": "seven", "ok": true },
+    { "typed": "its。", "answer": "it's", "ok": false }
+  ],
+  "choice": [
+    { "typed": "茶", "answer": "茶", "ok": true },
+    { "typed": "水", "answer": "茶", "ok": false },
+    { "typed": "ｺｰﾋｰ", "answer": "コーヒー。", "ok": true },
+    { "typed": "がくせい", "answer": "せんせい", "ok": false }
+  ],
+  "pvp": [
+    { "typed": "学校。", "answer": "学校", "ok": true },
+    { "typed": "ｺｰﾋｰ", "answer": "コーヒー", "ok": true },
+    { "typed": "学生", "answer": "学校", "ok": false },
+    { "typed": "apple。", "answer": "Apple", "ok": true }
+  ]
+}

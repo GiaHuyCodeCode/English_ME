@@ -23,12 +23,3 @@ export interface HelpTopic {
   sections: HelpTopicSection[];
   shortcuts?: HelpShortcutItem[];
 }
-
-export interface SandboxCard {
-  id: string;
-  word: string;
-  phonetic: string;
-  synonyms: string[];
-  meaning: string;
-  example: string;
-}

@@ -1,9 +1,11 @@
 'use client';
 
 import { CheckCircle2, Clock } from 'lucide-react';
-import { MarkedWord } from '@/components/exercises/DictationSentenceReview';
+import { AskAi } from '@/components/ai/AskAi';
+import { MarkedLine } from '@/components/exercises/DictationSentenceReview';
 import { Badge } from '@/components/ui/badge';
 import { formatDurationCompact } from '@/lib/copy';
+import { askWriting, type AiFeedback } from '@/lib/ai';
 import { alignDictation } from '@/lib/dictation-scoring';
 import type { QuizAnswerResult, QuizQuestion } from '@/lib/types';
 import { isSpeakingLesson } from '@/lib/writing-grade';
@@ -17,7 +19,7 @@ export function SentenceFeedback({ typed, model, accuracy }: { typed: string; mo
       {accuracy < 100 && (
         <p className="break-words">
           <span className="text-muted-foreground">Bạn viết: </span>
-          {!typed ? '(trống)' : align.perfect ? typed : align.ops.map((op, i) => <span key={i}><MarkedWord op={op} /> </span>)}
+          {!typed ? '(trống)' : align.perfect ? typed : <MarkedLine ops={align.ops} />}
         </p>
       )}
       {typed && accuracy < 100 && align.perfect && <p className="text-muted-foreground">Các từ đã đúng, chỉ khác cách viết so với câu mẫu.</p>}
@@ -43,7 +45,7 @@ function SentenceItem({ answer, index, hideTyped }: { answer: QuizAnswerResult; 
   );
 }
 
-function EssayItem({ answer, index, question, mark, hideTyped }: { answer: QuizAnswerResult; index: number; question?: QuizQuestion; mark?: WritingMark; hideTyped?: boolean }) {
+function EssayItem({ answer, index, question, mark, hideTyped, submissionId, saved }: { answer: QuizAnswerResult; index: number; question?: QuizQuestion; mark?: WritingMark; hideTyped?: boolean; submissionId?: string; saved?: AiFeedback }) {
   const essay = question?.essay;
   const spoken = Boolean(essay?.speak);
   const toMark = Boolean(answer.studentAnswer) || !spoken;
@@ -75,6 +77,9 @@ function EssayItem({ answer, index, question, mark, hideTyped }: { answer: QuizA
           <p className="text-xs tabular-nums text-muted-foreground">
             {[`${answer.wordCount} từ`, answer.seconds ? `${spoken ? 'nói' : 'viết trong'} ${formatDurationCompact(answer.seconds * 1000)}` : '', `hoàn thành ${answer.accuracy ?? 0}%`].filter(Boolean).join(' · ')}
           </p>
+          {!spoken && submissionId && answer.studentAnswer && (
+            <AskAi label="Nhờ AI góp ý bài viết" saved={saved} ask={() => askWriting(submissionId, String(answer.questionId))} />
+          )}
           <fieldset className="text-sm">
             <legend className="font-semibold text-foreground">Tự kiểm tra {spoken ? 'bài nói' : 'bài viết'}</legend>
             {selfCheckList(essay).map((item) => (
@@ -96,7 +101,9 @@ function EssayItem({ answer, index, question, mark, hideTyped }: { answer: QuizA
   );
 }
 
-export function WritingReview({ questions, answers, details, feedback, hideTyped }: {
+export function WritingReview({ questions, answers, details, feedback, hideTyped, submissionId }: {
+  /** Set for saved work, which an AI can then comment on. */
+  submissionId?: string;
   questions: QuizQuestion[];
   answers?: QuizAnswerResult[];
   details?: unknown;
@@ -106,6 +113,7 @@ export function WritingReview({ questions, answers, details, feedback, hideTyped
   hideTyped?: boolean;
 }) {
   const marks = savedMarks(details);
+  const ai = (details as { ai?: Record<string, { feedback?: AiFeedback }> } | undefined)?.ai;
   const list = answers ?? [];
   const sentences = list.filter((a) => !isEssayAnswer(a));
   return (
@@ -122,7 +130,7 @@ export function WritingReview({ questions, answers, details, feedback, hideTyped
           return (
             <li key={String(a.questionId)} id={`writing-${i}`} className="space-y-3 py-4 first:pt-0">
               {isEssayAnswer(a)
-                ? <EssayItem answer={a} index={i} question={question} mark={marks[String(a.questionId)]} hideTyped={hideTyped} />
+                ? <EssayItem answer={a} index={i} question={question} mark={marks[String(a.questionId)]} hideTyped={hideTyped} submissionId={submissionId} saved={ai?.[String(a.questionId)]?.feedback} />
                 : <SentenceItem answer={a} index={i} hideTyped={hideTyped} />}
             </li>
           );

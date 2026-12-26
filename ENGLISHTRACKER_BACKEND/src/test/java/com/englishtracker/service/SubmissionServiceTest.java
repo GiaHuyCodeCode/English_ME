@@ -132,6 +132,27 @@ class SubmissionServiceTest {
     }
 
     @Test
+    void aDictationKeepsItsRealHandInTimeWithoutMovingTheSchedule() {
+        StudentEntity student = student("Trễ");
+        AssignmentEntity assign = mcAssignment("dic-1", false, Instant.now().minusSeconds(40 * 86_400L));
+        assign.setType("dictation");
+        when(assignments.findById("dic-1")).thenReturn(Optional.of(assign));
+        when(studentService.resolveRequired(student.getId(), null)).thenReturn(student);
+        when(submissions.findByAssignmentIdAndStudentId("dic-1", student.getId())).thenReturn(Optional.empty());
+        when(submissions.save(any(SubmissionEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Instant before = Instant.now();
+        service.submit(mcRequest("dic-1", 1, "A", 10_000), student.getId(), false, null);
+
+        var captor = org.mockito.ArgumentCaptor.forClass(SubmissionEntity.class);
+        verify(submissions).save(captor.capture());
+        SubmissionEntity saved = captor.getValue();
+        assertFalse(Instant.parse((String) saved.getDetails().get("handedInAt")).isBefore(before));
+        assertNull(saved.getCompletedAt());
+        assertTrue(saved.getSubmittedAt().isBefore(before.minusSeconds(86_400)));
+    }
+
+    @Test
     void studentSubmissionMarksCatchupCompletedButAdminSubmissionDoesNot() {
         var catchup = mock(CatchupService.class);
         service.setCatchup(catchup);
@@ -403,6 +424,7 @@ class SubmissionServiceTest {
         SubmissionService.gradeComprehension(sub, a, null);
         assertNull(sub.getDetails());
         assertFalse(SubmissionService.comprehensionAnswerMatches(Map.of("id", 1, "answer", "A"), ""));
+        assertFalse(SubmissionService.comprehensionAnswerMatches(Map.of("id", 1, "answer", "$10"), "\u00a310"));
     }
 
     private SubmissionEntity submitQuiz(List<Map<String, Object>> questions, List<Map<String, Object>> answers) {
@@ -559,6 +581,15 @@ class SubmissionServiceTest {
         for (JsonNode c : cases.get("meanings")) {
             Map<String, Object> keyword = Map.of("answer", c.get("answer").asText(), "accept", accept(c));
             assertEquals(c.get("ok").asBoolean(), SubmissionService.meaningMatches(keyword, c.get("typed").asText()), c.toString());
+        }
+    }
+
+    /** src/tests/listening-questions.test.mjs runs the same file against the web app. */
+    @Test
+    void listeningGapsAreGradedLikeTheWebApp() throws Exception {
+        for (JsonNode c : new ObjectMapper().readTree(getClass().getResourceAsStream("/listening-gap-cases.json"))) {
+            Map<String, Object> gap = Map.of("kind", "gap", "answer", c.get("answer").asText(), "accept", accept(c));
+            assertEquals(c.get("ok").asBoolean(), SubmissionService.comprehensionAnswerMatches(gap, c.get("typed").asText()), c.toString());
         }
     }
 

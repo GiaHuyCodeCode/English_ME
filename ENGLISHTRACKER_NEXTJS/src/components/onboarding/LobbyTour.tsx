@@ -41,8 +41,8 @@ const TOUR_STEPS: readonly TourStep[] = [
   },
   {
     selector: '[data-tour="help-button"]',
-    title: 'Trợ giúp ? & Sân Tập 2 từ',
-    body: 'Chạm nút Hướng dẫn (hoặc bấm phím ?) bất cứ lúc nào để xem lại luật chơi, bảng phím tắt đầy đủ, xem lại Tour Sảnh hoặc mở Sân Tập 2 từ.',
+    title: 'Trợ giúp ?',
+    body: 'Chạm nút Hướng dẫn (hoặc bấm phím ?) bất cứ lúc nào để xem lại luật chơi, bảng phím tắt đầy đủ, xem lại Tour Sảnh.',
   },
 ];
 

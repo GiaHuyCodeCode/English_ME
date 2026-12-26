@@ -1,6 +1,7 @@
 import { HERO_FORM_MILESTONES } from '../../components/exercises/vocabulary-blocks/combat-engine';
 import { REVIEW_INTERVALS } from '../domain-utils';
 import { ENABLE_RACE } from '../hero-gate';
+import { IS_ENGLISH } from '../language';
 import type { HelpTopic, HelpTopicId } from './types';
 
 export const HELP_TOPICS: readonly HelpTopic[] = [
@@ -13,7 +14,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       {
         heading: 'Thưởng trận từ vựng (Quest & Practice)',
         items: [
-          'Làm bài được giao lần đầu (Quest): mặc định nhận 60 xu cơ bản + 5 xu mỗi câu trả lời đúng (thầy cô có thể chỉnh), cộng thưởng chuỗi đúng liên tiếp: 5 từ (+5 xu), 10 từ (+10 xu), 15 từ (+15 xu), 20 từ (+25 xu).',
+          'Làm bài từ vựng được giao lần đầu (Quest): mặc định nhận 60 xu cơ bản (đúng dưới một nửa thì ít hơn, sai hết không có) + 5 xu mỗi câu trả lời đúng (thầy cô có thể chỉnh), cộng thưởng chuỗi đúng liên tiếp: 5 từ (+5 xu), 10 từ (+10 xu), 15 từ (+15 xu), 20 từ (+25 xu).',
           'Luyện lại cùng bài trong ngày (Practice): mặc định lượt 1 nhận 80%, lượt 2 nhận 50%, lượt 3 nhận 25% mức xu chuẩn; từ lượt 4 trở đi trong ngày không nhận thêm xu.',
         ],
       },
@@ -62,9 +63,9 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   },
   {
     id: 'lobby',
-    title: 'Sảnh học viên & Tra từ nhanh',
+    title: IS_ENGLISH ? 'Sảnh học viên & Tra từ nhanh' : 'Sảnh học viên',
     badge: 'Lộ trình hằng ngày',
-    summary: 'Cách theo dõi bài chưa làm, bài hẹn lịch tương lai và tra từ vựng mọi lúc.',
+    summary: IS_ENGLISH ? 'Cách theo dõi bài chưa làm, bài hẹn lịch tương lai và tra từ vựng mọi lúc.' : 'Cách theo dõi bài chưa làm và bài hẹn lịch tương lai.',
     sections: [
       {
         heading: 'Bảng nhiệm vụ & Trạng thái bài tập',
@@ -73,13 +74,16 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
           'Bạn có thể lọc nhanh bài chưa làm hoặc mở lại các bài đã làm để cải thiện điểm và tốc độ.',
         ],
       },
-      {
-        heading: 'Tra từ nhanh',
-        items: [
-          'Bôi đen bất kỳ từ tiếng Anh nào trên màn hình bài tập hoặc tài liệu để bật thẻ tra từ nhanh gồm phiên âm, nghĩa tiếng Việt và nút nghe phát âm.',
-          'Nhấn nút Hướng dẫn trên thanh điều hướng bất cứ lúc nào để mở lại bảng trợ giúp hoặc chạy lại tour Sảnh / trận thử.',
-        ],
-      },
+      // The double-click dictionary exists for English only.
+      ...(IS_ENGLISH ? [
+        {
+          heading: 'Tra từ nhanh',
+          items: [
+            'Bôi đen bất kỳ từ tiếng Anh nào trên màn hình bài tập hoặc tài liệu để bật thẻ tra từ nhanh gồm phiên âm, nghĩa tiếng Việt và nút nghe phát âm.',
+            'Nhấn nút Hướng dẫn trên thanh điều hướng bất cứ lúc nào để mở lại bảng trợ giúp hoặc chạy lại tour Sảnh / trận thử.',
+          ],
+        },
+      ] : []),
     ],
   },
   {

@@ -37,3 +37,8 @@ export function formatDurationCompact(ms?: number): string {
   if (mins === 0) return `${secs} giây`;
   return `${mins} phút ${secs.toString().padStart(2, "0")} giây`;
 }
+
+/** What a capped self-review says about the words left for later; '' when this batch is all of them. */
+export function reviewBacklogNote(remaining: number | undefined) {
+  return remaining ? `Còn ${remaining} từ nữa, ôn tiếp ở đợt sau.` : '';
+}

@@ -14,7 +14,7 @@ import { audioManager } from '@/lib/audio';
 import { getLocalIPA } from '@/lib/ipa-dictionary';
 import { clampTypingAdvanceMs, holdAfterExchange, normalizeTypingAdvance } from '@/lib/typing-advance';
 import { toTypingCard } from '@/lib/vocab-card';
-import { START, classifyAnswer, hintSteps, isAsking, openHint, pressAction, requeue, submitAnswer, type TypingState } from '@/lib/vocab-typing';
+import { START, classifyAnswer, hintSteps, isAsking, markHint, openHint, pressAction, requeue, submitAnswer, type TypingState } from '@/lib/vocab-typing';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import VocabularyScene, {
@@ -151,7 +151,7 @@ interface DictationBlockProps {
   onBackToAssignments?: () => void;
   onFinishDictation?: (
     score: number, answers: Record<string, string>, attempts: Record<string, number>,
-    firstAnswers: Record<string, string>, attemptHistory: Record<string, string[]>
+    firstAnswers: Record<string, string>, attemptHistory: Record<string, string[]>, hinted: Record<string, boolean>
   ) => void;
   useCardIds?: boolean;
   ordered?: boolean;
@@ -182,6 +182,7 @@ interface DictationBlockProps {
     answers?: Record<string, string>;
     attempts?: Record<string, number>;
     attemptHistory?: Record<string, string[]>;
+    hinted?: Record<string, boolean>;
   }) => void;
 }
 
@@ -347,6 +348,7 @@ export function DictationBlock({
   const cancelSpeechWatch = useRef<(() => void) | null>(null);
   const playWordDelayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const attemptHistory = useRef<Record<string, string[]>>(Object.create(null));
+  const hintedCards = useRef<Record<string, boolean>>(Object.create(null));
   const completedWords = useRef(new Set<string>());
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stageClearFinishTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -613,6 +615,7 @@ export function DictationBlock({
     setRoundCorrectWords({});
     setAttempts({});
     attemptHistory.current = Object.create(null);
+    hintedCards.current = Object.create(null);
     completedWords.current.clear();
     checking.current = false;
     if (stageClearFinishTimer.current) {
@@ -784,6 +787,7 @@ export function DictationBlock({
 
   const playWord = useCallback((card: VocabCard, event: string, onEnd?: () => void) => {
     const request = ++playback.current;
+    markHint(hintedCards.current, attemptHistory.current, answerKey(card));
     cancelSpeechWatch.current?.();
     setListening(event);
     const finish = () => {
@@ -951,7 +955,7 @@ export function DictationBlock({
 
     const history = Object.fromEntries(Object.entries(attemptHistory.current).map(([key, values]) => [key, [...values]]));
     const firstAnswers = Object.fromEntries(Object.entries(history).map(([key, values]) => [key, values[0]]));
-    onFinishDictation?.(finalScore, finalAnswers, finalAttempts, firstAnswers, history);
+    onFinishDictation?.(finalScore, finalAnswers, finalAttempts, firstAnswers, history, { ...hintedCards.current });
   };
 
   /** Leaves a wrong answer: the same word again, with the answer out of sight. */
@@ -967,6 +971,7 @@ export function DictationBlock({
     if (!typingCard) return;
     const next = openHint(typing, hintSteps(typingCard).length);
     if (next === typing) return;
+    markHint(hintedCards.current, attemptHistory.current, currentKey);
     if (typing.hint === 0) statsRef.current.hintsUsed += 1;
     if (isAsking(typing)) setTyping(next);
     else askAgain(next);
@@ -1427,6 +1432,7 @@ export function DictationBlock({
         answers: finalAnswers,
         attempts,
         attemptHistory: history,
+        hinted: { ...hintedCards.current },
       });
     }
   }, [isSubmitted, showEndScreen, wrongCountInRound, isFinished, vocabCards, attempts, answerKey, onFinishedStateChange]);
@@ -1622,6 +1628,7 @@ export function DictationBlock({
   const exerciseBody = typingCard && (
     <div ref={controlsRef} className="h-full w-full min-w-0">
       <TypingDeck
+        hinted={Boolean(hintedCards.current[currentKey])}
         card={typingCard}
         state={typing}
         value={answers[currentKey] || ''}

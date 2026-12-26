@@ -17,6 +17,7 @@ import { usableQuestions } from '@/lib/listening-questions';
 import { dropStaleClips } from '@/lib/tts/script';
 import type { Assignment, DictationSentence, LessonInfo, QuizQuestion } from '@/lib/types';
 import { extractVideoId } from '@/lib/youtube-script';
+import { IS_ENGLISH } from '@/lib/language';
 
 export type LessonFormData = {
   title: string;
@@ -135,7 +136,9 @@ export function LessonForm({
     if (usable.length < questions.length) return setError('Có câu hỏi nghe hiểu chưa đủ nội dung (thiếu câu hỏi, đáp án hoặc lựa chọn). Hãy hoàn thiện hoặc xóa.');
     if (isMakingVoice && !window.confirm('Giọng đọc chưa tạo xong. Lưu bây giờ thì các câu chưa có giọng đọc sẽ dùng giọng máy. Vẫn lưu?')) return;
     // Checked before broken video times are dropped, so the teacher is told which sentence to fix.
-    const problem = lessonProblem({ source, video, sentences: source === 'youtube' ? written : dropStaleClips(written), questions: usable });
+    // Without AI voices the device voice reads the passage, so questions do not need a sound file.
+    const needsFile = source === 'youtube' || IS_ENGLISH;
+    const problem = lessonProblem({ source, video, sentences: source === 'youtube' ? written : dropStaleClips(written), questions: needsFile ? usable : [] });
     if (problem) return setError(problem);
     const ready = dropStaleClips(written);
     setError('');
@@ -171,7 +174,7 @@ export function LessonForm({
           </Button>
         </div>
         <div role="group" aria-label="Loại JSON mẫu" className="flex flex-wrap gap-2">
-          {([['ai', 'Mẫu ngắn cho giọng AI'], ['youtube', 'Mẫu cho video YouTube']] as const).map(([value, label]) => (
+          {([['ai', IS_ENGLISH ? 'Mẫu ngắn cho giọng AI' : 'Mẫu ngắn cho giọng máy'], ['youtube', 'Mẫu cho video YouTube']] as const).map(([value, label]) => (
             <Button key={value} variant={sampleFor === value ? 'primary' : 'outline'} size="sm" aria-pressed={sampleFor === value} className="min-h-11" onClick={() => { setSampleFor(value); setCopied(false); }}>
               {label}
             </Button>
@@ -179,7 +182,9 @@ export function LessonForm({
         </div>
         <p className="text-xs text-muted-foreground">
           {sampleFor === 'ai'
-            ? 'Không cần video hay mốc giờ. Mỗi "speaker" có một giọng riêng, tối đa 4 người. Dán xong, bấm Tạo giọng đọc rồi mới lưu.'
+            ? IS_ENGLISH
+              ? 'Không cần video hay mốc giờ. Mỗi "speaker" có một giọng riêng, tối đa 4 người. Dán xong, bấm Tạo giọng đọc rồi mới lưu.'
+              : 'Không cần video hay mốc giờ. Giọng máy của thiết bị học viên sẽ đọc bài.'
             : 'Dán link vào "video". Mỗi câu được phát đúng đoạn từ "start" đến "end" trong video.'}
         </p>
         {kind === 'dictation' && (
@@ -220,11 +225,11 @@ export function LessonForm({
         <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={kind === 'dictation' ? 'VD: D1 - At the coffee shop' : 'VD: S1 - At the coffee shop'} />
       </Field>
 
-      {source === 'ai' ? (
-        <LessonVoicePanel sentences={sentences} onChange={setSentences} onBusyChange={setIsMakingVoice} />
-      ) : (
+      {source === 'youtube' ? (
         <YoutubeLessonPanel link={video} onLinkChange={changeVideo} sentences={sentences} onChange={setSentences} />
-      )}
+      ) : IS_ENGLISH ? (
+        <LessonVoicePanel sentences={sentences} onChange={setSentences} onBusyChange={setIsMakingVoice} />
+      ) : null}
 
       {kind === 'dictation' && <ComprehensionEditor questions={questions} onChange={setQuestions} />}
 

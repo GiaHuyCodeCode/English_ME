@@ -23,6 +23,7 @@ public class DatabaseSeeder implements ApplicationRunner {
     private final PasswordEncoder passwordEncoder;
     private final String defaultAdminPassword;
     private final String defaultStudentPin;
+    private final AppLanguage language;
 
     public DatabaseSeeder(
             UserRepository userRepository,
@@ -30,8 +31,10 @@ public class DatabaseSeeder implements ApplicationRunner {
             TeacherConfigRepository teacherConfigRepository,
             PasswordEncoder passwordEncoder,
             @Value("${app.seed.admin-password}") String defaultAdminPassword,
-            @Value("${app.seed.student-pin}") String defaultStudentPin
+            @Value("${app.seed.student-pin}") String defaultStudentPin,
+            AppLanguage language
     ) {
+        this.language = language;
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
         this.teacherConfigRepository = teacherConfigRepository;
@@ -62,7 +65,8 @@ public class DatabaseSeeder implements ApplicationRunner {
             teacherConfigRepository.save(cfg);
         }
 
-        if (studentRepository.count() == 0) {
+        // The demo class belongs to the English server; other servers start with the teacher alone.
+        if (language.isEnglish() && studentRepository.count() == 0) {
             List<SeedStudent> defaults = List.of(
                     new SeedStudent("Minh Uyên", "#EF4444", "MU"),
                     new SeedStudent("Khả Nhi", "#3B82F6", "KN"),

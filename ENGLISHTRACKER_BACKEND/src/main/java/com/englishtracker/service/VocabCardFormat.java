@@ -1,5 +1,6 @@
 package com.englishtracker.service;
 
+import com.englishtracker.common.Cjk;
 import com.englishtracker.dto.TrackingAndVocabDtos.VocabCardDto;
 
 import java.nio.charset.StandardCharsets;
@@ -9,6 +10,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * The 2026 vocabulary card format. A card posted in it is stored with the fields every screen already reads
@@ -67,11 +70,33 @@ final class VocabCardFormat {
         return card.get("detail") instanceof Map<?, ?> detail && !detail.isEmpty() ? (Map<String, Object>) detail : null;
     }
 
-    /** The form of the word its example needs, normalized; the word itself on an old card. */
+    private static final Pattern BLANK = Pattern.compile("_{2,}([a-z]*)", Pattern.CASE_INSENSITIVE);
+
+    /**
+     * The form of the word its example needs, normalized. An old card stores none, so it is read off the example the
+     * way {@code toTypingCard} in vocab-card.ts does (shared cases: accepted-form-cases.json).
+     */
     static String answer(VocabCardDto card) {
-        Object answer = card.detail() == null ? null : card.detail().get("answer");
-        String text = answer instanceof String form && !form.isBlank() ? form : card.word();
-        return text.trim().toLowerCase(Locale.ROOT);
+        if (card.detail() != null && card.detail().get("answer") instanceof String form && !form.isBlank()) {
+            return normalize(form);
+        }
+        // As written, for looking it up in the example; answers are compared in their normalized form.
+        String word = card.word().trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+        String example = card.example() == null ? "" : card.example();
+        Matcher blank = BLANK.matcher(example);
+        if (blank.find()) return normalize(word + blank.group(1));
+        // Chinese and Japanese have no spaces between words and no endings, so the word is looked up as written.
+        String source = Cjk.has(word) ? Pattern.quote(word) : "\\b" + Pattern.quote(word) + "[a-z]*";
+        Matcher spelled = Pattern.compile(source, Pattern.CASE_INSENSITIVE).matcher(example);
+        return normalize(spelled.find() ? spelled.group() : word);
+    }
+
+    /** Trimmed, single-spaced, lower case: how the typing screen compares answers. */
+    static String normalize(String text) {
+        String s = Cjk.foldWidth(text).trim().toLowerCase(Locale.ROOT);
+        // In Chinese and Japanese neither punctuation nor spaces count.
+        if (Cjk.has(s)) return s.replaceAll("[\\p{P}\\p{Z}\\s]", "");
+        return s.replaceAll("\\s+", " ");
     }
 
     private static boolean isEmpty(Object value) {

@@ -21,20 +21,36 @@ class RewardServiceTest {
     private final UUID student = UUID.randomUUID();
 
     private RewardResult practice(String lesson, int correct, int streak, Instant at) {
-        return rewards.awardSession(student, UUID.randomUUID(), SessionKind.PRACTICE, lesson, correct, streak, at);
+        return rewards.awardSession(student, UUID.randomUUID(), SessionKind.PRACTICE, lesson, correct, correct, streak, at);
+    }
+
+    private RewardResult review(String batch, int correct, Instant at) {
+        return rewards.awardSession(student, UUID.randomUUID(), SessionKind.REVIEW, batch, correct, correct, 0, at);
+    }
+
+    @Test
+    void selfReviewBatchesShareOneBasePayPerDay() {
+        // 60 base + 40 x 5 = 260, at 80 % for the first run of a word set.
+        assertEquals(208, review("batch-1", 40, BEFORE_MIDNIGHT).coins());
+        // Later batches that day earn their correct answers only: 200 at 80 %.
+        assertEquals(160, review("batch-2", 40, BEFORE_MIDNIGHT).coins());
+        assertEquals(160, review("batch-3", 40, BEFORE_MIDNIGHT).coins());
+        assertEquals(528, coins.balance(student));
+        // A new day pays the base again.
+        assertEquals(208, review("batch-4", 40, BEFORE_MIDNIGHT.plusSeconds(86_400)).coins());
     }
 
     @Test
     void aPerfectQuestPays235() {
-        RewardResult r = rewards.awardSession(student, UUID.randomUUID(), SessionKind.QUEST, "quest-1", 24, 20, BEFORE_MIDNIGHT);
+        RewardResult r = rewards.awardSession(student, UUID.randomUUID(), SessionKind.QUEST, "quest-1", 24, 24, 20, BEFORE_MIDNIGHT);
         assertEquals(235, r.coins());
         assertEquals(235, coins.balance(student));
     }
 
     @Test
     void aQuestPaysOnlyOncePerAssignmentAndLaterRunsCountAsPractice() {
-        rewards.awardSession(student, UUID.randomUUID(), SessionKind.QUEST, "quest-1", 24, 20, BEFORE_MIDNIGHT);
-        RewardResult again = rewards.awardSession(student, UUID.randomUUID(), SessionKind.QUEST, "quest-1", 24, 20, BEFORE_MIDNIGHT);
+        rewards.awardSession(student, UUID.randomUUID(), SessionKind.QUEST, "quest-1", 24, 24, 20, BEFORE_MIDNIGHT);
+        RewardResult again = rewards.awardSession(student, UUID.randomUUID(), SessionKind.QUEST, "quest-1", 24, 24, 20, BEFORE_MIDNIGHT);
         assertEquals(188, again.coins());
         assertEquals(1, again.attemptNo());
     }
@@ -67,15 +83,15 @@ class RewardServiceTest {
 
     @Test
     void aStreakLongerThanTheCorrectAnswersIsCutToTheAnswers() {
-        RewardResult r = rewards.awardSession(student, UUID.randomUUID(), SessionKind.QUEST, "quest-2", 5, 20, BEFORE_MIDNIGHT);
+        RewardResult r = rewards.awardSession(student, UUID.randomUUID(), SessionKind.QUEST, "quest-2", 5, 5, 20, BEFORE_MIDNIGHT);
         assertEquals(60 + 25 + 5, r.coins()); // 5 correct answers can hold a streak of at most 5
     }
 
     @Test
     void finishingTheSameSessionTwiceDoesNotPayTwice() {
         UUID session = UUID.randomUUID();
-        RewardResult first = rewards.awardSession(student, session, SessionKind.PRACTICE, "lesson-a", 24, 20, BEFORE_MIDNIGHT);
-        RewardResult retry = rewards.awardSession(student, session, SessionKind.PRACTICE, "lesson-a", 24, 20, BEFORE_MIDNIGHT);
+        RewardResult first = rewards.awardSession(student, session, SessionKind.PRACTICE, "lesson-a", 24, 24, 20, BEFORE_MIDNIGHT);
+        RewardResult retry = rewards.awardSession(student, session, SessionKind.PRACTICE, "lesson-a", 24, 24, 20, BEFORE_MIDNIGHT);
         assertEquals(188, first.coins());
         assertEquals(first, retry); // the retry is told what was paid, not paid again
         assertEquals(188, coins.balance(student));
@@ -85,7 +101,24 @@ class RewardServiceTest {
     void rewardForReturnsWhatAFinishedSessionWasPaid() {
         UUID session = UUID.randomUUID();
         assertNull(rewards.rewardFor(student, session));
-        RewardResult paid = rewards.awardSession(student, session, SessionKind.QUEST, "quest-9", 24, 20, BEFORE_MIDNIGHT);
+        RewardResult paid = rewards.awardSession(student, session, SessionKind.QUEST, "quest-9", 24, 24, 20, BEFORE_MIDNIGHT);
         assertEquals(paid, rewards.rewardFor(student, session));
+    }
+
+    @Test
+    void aRunWithNothingRightPaysNothingAndKeepsTheQuestForARealAttempt() {
+        RewardResult none = rewards.awardSession(student, UUID.randomUUID(), SessionKind.QUEST, "quest-1", 0, 10, 0, BEFORE_MIDNIGHT);
+        assertEquals(0, none.coins());
+        assertEquals(0, none.attemptNo());
+        assertEquals(0, coins.balance(student));
+        RewardResult real = rewards.awardSession(student, UUID.randomUUID(), SessionKind.QUEST, "quest-1", 24, 24, 20, BEFORE_MIDNIGHT);
+        assertEquals(235, real.coins());
+        assertEquals(0, real.attemptNo());
+    }
+
+    @Test
+    void aRunWithNothingRightDoesNotUseUpAPracticeAttempt() {
+        rewards.awardSession(student, UUID.randomUUID(), SessionKind.PRACTICE, "lesson-a", 0, 10, 0, BEFORE_MIDNIGHT);
+        assertEquals(1, practice("lesson-a", 24, 20, BEFORE_MIDNIGHT).attemptNo());
     }
 }

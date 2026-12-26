@@ -34,6 +34,7 @@ spring:
           batch_size: 50
   flyway:
     enabled: true
+    # config/LanguageConfig adds db/migration-en on the English server
     locations: classpath:db/migration
   servlet:
     multipart:
@@ -50,6 +51,16 @@ management:
       show-details: when_authorized
 
 app:
+  # en (default), zh or ja: one server teaches one language
+  language: ${APP_LANGUAGE:en}
+  ai-fallback:
+    api-key: ${AI_FALLBACK_API_KEY:}
+    model: ${AI_FALLBACK_MODEL:openai/gpt-oss-120b}
+    base-url: ${AI_FALLBACK_BASE_URL:https://api.groq.com/openai/v1}
+  gemini:
+    api-key: ${GEMINI_API_KEY:}
+    models: ${GEMINI_MODELS:gemini-3.8-flash,gemini-3.5-flash-lite}
+    daily-limit: ${GEMINI_DAILY_LIMIT:10}
   jwt:
     secret: ${JWT_SECRET:EnglishTrackerSuperSecretKeyForLocalDevChangeInProd2026!}
     expiration-ms: ${JWT_EXPIRATION_MS:604800000}

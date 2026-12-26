@@ -50,6 +50,20 @@ export function personalReviewMissions(studentName: string, today: string = toLo
   }];
 }
 
+/**
+ * What to do next, first: unfinished work, then the spaced review that is due (a day late and the word starts to fade),
+ * then lessons past their due date (longest overdue first), then the rest in the order given (newest first).
+ */
+export function orderMissions(missions: Assignment[], draftIds: ReadonlySet<string>, today: string = toLocalDateString()): Assignment[] {
+  const due = (a: Assignment) => (a.dueDate ? toLocalDateString(parseCustomDate(a.dueDate)) : '');
+  const rank = (a: Assignment) => {
+    if (draftIds.has(a.id)) return 0;
+    if (a.type === 'repetition') return 1;
+    return due(a) && due(a) < today ? 2 : 3;
+  };
+  return [...missions].sort((a, b) => rank(a) - rank(b) || (rank(a) === 2 ? due(a).localeCompare(due(b)) : 0));
+}
+
 /** What a student's mission board is made of: lessons they owe, lessons done, and spaced-repetition decks due today. */
 export function readLobbySchedule(studentName: string, studentId?: string) {
   // The offline guest has lessons but no submissions, so nothing can be called undone.

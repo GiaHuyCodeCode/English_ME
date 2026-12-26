@@ -1,3 +1,5 @@
+import { cjkChars, hasCjk } from './cjk';
+import { IS_ENGLISH } from './language';
 import { alignDictation } from './dictation-scoring';
 import type { Assignment, DictationSentence, Submission } from './types';
 
@@ -12,7 +14,7 @@ export const ERROR_LABELS: Record<ErrorKind, { title: string; tip: string }> = {
   function_word: { title: 'Từ ngắn (the, a, to, of…)', tip: 'Các từ ngắn thường đọc rất nhẹ. Hãy nghe lại chậm và chú ý chỗ trước danh từ và động từ.' },
   missing: { title: 'Bỏ sót từ', tip: 'Em hay bỏ sót từ. Hãy nghe thành từng cụm ngắn rồi gõ ngay, đừng đợi nghe hết câu.' },
   spelling: { title: 'Sai chính tả', tip: 'Em nghe đúng nhưng viết sai chữ. Hãy chép các từ này vào sổ từ vựng.' },
-  confusion: { title: 'Nghe nhầm từ', tip: 'Em nghe nhầm sang từ khác (như fifteen và fifty). Hãy luyện các cặp từ dễ lẫn.' },
+  confusion: { title: 'Nghe nhầm từ', tip: `Em nghe nhầm sang từ khác${IS_ENGLISH ? ' (như fifteen và fifty)' : ''}. Hãy luyện các cặp từ dễ lẫn.` },
   extra: { title: 'Gõ thừa từ', tip: 'Em gõ thêm từ không có trong câu. Hãy nghe lại và chỉ gõ những gì nghe thấy.' },
 };
 
@@ -22,7 +24,7 @@ const FUNCTION_WORDS = new Set(
     "than then too very just also into over under up out off about").split(' '),
 );
 
-const clean = (w: string) => w.toLowerCase().replace(/[^a-z0-9']/g, '');
+const clean = (w: string) => (hasCjk(w) ? cjkChars(w).join('') : w.toLowerCase().replace(/[^a-z0-9']/g, ''));
 
 function stem(w: string): string {
   const cut = (x: string, suffix: RegExp, to = '') => (x.length > 3 && suffix.test(x) ? x.replace(suffix, to) : x);
@@ -79,7 +81,9 @@ export function collectListeningErrors(
   const events: ErrorEvent[] = [];
   for (const sub of submissions) {
     if (options.student && sub.studentName !== options.student) continue;
-    const at = new Date(sub.submittedAt).getTime() || 0;
+    // submittedAt is the day the lesson was set, so work handed in late would fall outside the period.
+    const handedIn = (sub.details as { handedInAt?: string } | null | undefined)?.handedInAt;
+    const at = new Date(handedIn || sub.completedAt || sub.submittedAt).getTime() || 0;
     if (options.sinceMs !== undefined && at < options.sinceMs) continue;
     const assignment = byId.get(sub.assignmentId);
     if (!assignment || assignment.type !== 'dictation' || !sub.dictationResults?.length) continue;
@@ -135,9 +139,17 @@ export type PracticeLog = Record<string, string[]>;
 
 export const sentenceKey = (assignmentId: string, sentenceId: string | number) => `${assignmentId}:${sentenceId}`;
 
-/** `day` is a local day such as 2026-12-22. */
+const VN_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+
+/** The calendar day in Vietnam, such as 2026-12-22, whatever the device's time zone. */
+export const vnDay = (date = new Date()) => VN_DAY.format(date);
+
+/** `day` comes from vnDay. A wrong answer starts the count again. */
 export function recordPractice(log: PracticeLog, key: string, correct: boolean, day: string): PracticeLog {
-  if (!correct) return log;
+  if (!correct) {
+    const { [key]: _cleared, ...rest } = log;
+    return rest;
+  }
   const days = log[key] ?? [];
   return days.includes(day) ? log : { ...log, [key]: [...days, day] };
 }

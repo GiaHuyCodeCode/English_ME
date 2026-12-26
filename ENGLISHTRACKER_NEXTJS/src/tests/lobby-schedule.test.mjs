@@ -188,6 +188,23 @@ test('the offline guest has no submissions, so no lesson is called undone', () =
   assert.ok(s.visible.length > 0, 'the lessons are still there to practise');
 });
 
+test('next mission order: draft, then due review, then overdue lessons (oldest due first), then the newest', async () => {
+  const { orderMissions } = await import('../lib/lobby-schedule.ts');
+  const m = (id, type, extra = {}) => ({ id, title: id, type, createdAt: '2026-12-01', ...extra });
+  const pending = [ // as the board lists them: newest first, the personal review last
+    m('newest', 'vocabulary'),
+    m('due-today', 'grammar', { dueDate: '2026-12-26' }),
+    m('late-b', 'dictation', { dueDate: '2026-12-20' }),
+    m('late-a', 'vocabulary', { dueDate: '2026-12-10' }),
+    m('draft', 'quiz'),
+    m('personal-sr:today', 'repetition'),
+  ];
+  const ids = (drafts) => orderMissions(pending, new Set(drafts), '2026-12-26').map((a) => a.id);
+  assert.deepEqual(ids(['draft']), ['draft', 'personal-sr:today', 'late-a', 'late-b', 'newest', 'due-today']);
+  assert.deepEqual(ids([]).slice(0, 3), ['personal-sr:today', 'late-a', 'late-b']);
+  assert.equal(pending[0].id, 'newest', 'the input list is not reordered');
+});
+
 test('practice has its own SR list: the due personal card first, then only SR decks really handed in', () => {
   const deck = (id, daysAgo) => lesson(id, 'repetition', daysAgo, { vocabCards: [{ id: 'c1', word: 'apple' }] });
   const sub = (assignmentId, assignmentType, durationMs) => ({

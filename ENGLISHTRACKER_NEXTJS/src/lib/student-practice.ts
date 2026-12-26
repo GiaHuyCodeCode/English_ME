@@ -1,5 +1,6 @@
 import { getAssignments, getCurrentUser, getSubmissionsByStudent, safeLocalStorageGet, safeLocalStorageSet } from './local-store';
-import { collectMistakes, type Mistake, type MistakeLog } from './mistakes';
+import { vnDay } from './listening-errors';
+import { collectMistakes, dueMistakes, recordMistake, type Mistake, type MistakeLog } from './mistakes';
 
 /** How far back the listening book looks. */
 export const PRACTICE_DAYS = 30;
@@ -24,14 +25,23 @@ export function savePracticeLog(book: string, name: string, log: Record<string, 
   safeLocalStorageSet(`${book}:${name}`, JSON.stringify(log));
 }
 
-const MISTAKE_BOOK = 'et_mistakes_done';
+export const MISTAKE_BOOK = 'et_mistakes_done';
 
-/** What the learner on this device still has to redo. */
-export function getMistakes(name = currentStudentName()): Mistake[] {
+const work = (name: string, assignmentId?: string) =>
+  getSubmissionsByStudent(name).filter((s) => !assignmentId || s.assignmentId === assignmentId);
+
+/** Everything the learner on this device still has to redo, in every lesson or in one. */
+export function getMistakes(name = currentStudentName(), assignmentId?: string): Mistake[] {
   if (!name) return [];
-  return collectMistakes(getSubmissionsByStudent(name), getAssignments(), { done: readPracticeLog<MistakeLog>(MISTAKE_BOOK, name) });
+  return collectMistakes(work(name, assignmentId), getAssignments(), { done: readPracticeLog<MistakeLog>(MISTAKE_BOOK, name), limit: Infinity });
 }
 
-export function rememberFixed(name: string, item: Pick<Mistake, 'key' | 'attempt'>): void {
-  savePracticeLog(MISTAKE_BOOK, name, { ...readPracticeLog<MistakeLog>(MISTAKE_BOOK, name), [item.key]: item.attempt });
+/** The next round: only mistakes not yet answered right today can still make progress. */
+export function getDueMistakes(name = currentStudentName(), assignmentId?: string): Mistake[] {
+  if (!name) return [];
+  return dueMistakes(work(name, assignmentId), getAssignments(), { done: readPracticeLog<MistakeLog>(MISTAKE_BOOK, name), day: vnDay() });
+}
+
+export function rememberAnswer(name: string, item: Pick<Mistake, 'key' | 'attempt'>, correct: boolean): void {
+  savePracticeLog(MISTAKE_BOOK, name, recordMistake(readPracticeLog<MistakeLog>(MISTAKE_BOOK, name), item, correct, vnDay()));
 }

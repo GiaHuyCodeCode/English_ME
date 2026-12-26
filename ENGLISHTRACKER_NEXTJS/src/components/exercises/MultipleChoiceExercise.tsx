@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { QuizQuestion, QuizAnswerResult, Submission, getStudentColors, getCurrentUser, safeLocalStorageGet } from '@/lib/local-store';
-import { markAssignmentDraft } from '@/lib/draft-store';
+import { markAssignmentDraft, readAnswerDraft, saveAnswerDraft } from '@/lib/draft-store';
 import { BookOpen, CheckCircle2, ChevronDown, XCircle, Send, Lightbulb, BookOpenCheck, KeyRound, ListChecks, NotebookText, ArrowRight } from 'lucide-react';
 import { ExerciseTimer } from '@/components/ui/ExerciseTimer';
 import { KeyboardShortcutGuide } from '@/components/ui/KeyboardShortcutGuide';
@@ -17,6 +17,7 @@ import { readRules } from '@/lib/grammar-json';
 import { GrammarRules } from '@/components/exercises/GrammarRules';
 import { OrderWords } from '@/components/exercises/OrderWords';
 import { MascotBadge } from '@/components/ui/MascotBadge';
+import { LANGUAGE } from '@/lib/language';
 
 /** Above this many options (IELTS matching) the learner picks from a list box instead of a wall of buttons. */
 const MAX_BUTTONS = 5;
@@ -57,7 +58,11 @@ interface Props {
   allSubmissions?: Submission[];
   hideSidebar?: boolean;
   hideStudentAnswer?: boolean;
+  /** Told the time already spent when unfinished answers come back after a reload. */
+  onRestore?: (elapsedMs: number) => void;
 }
+
+type QuizDraft = { selected: Record<number, string>; typed: Record<number, string>; elapsedMs: number };
 
 /** The reading text: beside the questions on a wide screen, a panel that folds away above them on a phone. */
 function ReadingPassage({ passage, evidence, className }: { passage: string; evidence: { label: string; text: string }[]; className: string }) {
@@ -115,6 +120,7 @@ export function MultipleChoiceExercise({
   allowHints,
   hideSidebar,
   hideStudentAnswer,
+  onRestore,
 }: Props) {
   const rules = useMemo(() => readRules(lessonPassage), [lessonPassage]);
   const passage = rules ? undefined : lessonPassage;
@@ -163,6 +169,27 @@ export function MultipleChoiceExercise({
   }, [selected, allowHints, questions]);
 
   const isSubmitted = !!result;
+
+  // Unfinished answers outlive a reload: feedback was already shown, so starting over would be a free retake.
+  const draftId = assignmentId && studentName && !isPracticeOnly && !isSubmitted && !onAnswer ? assignmentId : null;
+  const draftContent = useMemo(() => [lessonPassage ?? '', questions.map((q) => [q.id, q.question, q.options, q.answer])], [lessonPassage, questions]);
+  const openedAt = useRef(Date.now());
+  useEffect(() => {
+    if (!draftId) return;
+    const draft = readAnswerDraft<QuizDraft>(draftId, studentName!, draftContent);
+    if (!draft) return;
+    setSelected((prev) => ({ ...draft.selected, ...prev }));
+    setTyped((prev) => ({ ...draft.typed, ...prev }));
+    setStarted(true);
+    openedAt.current = Date.now() - draft.elapsedMs;
+    onRestore?.(draft.elapsedMs);
+    // Once per lesson: `onRestore` and the content array may be new on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftId, studentName]);
+  useEffect(() => {
+    if (!draftId || (!Object.keys(selected).length && !Object.values(typed).some((v) => v.trim()))) return;
+    saveAnswerDraft(draftId, studentName!, draftContent, { selected, typed, elapsedMs: Date.now() - openedAt.current } satisfies QuizDraft);
+  }, [draftId, studentName, draftContent, selected, typed]);
   /** A grammar lesson opens with its rules; the questions come after them. */
   const readingRules = Boolean(rules) && !started && !isSubmitted && !onAnswer;
   useEffect(() => {
@@ -595,7 +622,7 @@ export function MultipleChoiceExercise({
                         />
                       ) : q.kind === 'fix' ? (
                         <Textarea
-                          lang="en"
+                          lang={LANGUAGE.htmlLang}
                           rows={2}
                           value={typed[q.id] ?? ''}
                           onChange={(e) => {
