@@ -80,26 +80,30 @@ function canonicalSpelling(word: string): string {
   return word;
 }
 
+const MONEY = new RegExp('^[^\\p{L}\\p{N}£$€]*([£$€])(\\d+)(?:\\.(\\d{1,2}))?', 'u');
+const EDGES = new RegExp('^[^\\p{L}\\p{N}]+|[^\\p{L}\\p{N}%]+$', 'gu');
+const BETWEEN_WORDS = new RegExp("[^\\p{L}\\p{N}']+", 'u');
+
 /** Splits one written word into lower-case pieces: money, clock times, contractions and hyphens. */
-function pieces(raw: string): string[] {
+function pieces(raw: string, lenient: boolean): string[] {
   let w = raw.toLowerCase().replace(/[’‘`´]/g, "'").replace(/^'+|'+$/g, '');
   w = w.replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
-  const money = /^[^a-z0-9£$€]*([£$€])(\d+)(?:\.(\d{1,2}))?/.exec(w);
+  const money = MONEY.exec(w);
   if (money) {
     const unit = money[1] === '£' ? 'pound' : money[1] === '$' ? 'dollar' : 'euro';
     const cents = money[3] ? money[3].padEnd(2, '0') : '';
     return [money[2] + (Number(cents) ? cents : ''), unit];
   }
-  w = w.replace(/^[^a-z0-9]+|[^a-z0-9%]+$/g, '');
+  w = w.replace(EDGES, '');
   if (/^(?:[a-z]\.)+[a-z]$/.test(w)) return [w.replace(/\./g, '')]; // a.m, U.K
   w = w.replace(/(\d)[:.](\d\d)(?!\d)/g, '$1$2').replace(/(\d)\.(\d)/g, '$1 point $2').replace(/%/g, ' percent ');
   w = w.replace(/(\d)(?!st\b|nd\b|rd\b|th\b)([a-z])/g, '$1 $2');
   return w
-    .split(/[^a-z0-9']+/)
+    .split(BETWEEN_WORDS)
     .map((p) => p.replace(/^'+|'+$/g, ''))
     .filter(Boolean)
     .flatMap((p) => {
-      const word = NO_APOSTROPHE[p] || p;
+      const word = (lenient && NO_APOSTROPHE[p]) || p;
       if (IRREGULAR[word]) return IRREGULAR[word];
       if (word.endsWith("n't")) return [word.slice(0, -3), 'not'];
       const m = /^(.+)'(m|re|ve|ll|d)$/.exec(word);
@@ -175,10 +179,10 @@ function readCardinal(list: Token[], i: number): { value: number; next: number; 
 
 const CURRENCY: Record<string, string> = dict({ pounds: 'pound', dollars: 'dollar', euros: 'euro' });
 
-function tokenize(text: string): { words: string[]; tokens: Token[] } {
-  const words = text.trim().split(/\s+/).filter(Boolean);
+function tokenize(text: string, lenient = true): { words: string[]; tokens: Token[] } {
+  const words = text.normalize('NFC').trim().split(/\s+/).filter(Boolean);
   const flat: Token[] = [];
-  words.forEach((w, i) => pieces(w).forEach((key) => flat.push({ key, from: i, to: i })));
+  words.forEach((w, i) => pieces(w, lenient).forEach((key) => flat.push({ key, from: i, to: i })));
 
   const tokens: Token[] = [];
   for (let i = 0; i < flat.length; ) {
@@ -206,7 +210,16 @@ function tokenize(text: string): { words: string[]; tokens: Token[] } {
   return { words, tokens };
 }
 
-function sameWord(a: string, b: string): boolean {
+/**
+ * The canonical words of a sentence, for scoring written sentences. Unlike dictation, a missing apostrophe
+ * ("dont") stays a mistake: the learner is being marked on writing. Same as SentenceScoring.words in Java.
+ */
+export function canonicalWords(text: string): string[] {
+  return tokenize(text, false).tokens.map((t) => t.key);
+}
+
+/** Equal canonical words; an unresolved `'s` is "is" or "has", an unresolved `'d` is "would" or "had". */
+export function sameWord(a: string, b: string): boolean {
   if (a === b) return true;
   const pair = (x: string, y: string) => (x === "'s" && (y === 'is' || y === 'has')) || (x === "'d" && (y === 'would' || y === 'had'));
   return pair(a, b) || pair(b, a);

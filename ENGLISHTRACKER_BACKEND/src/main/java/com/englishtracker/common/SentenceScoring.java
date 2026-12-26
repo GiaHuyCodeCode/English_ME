@@ -1,28 +1,22 @@
 package com.englishtracker.common;
 
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 /**
  * Scores a sentence the learner wrote against the lesson's answers, word by word.
  * Same rule as `src/lib/sentence-scoring.ts` in the web app; both are tested with writing-cases.json.
  */
 public final class SentenceScoring {
-    private static final List<String> NUMBERS = List.of("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
-            "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty");
-    private static final Map<String, String> IRREGULAR = Map.of(
-            "can't", "can not", "cannot", "can not", "won't", "will not", "shan't", "shall not", "let's", "let us");
-    /** Words where 's is read as "is"; elsewhere it is a possessive and stays part of the word. */
-    private static final Set<String> S_IS_VERB = Set.of("it", "he", "she", "that", "there", "what", "where", "who", "how", "here", "when");
+    /** When the next word settles what `'s` or `'d` stands for; otherwise either reading counts. */
+    private record Contracted(String form, Set<String> next, String means) {}
 
-    /** "She's seen" is "she has", but "she's a cook" is not. */
-    private static final Pattern S_IS_HAS = Pattern.compile(
-            "\\b(it|he|she|that|there|what|where|who|how|here|when)['’‘`´]s(?!\\s+(?:an?|the)\\b)\\b", Pattern.CASE_INSENSITIVE);
+    private static final List<Contracted> CONTRACTED = List.of(
+            new Contracted("'s", Set.of("a", "an", "the"), "is"),
+            new Contracted("'s", Set.of("got", "been"), "has"),
+            new Contracted("'d", Set.of("like", "love", "prefer", "rather", "be"), "would"),
+            new Contracted("'d", Set.of("better", "got", "been"), "had"));
 
     private SentenceScoring() {}
 
@@ -40,18 +34,7 @@ public final class SentenceScoring {
 
     /** All words right, for a sentence to correct or to put in order. */
     public static boolean matches(String typed, String answer, List<String> accept) {
-        return readings(typed).stream().anyMatch(t -> best(t, answer, accept).accuracy() == 100);
-    }
-
-    /** Every reading of each `'s`, since one sentence can hold both "he has gone" and "she is here". */
-    private static List<String> readings(String text) {
-        List<java.util.regex.MatchResult> found = S_IS_HAS.matcher(text).results().limit(4).toList();
-        List<String> out = new ArrayList<>(List.of(text));
-        for (int i = found.size() - 1; i >= 0; i--) {
-            var m = found.get(i);
-            for (String t : List.copyOf(out)) out.add(t.substring(0, m.start()) + m.group(1) + " has" + t.substring(m.end()));
-        }
-        return out;
+        return best(typed, answer, accept).accuracy() == 100;
     }
 
     static int accuracy(String typed, String target) {
@@ -65,31 +48,14 @@ public final class SentenceScoring {
     }
 
     static List<String> words(String text) {
-        List<String> out = new ArrayList<>();
-        String plain = Normalizer.normalize(text == null ? "" : text, Normalizer.Form.NFC)
-                .toLowerCase(Locale.ROOT).replaceAll("[’‘`´]", "'");
-        for (String raw : plain.split("[^\\p{L}\\p{N}']+")) {
-            String word = raw.replaceAll("^'+|'+$", "");
-            if (!word.isEmpty()) out.addAll(List.of(expand(word).split(" ")));
+        List<String> words = DictationWords.words(text, false);
+        List<String> out = new ArrayList<>(words);
+        for (int i = 0; i + 1 < words.size(); i++) {
+            for (Contracted c : CONTRACTED) {
+                if (words.get(i).equals(c.form()) && c.next().contains(words.get(i + 1))) out.set(i, c.means());
+            }
         }
         return out;
-    }
-
-    private static String expand(String w) {
-        if (IRREGULAR.containsKey(w)) return IRREGULAR.get(w);
-        if (w.matches("1?[0-9]|20")) return NUMBERS.get(Integer.parseInt(w));
-        int cut = w.lastIndexOf('\'');
-        if (cut <= 0) return w;
-        String head = w.substring(0, cut);
-        return switch (w.substring(cut)) {
-            case "'t" -> head.endsWith("n") ? head.substring(0, head.length() - 1) + " not" : w;
-            case "'m" -> head + " am";
-            case "'re" -> head + " are";
-            case "'ve" -> head + " have";
-            case "'ll" -> head + " will";
-            case "'s" -> S_IS_VERB.contains(head) ? head + " is" : w;
-            default -> w;
-        };
     }
 
     private static int distance(List<String> a, List<String> b) {
@@ -100,7 +66,7 @@ public final class SentenceScoring {
             row[0] = i;
             for (int j = 1; j <= b.size(); j++) {
                 int above = row[j];
-                row[j] = Math.min(Math.min(above, row[j - 1]) + 1, diagonal + (a.get(i - 1).equals(b.get(j - 1)) ? 0 : 1));
+                row[j] = Math.min(Math.min(above, row[j - 1]) + 1, diagonal + (DictationWords.same(a.get(i - 1), b.get(j - 1)) ? 0 : 1));
                 diagonal = above;
             }
         }
