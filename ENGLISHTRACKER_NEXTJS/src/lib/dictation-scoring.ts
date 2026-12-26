@@ -326,12 +326,21 @@ const mask = (word: string, showFirst: boolean) => {
   }).join('');
 };
 
-/** Shows the words before the first mistake, the first letter of the wrong one, and hides the rest. */
+/**
+ * Shows the words before the first mistake, the first letter of the wrong one, and hides the rest.
+ * When the only mistake is extra words, says which and hides the sentence from the first of them.
+ */
 export function buildDictationHint(target: string, typed: string, attempts: number): string | null {
   if (attempts <= 0 || !target) return null;
   if (attempts >= 6) return target;
   const words = target.trim().split(/\s+/).filter(Boolean);
-  const wrong = alignDictation(target, typed).ops.find((o) => (o.type === 'missing' || o.type === 'substitute') && o.targetIndex !== undefined);
-  const at = wrong?.targetIndex ?? words.length;
-  return words.map((w, i) => (i < at ? w : mask(w, i === at))).join(' ');
+  const { ops } = alignDictation(target, typed);
+  const masked = (at: number) => words.map((w, i) => (i < at ? w : mask(w, i === at))).join(' ');
+  const wrong = ops.find((o) => (o.type === 'missing' || o.type === 'substitute') && o.targetIndex !== undefined);
+  if (wrong) return masked(wrong.targetIndex!);
+  const first = ops.findIndex((o) => o.type === 'extra');
+  if (first < 0) return masked(words.length);
+  const named = `Em gõ thừa từ ${ops.filter((o) => o.type === 'extra').map((o) => `"${o.typed}"`).join(', ')}`;
+  const at = ops.slice(first).find((o) => o.targetIndex !== undefined)?.targetIndex;
+  return at === undefined ? `${named} ở cuối câu.` : `${named}. ${masked(at)}`;
 }
