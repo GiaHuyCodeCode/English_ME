@@ -61,8 +61,8 @@ test("Sukuna, Gojo, and Cid Ulti upgrades match canon", () => {
 
   const g3 = heroUltiAt("infinity_sorcerer", 3);
   const g4 = heroUltiAt("infinity_sorcerer", 4);
-  assert.ok(g3?.phases.some((p) => p.fx === "hollowPurple" && p.palette === "own"));
-  assert.ok(heroUltiAt("infinity_sorcerer", 1)?.phases.some((p) => p.fx === "unlimitedVoid" && p.palette === "own"));
+  assert.ok(g3?.phases.some((p) => p.fx === "infinitySorcererStar3"));
+  assert.ok(heroUltiAt("infinity_sorcerer", 1)?.phases.some((p) => p.fx === "infinitySorcererStar1"));
   assert.ok(g4?.phases.some((p) => p.fx === "infinitySorcererStar4"));
 
   assert.ok(heroUltiAt("shadow_atomic", 1)?.phases.some((p) => p.fx === "iAmAtomic"));

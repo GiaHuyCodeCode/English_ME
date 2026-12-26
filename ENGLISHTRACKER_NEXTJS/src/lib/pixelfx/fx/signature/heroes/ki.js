@@ -1,9 +1,5 @@
 // The ki fighters, the bronze saints, the pirates and the singers of the moon and the stage.
 import { p, u, C, h, a, e, q, X, s, so, si, up, at, B, L, D, E, O, R, P, G, oval, petal, flower, shard, star, glint, heart, wing, sword, palm, fist, crescent, flame, beast, butterfly, seal, hexa, puff, Z, cut, body, trail, W, I, F, when, hit, boom, rubble, cracks, pillar, cuts, slam, loom, orbit, volley, rain, charge, swarm, sin, cos, PI, abs, min, max, sqrt, TAU, WHITE } from "./_kit.js";
-import luffyDances from "./luffy-dances.js";
-import zoroDances from "./zoro-dances.js";
-import gojoDances from "./gojo-dances.js";
-import gokuDances from "./goku-dances.js";
 const ball = (x, y, r, c = C[3]) => { G(x, y, r * 1.5, c, 0.6); D(x, y, r, c); D(x, y, r * 0.62, WHITE); };
 const ray = (x0, x1, y, w, c = C[2], rim = C[1]) => { if (x1 <= x0 + 1) return; B(x0, y, x1, y, w + 5, rim, 0.7); B(x0, y, x1, y, w, c); B(x0, y, x1, y, w * 0.5, WHITE); };
 const katana = (x, y, an, len, hilt = X.gold) => W(x, y, 1, an, () => { P([[0, -2.4], [len * 0.7, -3.4], [len, -7], [len * 0.72, 0.6], [0, 2]], X.steel); L(2, -2, len * 0.9, -5, WHITE); B(0, -5, 0, 5, 2.4, X.gold); B(-1, 0, -13, 1, 4, hilt); });
@@ -16,7 +12,6 @@ const dog = (x, y, k, c, eye = X.red) => W(x, y, k, 0, () => { P([[-15, -5], [-1
 export default {
   sun_saiyan: {
     is: "Ngọc rồng bốn sao trên áo võ cam", by: "Cú đấm có đuôi sáng xanh, sóng khí vòng nối nhau",
-    dances: gokuDances, heaviest: "hungry",
     icon() { D(0, 0, 18, X.orange); D(0, 0, 15, X.gold); D(-6, -7, 4, WHITE); for (const [x, y] of [[-5, -3], [5, -3], [-5, 6], [5, 6]]) star(x, y, 4.6, 0, X.red); for (const d of [-1, 1]) flame(d * 20, 18, 26, d * 0.3); },
     hit() { const x = -46 + 50 * e; ray(-52 + 56 * q, x - 6, 0, 8, C[2], C[1]); fist(x + 4, 0, 12); for (let i = 0; i < 3; i++) if (e > 0.6) E(x - 8 + i * 9, 0, 3, (8 + i * 6) * (1 - q), C[3], 0.7); },
     u2: ["Kamehameha: hai bàn tay gom khí rồi luồng sáng xanh nuốt ngang sân", 1.15, () => { const g = so(0, 0.3), f = so(0.34, 0.5); if (u < 0.5) { palm(-86, -10, 11, 0.5); palm(-86, 10, 11, -0.5); ball(-74, 0, 14 * g + 3 * sin(u * 50), C[2]); for (let i = 0; i < 8; i++) L(...at(-74, 0, i * 0.8, 40 * (1 - (u * 5 + i / 8) % 1)), -74, 0, C[3]); } if (f > 0) F(1 - s(0.76, 0.94), () => { ray(-74, -74 + 90 * f, 0, 26 + 4 * sin(u * 60), C[2]); ball(8 * f, 0, 32 * f, C[2]); if (f >= 1) ray(0, 110, 0, 30 * (1 - s(0.6, 0.9)), C[2]); }); boom(0.5, 1.7); }],
@@ -27,7 +22,7 @@ export default {
     is: "Vương miện tóc nhọn trên khiên hoàng tộc Saiyan", by: "Mưa đạn khí tím từ hai tay",
     icon() { for (let i = 0; i < 5; i++) { const x = (i - 2) * 8; P([[x - 6, 0], [x * 1.3, -26 + abs(i - 2) * 5], [x + 6, 0]], X.gold); } P([[-19, -1], [19, -1], [13, 14], [0, 22], [-13, 14]], C[2]); P([[-6, 3], [0, 13], [6, 3], [0, 6]], WHITE); L(0, -1, 0, 5, WHITE); },
     hit() { for (let i = 0; i < 7; i++) { const f = min(1, max(0, e * 2 - i * 0.16)), y = (i % 2 ? 1 : -1) * (5 + (i * 7) % 15); if (f > 0 && f < 1) { ball(-54 + 58 * f, y, 5, C[2]); B(-66 + 58 * f, y, -56 + 58 * f, y, 3, C[3]); } else if (f >= 1) O(2 + (i % 3) * 5, y, 5 + 12 * q, 2.4, i % 2 ? X.gold : C[3], 1 - q); } },
-    u2: ["Galick Gun: hai tay áp lòng, luồng tím xoắn ốc phóng thẳng ngang sân", 1.1, () => { F(1, () => { const g = so(0, 0.26), f = so(0.3, 0.44); if (u < 0.44) { palm(-88, -6, 11, 0); palm(-88, 7, 11, 0); ball(-76, 0, 12 * g, C[2]); } F(1 - s(0.72, 0.92), () => { ray(-76, -76 + 190 * f, 0, 18, C[2]); for (let i = 0; i < 24 * f; i++) { const x = -72 + i * 7.6; D(x, 16 * sin(x * 0.11 - u * 24), 3, C[3]); D(x, -16 * sin(x * 0.11 - u * 24), 3, X.gold); } }); }); boom(0.44, 1.7); }],
+    u2: ["Galick Gun: hai tay áp lòng, luồng tím xoắn ốc quét chéo từ dưới lên", 1.1, () => { W(0, 0, 1, -0.3, () => { const g = so(0, 0.26), f = so(0.3, 0.44); if (u < 0.44) { palm(-88, -6, 11, 0); palm(-88, 7, 11, 0); ball(-76, 0, 12 * g, C[2]); } F(1 - s(0.72, 0.92), () => { ray(-76, -76 + 190 * f, 0, 18, C[2]); for (let i = 0; i < 24 * f; i++) { const x = -72 + i * 7.6; D(x, 16 * sin(x * 0.11 - u * 24), 3, C[3]); D(x, -16 * sin(x * 0.11 - u * 24), 3, X.gold); } }); }); boom(0.44, 1.7); }],
     u3: ["Final Flash xanh: hai cánh tay dang rộng, hai bán cầu ghép lại thành tia vuông vức", 1.2, () => { const z = si(0.16, 0.34), f = so(0.38, 0.5); if (u < 0.5) for (const d of [-1, 1]) { ball(-78, d * 40 * (1 - z), 13 * so(0, 0.16), X.blue); palm(-88, d * 40 * (1 - z), 10, 0); } F(1 - s(0.78, 0.96), () => { if (f > 0) { const x = -80 + 200 * f; R(-80, -19, x + 80, 38, X.blue); R(-80, -13, x + 80, 26, C[3]); R(-80, -6, x + 80, 12, WHITE); for (let i = 0; i < 5; i++) Z(-70 + i * 32, 0, -56 + i * 32, i % 2 ? 36 : -36, 10, i + ((u * 14) | 0), f, X.gold); } }); boom(0.5, 1.9); }],
     u4: ["Hakai: vương miện tím hiện trên trời, một ngón tay chỉ, boss tan thành bụi ô vuông", 1.35, () => { F(up(0, 0.2, 0.7, 0.9), () => { G(0, -58, 60, C[2], 0.5); I(0, -56, 1.8); }); const g = so(0.22, 0.44); F(1 - s(0.6, 0.8), () => { D(0, 0, 38 * g, C[1], 0.8); O(0, 0, 38 * g, 4, C[2]); O(0, 0, 28 * g, 2, WHITE); }); for (let i = 0; i < 44; i++) { const t = 0.44 + h(i) * 0.16, k = s(t, t + 0.4); if (k > 0) { const x = (h(i + 3) - 0.5) * 30, y = 24 - 46 * h(i + 8); R(x + 46 * k * (h(i + 5) - 0.2), y - 66 * k, 6 * (1 - k) + 1, 6 * (1 - k) + 1, i % 3 ? C[2] : X.gold, 1 - k); } } boom(0.5, 1.6); }],
   },
@@ -65,7 +60,6 @@ export default {
   },
   rubber_captain: {
     is: "Mũ rơm dải ruy băng đỏ", by: "Cánh tay cao su giãn dài, nắm đấm phồng to ở cuối",
-    dances: luffyDances, heaviest: "king",
     icon() { E(0, 6, 24, 7, X.straw); P([[-13, 5], [-12, -9], [-5, -15], [5, -15], [12, -9], [13, 5]], X.straw); R(-13, -2, 26, 6, X.red); for (let i = 0; i < 5; i++) L(-19 + i * 9, 9, -15 + i * 9, 5, X.brown); L(-8, -10, 6, -13, WHITE); L(-9, -6, 9, -8, X.brown); },
     hit() { const x = -56 + 66 * e; for (let i = 0; i < 12; i++) { const k = i / 11, X0 = -58 + (x + 58) * k; B(X0, 4 * sin(k * 12 + u * 30) * (1 - k), X0 + (x + 58) / 11, 4 * sin((k + 0.09) * 12 + u * 30) * (1 - k), 7, X.skin, 1 - q); } F(1 - q, () => { D(x + 4, 0, 14, X.skin); for (let i = 0; i < 4; i++) { E(x + 13, -9 + i * 6, 5, 3.4, X.skin); L(x + 8, -6 + i * 6, x + 15, -6 + i * 6, X.brown); } R(x - 14, -8, 8, 16, X.red); }); },
     u2: ["Bơm máu, hơi nước phun; hai lòng bàn tay cao su giật ngược rồi bắn đồng thời", 1.05, () => { for (let i = 0; i < 10; i++) { const k = (u * 2.6 + i / 10) % 1; F(1 - k, () => puff(-88 + 10 * (h(i) - 0.5) + 12 * k, 12 - 70 * k, 9 + 8 * k, X.pink, WHITE)); } const f = u < 0.34 ? -10 * s(0.1, 0.34) : 98 * si(0.34, 0.42); F(1 - s(0.68, 0.86), () => { for (const y of [-14, 14]) { B(-92, y * 1.3, -92 + f, y, 9, X.skin); palm(-88 + f, y, 17, 0); for (let i = 0; i < 4; i++) O(-92 + f * i / 4, y, 9, 2, WHITE, 0.7); } }); boom(0.42, 1.9); for (let i = 0; i < 3; i++) if (u > 0.42) E(26 + i * 16, 0, 5, 26 * (1 - s(0.42, 0.8)), C[2], 0.7); }],
@@ -74,7 +68,6 @@ export default {
   },
   three_sword: {
     is: "Ba thanh kiếm xòe, khuyên vàng, khăn xanh", by: "Ba vết chém gặp nhau thành hình nan quạt",
-    dances: zoroDances, heaviest: "greatest",
     icon() { katana(-3, 9, -2.2, 27, X.red); katana(0, 9, -PI / 2, 29, WHITE); katana(3, 9, -0.94, 27, X.purple); P([[-12, 6], [12, 6], [9, 14], [-9, 14]], C[2]); P([[9, 8], [22, 12], [20, 19], [9, 13]], C[1]); for (let i = 0; i < 3; i++) B(-7, 17 + 0, -7, 18, 2, X.gold), D(-5 + i * 5, 20, 2.4, X.gold); },
     hit() { for (const [A, M, Q] of [[[-46, -26], [-6, -6], [44, 20]], [[-50, 0], [0, -5], [50, 0]], [[-46, 26], [-6, 6], [44, -20]]]) cut(A, M, Q, 7); if (e > 0.9) { D(0, 0, 5 * (1 - q), WHITE); } },
     u2: ["Oni Giri: ba lưỡi khóa thành tam giác, lướt qua boss, tam giác khép lại sau lưng", 1.05, () => { charge((x) => { katana(x - 24, -14, 0.55, 46, X.red); katana(x - 28, 0, 0, 54, WHITE); katana(x - 24, 14, -0.55, 46, X.purple); }, 0.34, 80); cuts([[-50, 28, 0, -10, 50, -34], [50, 28, 0, -10, -50, -34], [-54, 20, 0, 26, 54, 20]], 0.36, 0.05, 10, 0.5); boom(0.52, 1.6); }],
@@ -107,7 +100,6 @@ export default {
   },
   infinity_sorcerer: {
     is: "Bịt mắt đen kéo lệch, con mắt sáu cánh xanh băng", by: "Xanh hút, đỏ đẩy: hai quả cầu chạm nhau",
-    dances: gojoDances, heaviest: "heaven",
     icon() { E(0, 2, 17, 19, X.skin); P([[-20, -10], [20, -10], [12, -20], [-12, -20]], WHITE); R(-22, -11, 44, 13, C[1]); L(-22, -11, 22, -11, C[2]); L(-22, 2, 0, 2, C[2]); P([[-2, 6], [11, -3], [24, 6], [11, 14]], WHITE); D(11, 6, 7, X.ice); for (let i = 0; i < 6; i++) L(11, 6, ...at(11, 6, i * PI / 3, 7), X.blue); D(11, 6, 2.4, X.blue); for (let i = 0; i < 5; i++) P([[-20 + i * 9, -11], [-15 + i * 9, -25 + abs(i - 2) * 2], [-10 + i * 9, -11]], WHITE); },
     hit() { const d = 46 * (1 - e); D(-d, 0, 12, X.blue); D(-d, 0, 6, WHITE); D(d, 0, 12, X.red); D(d, 0, 6, WHITE); for (let i = 0; i < 8; i++) { const an = i * PI / 4 + u * 9, k = (u * 4 + i / 8) % 1; L(...at(-d, 0, an, 12 + 18 * (1 - k)), ...at(-d, 0, an, 18 + 18 * (1 - k)), X.ice, 1 - q); L(...at(d, 0, an, 12 + 18 * k), ...at(d, 0, an, 18 + 18 * k), X.pink, 1 - q); } if (e > 0.9) { D(0, 0, 18 * (1 - q), X.purple); D(0, 0, 9 * (1 - q), WHITE); } },
     u4: ["Vô Lượng Không Xứ nở từ một con mắt: sáu cánh băng mở, vũ trụ nằm trong đồng tử, boss lơ lửng đứng hình", 1.45, () => { const g = so(0, 0.32); F(1 - s(0.82, 1), () => { P([[-104 * g, -18], [0, -18 - 62 * g], [104 * g, -18], [0, -18 + 48 * g]], WHITE); D(0, -18, 46 * g, X.blue); for (let i = 0; i < 6; i++) petal(0, -18, i * PI / 3 + u * 1.4, 45 * g, 8, X.ice, WHITE); const z = so(0.24, 0.5); D(0, -18, 27 * z, X.black); for (let i = 0; i < 26; i++) { const [x, y] = at(0, -18, h(i) * TAU + u * (2 + h(i + 3) * 3), 25 * z * h(i + 9)); D(x, y, i % 5 ? 1 : 2.2, i % 3 ? WHITE : X.pink); } O(0, -18, 27 * z, 3, C[2]); for (let i = 0; i < 12; i++) L(...at(0, -18, i * TAU / 12, 50 * g), ...at(0, -18, i * TAU / 12, (54 + 40 * so(0.5, 0.66)) * g), X.ice, 0.8); }); boom(0.58, 1.8, 0, -4); }],

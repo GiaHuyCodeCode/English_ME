@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PFX } from '../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts';
-import { HERO_IDENTITY } from '../components/exercises/vocabulary-blocks/hero-identity/index.ts';
+import { HERO_IDENTITY, heroKitAt } from '../components/exercises/vocabulary-blocks/hero-identity/index.ts';
+import * as heroPictures from '../lib/pixelfx/fx/signature/heroes/index.js';
+import * as heroinePictures from '../lib/pixelfx/fx/signature/heroines/index.js';
 import { heroUltiAt } from '../components/exercises/vocabulary-blocks/hero-identity/ulti-evolution.ts';
 import { createFrame, clearFrame, createFx } from '../lib/pixelfx/core/index.js';
 
@@ -106,16 +108,16 @@ const PILOT = {
   control_devil: ['controlChains'],
   starlight_idol: ['starlightIdol'],
   auto_memory_doll: ['memoryLetter'],
-  cosplay_queen: ['cosplayPrism'],
+  cosplay_queen: ['cosplayQueenPayoff3'],
   clock_spirit: ['quantumClock'],
   crimson_archer: ['moonlightArrow'],
-  imperial_apothecary: ['elixirBloom'],
+  imperial_apothecary: ['imperialApothecaryPayoff4'],
   electro_archon: ['musouSlash'],
   hydro_actress: ['operaDeluge'],
   jade_lightning: ['stellarThunder'],
   eternal_elf: ['zoltraakRay'],
   frost_demon_maid: ['oniFlail'],
-  king_of_knights: ['excaliburBeam'],
+  king_of_knights: ['kingOfKnightsPayoff2'],
   bamboo_demon: ['explodingBlood'],
   darling_pilot: ['streliziaLance'],
   crimson_explosion: ['megaExplosion'],
@@ -135,16 +137,16 @@ const PILOT = {
   water_king_mage: ['cumulonimbusCast'],
   yorha_blade: ['virtuousSlash'],
   cyborg_eighteen: ['destructoDisc'],
-  phantom_sniper: ['hecateSnipe'],
-  bloom_scholar: ['cienFleur'],
-  blossom_medic: ['cherryClash'],
-  flower_breather: ['peonySlash'],
-  purple_mage: ['soulTrackVolley'],
-  card_captor: ['clowStarCircle'],
-  star_dress_mage: ['uranoMetria'],
-  crimson_magus: ['jewelZelretch'],
-  psychic_gyaru: ['moeTriBeam'],
-  dancer_hunter: ['swordWaltz'],
+  phantom_sniper: ['phantomSniperPayoff1'],
+  bloom_scholar: ['bloomScholarPayoff1'],
+  blossom_medic: ['blossomMedicPayoff1'],
+  flower_breather: ['flowerBreatherPayoff2'],
+  purple_mage: ['purpleMagePayoff1'],
+  card_captor: ['cardCaptorPayoff4'],
+  star_dress_mage: ['starDressMagePayoff4'],
+  crimson_magus: ['crimsonMagusPayoff3'],
+  psychic_gyaru: ['psychicGyaruPayoff3'],
+  dancer_hunter: ['dancerHunterPayoff2'],
   byakugan_princess: ['twinLionFists'],
   red_diva: ['totMusica'],
   titania_knight: ['heavensWheel'],
@@ -170,12 +172,27 @@ test('the pilot signature moves paint pixels across their whole life', () => {
   }
 });
 
-test('each pilot hero names its signature moves with its own effects (in the ultimates or in the ordinary blows)', () => {
-  for (const [id, fxs] of Object.entries(PILOT)) {
-    const used = new Set();
-    const id0 = HERO_IDENTITY[id];
-    const ultis = [1, 2, 3, 4].flatMap((star) => heroUltiAt(id, star).phases);
-    for (const cue of [...ultis, ...id0.techniques.flatMap((t) => t.cues), ...id0.finisher.cues]) used.add(cue.fx);
-    for (const name of fxs.slice(0, 2)) assert.ok(used.has(name), `${id} uses ${name}`);
+/** Star payoffs that have no newer picture to take their place: each is drawn for that hero and stays as its ultimate's blow. */
+const KEPT_PAYOFF = {
+};
+
+const camel = (id) => id.replace(/_(\w)/g, (_, ch) => ch.toUpperCase());
+const DRAWN = new Set([...Object.values(heroPictures), ...Object.values(heroinePictures)]);
+
+test('every cue of every hero, at every star, is a picture of that hero', () => {
+  const owner = new Map();
+  const own = (id, cue, where) => {
+    const mod = PFX[cue.fx];
+    assert.ok(DRAWN.has(mod), `${where}: ${cue.fx} is not one of the hero pictures`);
+    assert.ok((owner.get(cue.fx) ?? owner.set(cue.fx, id).get(cue.fx)) === id, `${where}: ${cue.fx} belongs to ${owner.get(cue.fx)}`);
+    // A strike is never the bare swung stroke: it names one of the hero's pictures.
+    if (cue.fx.startsWith(camel(id)) && /(Strike|Dance)$/.test(cue.fx)) assert.ok(mod.meta.dances.includes(cue.opts?.dance), `${where}: ${cue.fx} ${cue.opts?.dance}`);
+  };
+  for (const id of Object.keys(HERO_IDENTITY)) for (const star of [1, 2, 3, 4]) {
+    const kit = heroKitAt(id, star);
+    for (const blow of [...kit.techniques, kit.finisher]) for (const cue of blow.cues) own(id, cue, `${id} ★${star} ${blow.name}`);
+    const phases = heroUltiAt(id, star).phases;
+    const payoff = phases.filter((p) => !p.aftershock).at(-1);
+    for (const cue of phases) if (!(cue === payoff && cue.fx === KEPT_PAYOFF[id]?.[star])) own(id, cue, `${id} ★${star} ultimate`);
   }
 });

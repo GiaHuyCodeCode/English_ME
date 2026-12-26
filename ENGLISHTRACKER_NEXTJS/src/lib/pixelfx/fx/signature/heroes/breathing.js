@@ -1,15 +1,11 @@
 // The breathing swordsmen.
 import { p, u, C, h, a, e, q, X, s, so, si, up, at, B, L, D, E, O, R, P, G, oval, petal, flower, shard, star, glint, heart, wing, sword, palm, fist, crescent, flame, beast, butterfly, seal, hexa, puff, Z, cut, body, trail, W, I, F, when, hit, boom, rubble, cracks, pillar, cuts, slam, loom, orbit, volley, rain, charge, swarm, sin, cos, PI, abs, min, max, sqrt, TAU, WHITE } from "./_kit.js";
 import butterflyDances from "./butterfly-dances.js";
-import waterDances from "./water-dances.js";
-import sunDances from "./sun-dances.js";
-import thunderDances from "./thunder-dances.js";
 const wave = (x, y, r, f = 1) => { E(x, y + r * 0.35, r * 1.15, r * 0.7, C[2]); O(x + f * r * 0.15, y - r * 0.15, r * 0.75, r * 0.34, C[3]); D(x + f * r * 0.35, y, r * 0.34, C[1]); for (let i = 0; i < 5; i++) D(x + f * r * (0.95 - i * 0.24), y - r * (0.35 + 0.16 * i), r * 0.17, WHITE); };
 const drop = (x, y, r, c = C[3]) => { D(x, y, r, c); P([[x - r * 0.8, y - r * 0.4], [x, y - r * 2], [x + r * 0.8, y - r * 0.4]], c); };
 export default {
   water_breather: {
     is: "Haori hai nửa: nửa trơn đỏ rượu, nửa hoa văn lục giác, viền sóng", by: "Dải nước cuộn sóng, bọt trắng chạy trên lưng",
-    dances: waterDances, heaviest: "haori",
     icon() { R(-15, -15, 15, 26, X.wine); R(0, -15, 15, 26, X.straw); for (let i = 0; i < 6; i++) { const x = 4 + (i % 2) * 7, y = -11 + ((i / 2) | 0) * 9; hexa(x, y, 4, X.green, X.orange, 1); } B(0, -15, 0, 11, 1.4, WHITE); wave(-9, 13, 7); wave(8, 13, 7); },
     hit() { const f = (k) => [-48 + 96 * k, 12 * sin(k * 6 - 1)]; let l = f(q); for (let i = 1; i <= 20; i++) { const k = q + (e - q) * i / 20, n = f(k); B(...l, ...n, 11 * sin(k * PI) + 3, C[1]); B(...l, ...n, 7 * sin(k * PI) + 2, C[2]); L(l[0], l[1] - 3, n[0], n[1] - 3, WHITE); if (i % 4 === 0) D(n[0], n[1] - 7, 2.4, WHITE); l = n; } if (e > q) wave(l[0], l[1] - 2, 9); },
     u2: ["Chín bước chân là chín cột nước bật lên quanh boss, bước cuối nổ thành vương miện nước", 1.1, () => { for (let i = 0; i < 9; i++) { const x = i === 8 ? 0 : (i - 4) * 14, t = 0.05 + i * 0.05, H = (i === 8 ? 78 : 26 + 5 * i) * up(t, t + 0.08, t + 0.22, t + 0.4); if (H > 1) { B(x, 25, x, 25 - H, i === 8 ? 17 : 8, C[2]); B(x, 25, x, 25 - H, i === 8 ? 7 : 3, WHITE); drop(x, 22 - H, i === 8 ? 8 : 4); } } boom(0.5, 1.3); for (let i = 0; i < 9; i++) { const g = s(0.5, 0.9), an = PI + (i / 8) * PI; if (g > 0) drop(cos(an) * 50 * g, 10 + sin(an) * 50 * g + 40 * g * g, 4 * (1 - g) + 1, i % 2 ? WHITE : C[3]); } }],
@@ -26,7 +22,6 @@ export default {
   },
   thunder_ronin: {
     is: "Hoa văn vảy tam giác vàng trắng, một tia sét chẻ giữa", by: "Đường chớp gãy khúc lao xuyên người, vỏ kiếm còn khép",
-    dances: thunderDances, heaviest: "perfected",
     icon() { for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) { const x = -20 + i * 11 + r * 5, y = -12 + r * 11; P([[x, y], [x + 5, y - 9], [x + 10, y]], (i + r) % 2 ? WHITE : X.gold); } P([[3, -22], [-9, 3], [-1, 3], [-5, 21], [11, -5], [2, -5], [9, -22]], C[0]); P([[4, -19], [-5, 1], [2, 1], [-2, 15], [8, -3], [0, -3], [7, -19]], WHITE); },
     hit() { const pts = [[-56, 10], [-26, -13], [-14, 9], [8, -9], [20, 8], [52, -7]]; trail(pts, 9, C[2], e); trail(pts, 4, WHITE, e); if (e > 0.9) { G(20, 0, 24, C[3]); R(-3, -2, 17, 3, C[0]); R(4, -4, 2, 7, X.gold); } },
     u2: ["Sáu lần chớp nhấp nháy nối nhau thành một đường gãy quanh boss, người chưa kịp thấy thì kiếm đã tra vỏ", 1, () => { const V = [[-92, 16], [30, -40], [-36, -22], [38, 6], [-40, 22], [22, 34], [-6, -44], [6, 26]]; const k = s(0.12, 0.52); F(1 - s(0.66, 0.86), () => { trail(V, 8, C[2], k); trail(V, 3, WHITE, k); V.forEach(([x, y], i) => { if (k * 7 > i) { D(x, y, 6, X.gold); glint(x, y, 11); } }); }); boom(0.56, 1.4); I(0, 0, 1.4, 0, up(0.56, 0.6, 0.8, 0.95)); }],
@@ -59,7 +54,6 @@ export default {
   },
   sun_breath: {
     is: "Khuyên tai hanafuda: mặt trời đỏ trên ba ngọn núi", by: "Vòng lửa liền mạch đuôi rồng, đầu nhát là đốm mặt trời",
-    dances: sunDances, heaviest: "morning",
     icon() { R(-10, -20, 20, 38, X.bone); R(-10, -20, 20, 3, C[0]); R(-10, 15, 20, 3, C[0]); D(0, -8, 7, X.red); P([[-10, 15], [-5, 3], [0, 15]], C[0]); P([[0, 15], [5, 3], [10, 15]], C[0]); P([[-6, 15], [0, 6], [6, 15]], X.wine); B(0, -26, 0, -20, 1.6, X.gold); D(0, -26, 2.4, X.gold); },
     hit() { const f = (k) => [...at(0, 0, -2.7 + 4.4 * k, 32 + 4 * k)]; const H = body(f, 13, q, e, 20); for (let i = 0; i < 6; i++) { const k = q + (e - q) * i / 6; const [x, y] = f(k); petal(x, y, -2.7 + 4.4 * k - 0.4, 15, 4, X.gold); } if (e > q) { D(...H, 9, X.red); D(...H, 5, X.gold); } },
     u2: ["Điệu múa: bốn vòng lửa vẽ liền không nhấc kiếm, vòng nào cũng khép quanh boss", 1.1, () => { for (let i = 0; i < 4; i++) { const t = 0.05 + i * 0.12, g = so(t, t + 0.16), k = s(t + 0.2, t + 0.4); W(0, -2, 1, i * 0.8, () => { for (let j = 0; j < 16; j++) { const f0 = j / 16, f1 = (j + 1) / 16; if (f1 <= g && f0 >= k) { const A = [cos(f0 * TAU) * (50 - i * 6), sin(f0 * TAU) * (22 + i * 3)], Q = [cos(f1 * TAU) * (50 - i * 6), sin(f1 * TAU) * (22 + i * 3)]; B(...A, ...Q, 9, C[2]); B(...A, ...Q, 4, X.gold); } } }); } boom(0.56, 1.5); }],

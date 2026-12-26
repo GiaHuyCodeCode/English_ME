@@ -63,7 +63,7 @@ test('every hero has all three ultimates staged by hand, each with its own effec
     if (id === 'solo_monarch') continue;
     const casts = all[id];
     assert.ok(casts?.length === 3, `${id} is not hand-staged`);
-    const key = (c) => c.slice(1).join(',');
+    const key = (c) => JSON.stringify(c.slice(1));
     assert.equal(new Set(casts.map(key)).size, 3, `${id}: two stars share one cast`);
   }
 });

@@ -168,6 +168,7 @@ let seed = 5200;
  */
 function dance(strike, def, own) {
   const play = (side) => own((o) => def.dances[o.dance][side]?.(o), 0.8), shown = (side) => sig(strike.meta.name, def.by, { d: strike.meta.duration }, play(side)).draw;
+  strike.meta.dances = Object.keys(def.dances);
   Object.assign(strike.meta, { duration: 0.8, size: [220, 170], origin: [110, 106] });
   // The heaviest of them, so that the measured cost holds for all.
   strike.meta.options.dance = def.heaviest;
@@ -234,4 +235,20 @@ export function move(name, { is, d = 0.8, front, back, tell }, seed) {
   m.drawBack = behind.draw;
   if (tell) m.meta.options.tell = 0;
   return m;
+}
+
+/**
+ * Pictures of their own for the signature techniques of a hero whose other blows keep the shared stroke: asked for with
+ * { dance: name }, each { front, back }. Without a dance the strike draws its stroke as before.
+ */
+export function pictures(strike, list) {
+  const by = strike.meta.desc;
+  const stroke = strike.draw, under = strike.drawBack, d = strike.meta.duration;
+  const shown = (side) => sig(strike.meta.name, by, { d }, run((o) => list[o.dance]?.[side](o))).draw;
+  const front = shown("front"), back = shown("back");
+  strike.meta.dances = [...new Set([...(strike.meta.dances ?? []), ...Object.keys(list)])];
+  Object.assign(strike.meta, { size: [220, 170], origin: [110, 106] });
+  strike.draw = (pp, t, o) => (list[o.dance] ? front : stroke)(pp, t, o);
+  // A blow from an earlier list keeps the layer it had behind the target.
+  strike.drawBack = (pp, t, o) => (list[o.dance] ? back : under)?.(pp, t, o);
 }

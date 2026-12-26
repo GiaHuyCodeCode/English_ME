@@ -6,7 +6,7 @@ import {
 } from "../components/exercises/vocabulary-blocks/combat-engine.ts";
 import { BATTLE_PROFILES, exchangeHoldFor } from "../components/exercises/vocabulary-blocks/battle-mode.ts";
 import { DEFEAT_FALL_MS, DEFEAT_MS } from "../components/exercises/vocabulary-blocks/boss-defeat.ts";
-import { beamFinisherCues, firesFromAfar } from "../components/exercises/vocabulary-blocks/hero-identity/long-range.ts";
+import { firesFromAfar } from "../components/exercises/vocabulary-blocks/hero-identity/long-range.ts";
 import { heroKitAt } from "../components/exercises/vocabulary-blocks/hero-identity/index.ts";
 import { heroUltiAt } from "../components/exercises/vocabulary-blocks/hero-identity/ulti-evolution.ts";
 import { PFX } from "../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts";
@@ -51,10 +51,14 @@ test("Goku's Kamehameha and everything out of Bulma's capsules are fired from th
   }
 });
 
-test("a finisher named after a beam fires that beam from the hero", () => {
-  for (const [id, fx] of [["sun_saiyan", "kamehameha"], ["ki_master", "finalFlash"], ["infinity_sorcerer", "hollowPurple"]]) for (const form of [0, ...forms]) {
-    const cues = beamFinisherCues(id, heroKitAt(id, form).finisher.cues);
-    assert.ok(cues.some((c) => c.fx === fx && c.at === "hero"), `${id} ${form}`);
+test("a finisher named after a beam is the hero's own picture, fired from the hero's hand at every star", () => {
+  for (const [id, own, beam] of [["sun_saiyan", "sunSaiyanFinish", "kamehameha"], ["ki_master", "kiMasterFinish", "finalFlash"], ["infinity_sorcerer", "infinitySorcererFinish", "hollowPurple"]]) {
+    assert.ok(PFX_MUZZLE[own], own);
+    for (const form of [1, 2, 3, 4]) {
+      const cues = heroKitAt(id, form).finisher.cues;
+      assert.ok(cues.some((c) => c.fx === own) && !cues.some((c) => c.fx === beam), `${id} ${form}`);
+      assert.equal(firesFromAfar(id, form, false), true, `${id} ${form}`);
+    }
   }
 });
 

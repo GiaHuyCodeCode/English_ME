@@ -55,7 +55,7 @@ test('every warrior move has a fallback family and a distinct ultimate', () => {
 });
 
 test("a hero's technique plays its own cues; unknown heroes fall back to the effect family", () => {
-  const layer = createPixelFxLayer();
+  const layer = createPixelFxLayer({ heroMark: true }); // logos on: the identity cues are counted whole
   const at = { ...hit(), hx: 120, hy: 96 };
   const zenitsu = HERO_IDENTITY.thunder_ronin;
   layer.technique('thunder_ronin', 'phantomDash', 'bolt', at, 0, false, 0.5);
@@ -488,7 +488,7 @@ test('suppressTransitions blocks full-screen transitions in technique() while ke
     for (const cue of blow.cues) assert.ok(!PFX[cue.fx].meta.tags?.includes('transition'), `${id} ${blow.name} wipes the screen with ${cue.fx}`);
   }
 
-  const normalFin = createPixelFxLayer();
+  const normalFin = createPixelFxLayer({ heroMark: true });
   normalFin.technique('soul_swordsman', 'finisher', undefined, at, 0, true, 0.7);
   assert.equal(normalFin.spawnedCount, HERO_IDENTITY.soul_swordsman.finisher.cues.length);
   const cw = 390 / 2, ch = 180 / 2;
@@ -502,7 +502,7 @@ test('suppressTransitions blocks full-screen transitions in technique() while ke
   }
   assert.equal(fullScreenDark, 0, 'no full-screen dark cover renders on normal finisher');
 
-  // Inside an ultimate: ultimate() still plays slashWipe at its staged phase, and a technique beat shows the hero's own strike, not the school slash.
+  // Inside an ultimate: a technique beat shows the hero's own strike, not the school slash.
   const ulti = createPixelFxLayer();
   ulti.ultimate('saw_berserker', 0.05, at, 0);
   const beforeBeat = ulti.spawnedCount;
@@ -515,15 +515,8 @@ test('suppressTransitions blocks full-screen transitions in technique() while ke
   const reaperCanvas = fakeCanvas();
   ultiReaper.render(reaperCanvas, 390, 180, 2, 0, false, 0);
   ultiReaper.ultimate('soul_swordsman', 0.52, { ...at, ultiForm: 2 }, 0);
-  let ultiCovered = 0;
-  for (let i = 0; i < 45; i++) {
-    ultiReaper.render(reaperCanvas, 390, 180, 2, 1 / 30, false, 16 + i * 33);
-    const d = reaperCanvas.shots.at(-1);
-    if (!d) continue;
-    const a = (x, y) => d[(y * cw + x) * 4 + 3];
-    if ([[1, 1], [cw - 2, 1], [1, ch - 2], [cw - 2, ch - 2]].every(([x, y]) => a(x, y) > 200)) ultiCovered++;
-  }
-  assert.ok(ultiCovered > 0, 'ultimate() still plays slashWipe during a hero ultimate');
+  for (let i = 0; i < 45; i++) ultiReaper.render(reaperCanvas, 390, 180, 2, 1 / 30, false, 16 + i * 33);
+  assert.ok(ultiReaper.spawnedCount > 0, 'ultimate() still plays the hero\'s own phases');
 });
 
 test('during an ultimate, screen-anchored weather spawns at most 1 tile even on wide arenas', () => {

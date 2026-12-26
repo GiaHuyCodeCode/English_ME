@@ -1,6 +1,5 @@
 // The nen users, the devil hunters, the shadow monarchs and the masters of time.
 import { p, u, C, h, a, e, q, X, s, so, si, up, at, B, L, D, E, O, R, P, G, oval, petal, flower, shard, star, glint, heart, wing, sword, palm, fist, crescent, flame, beast, butterfly, seal, hexa, puff, Z, cut, body, trail, W, I, F, when, hit, boom, rubble, cracks, pillar, cuts, slam, loom, orbit, volley, rain, charge, swarm, sin, cos, PI, abs, min, max, sqrt, TAU, WHITE } from "./_kit.js";
-import jinwooDances from "./jinwoo-dances.js";
 const yoyo = (x, y, r, spin) => { D(x, y, r, C[2]); O(x, y, r, r * 0.25, WHITE); for (let i = 0; i < 4; i++) L(x, y, ...at(x, y, spin + i * PI / 2, r * 0.8), C[1]); D(x, y, r * 0.3, X.steel); };
 const links = (V, r = 4, c = X.gold, k = 1) => { const n = (V.length - 1) * k; for (let i = 0; i < n; i++) { const [x, y] = V[i]; if (i % 2) E(x, y, r * 1.1, r * 0.6, c); else O(x, y, r, r * 0.42, c); } };
 const line = (x0, y0, x1, y1, n) => Array.from({ length: n + 1 }, (_, i) => [x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n]);
@@ -82,7 +81,6 @@ export default {
   },
   solo_monarch: {
     is: "Mắt Quân Vương trên đôi dao găm bắt chéo", by: "Đôi dao găm lướt chéo, khói bóng tím kéo theo",
-    dances: jinwooDances, heaviest: "ialone",
     icon() { dag(-11, 11, 0.95, -0.8); W(11, 11, 1, 0, () => dag(0, 0, 0.95, -0.8), 1, true); P([[-19, -3], [0, -14], [19, -3], [0, 6]], X.black); trail([[-19, -3], [0, -14], [19, -3], [0, 6], [-19, -3]], 1.6, C[2]); D(0, -4, 6, C[3]); D(0, -4, 2.4, WHITE); },
     hit() { for (const d of [-1, 1]) { cut([-44, -24 * d], [0, -4 * d], [44, 24 * d], 7, e, q, C[2], X.black); const x = -44 + 88 * e; dag(x - 12, (-24 + 48 * e) * d, 0.9, d * 0.5); } for (let i = 0; i < 6; i++) if (e > i / 6) puff(-40 + i * 15, 12 - 24 * u - (i % 2) * 7, 6 * (1 - q), X.black, C[2]); },
     u2: ["Dao Kasaka: nọc rắn, đàn dao găm bóng xếp cánh quạt rồi cắm liền mạch vào boss", 1.05, () => { for (let i = 0; i < 12; i++) { const an = PI + (i - 5.5) * 0.2, t = 0.24 + i * 0.024, k = si(t, t + 0.1), d = 88 * so(0, 0.18) * (1 - k); if (k < 1) dag(...at(0, -4, an, d + 9), 1, an + PI); else F(1 - s(t + 0.16, t + 0.34), () => { L(...at(0, -4, an + PI, 40), 0, -4, C[3]); D(...at(0, -4, i, 13), 4, X.leaf); }); } boom(0.56, 1.8); when(0.5, 0.95, () => { const H = body((k) => at(0, 0, k * 8 + u * 3, 40 - 14 * k), 8, 0, so(0, 0.5), 20); beast(H[0], H[1], 9, 1, 0.9); }); }],

@@ -37,7 +37,7 @@ export const ULTI_DIRECTORS: Readonly<Record<UltiDirectorId, UltiDirectorDef>> =
   D10_THEATRICAL_FINALE: { staging: 'K12', payload: 'c', label: 'Theatrical / Musical Finale' },
 };
 
-/** Reserved strictly for the 20 heavyweight ultimates so impactFrame keeps its cinematic punch. */
+/** The 20 heavyweight ultimates: their payoff jolts the screen harder. */
 export const HEAVY_IMPACT_HEROES: ReadonlySet<string> = new Set([
   'caped_puncher',
   'sun_saiyan',
@@ -104,28 +104,23 @@ const at = (start: number, part: Part, o: Omit<UltiPhase, 'fx' | 'start'> = {}):
   return u(start, fx, rest);
 };
 
-const flash = (start: number): UltiPhase => u(start, 'impactFrame');
-
 const DIRECTOR_BUILDERS: Record<UltiDirectorId, (a: Part, b: Part, c: Part, heavyImpact: boolean) => UltiPhase[]> = {
   // 1. Domain Override: arena backdrop changes on back layer, wipe cuts in, domain judgement lands.
   D01_DOMAIN_OVERRIDE: (a, b, c, heavyImpact) => [
     at(0.04, a, { at: 'screen', layer: 'back', fit: 1.4 }),
     at(0.48, b, { at: 'screen', fit: 0.65 }),
-    ...(heavyImpact ? [flash(0.66)] : []),
     at(0.68, c, { shake: heavyImpact ? 5 : 4 }),
   ],
   // 2. Dual-Element Convergence: opposing element gathers, converges at mid, combined burst lands.
   D02_DUAL_ELEMENT: (a, b, c, heavyImpact) => [
     at(0.04, a, { at: 'hero', layer: 'back', fit: 1.35 }),
     at(0.46, b, { at: 'mid', fit: 0.68 }),
-    ...(heavyImpact ? [flash(0.66)] : []),
     at(0.68, c, { shake: heavyImpact ? 6 : 5 }),
   ],
   // 3. Iaido Delayed Cut: focus on hero, stillness, razor wipe at 0.50, delayed burst at 0.70.
   D03_IAIDO_DELAYED: (a, b, c, heavyImpact) => [
     at(0.02, a, { at: 'hero', layer: 'back', fit: 1.25 }),
     at(0.5, b, { at: 'screen', fit: 0.6 }),
-    ...(heavyImpact ? [flash(0.68)] : []),
     at(0.7, c, { shake: heavyImpact ? 6 : 5 }),
   ],
   // 4. Critter / Summon Swarm: familiars emerge in back layer, swarm coordinates, payoff strikes.
@@ -133,35 +128,30 @@ const DIRECTOR_BUILDERS: Record<UltiDirectorId, (a: Part, b: Part, c: Part, heav
     at(0.06, a, { at: 'floor', dx: -24, layer: 'back', fit: 1.0 }),
     at(0.24, a, { at: 'floor', dx: 12, layer: 'back', fit: 0.85 }),
     at(0.5, b, { fit: 0.65 }),
-    ...(heavyImpact ? [flash(0.69)] : []),
     at(0.71, c, { shake: heavyImpact ? 5 : 4 }),
   ],
   // 5. Beam Overdrive: hero aura charges on back layer, lens/wipe triggers, full-screen beam fires.
   D05_BEAM_OVERDRIVE: (a, b, c, heavyImpact) => [
     at(0.02, a, { at: 'hero', layer: 'back', fit: 1.35 }),
     at(0.48, b, { at: 'screen', fit: 0.6 }),
-    ...(heavyImpact ? [flash(0.65)] : []),
     at(0.67, c, { at: 'hero', shake: heavyImpact ? 6 : 5 }),
   ],
   // 6. Chrono / Glitch Freeze: time/space warp in back, reality glitches/freezes, simultaneous detonation.
   D06_CHRONO_GLITCH: (a, b, c, heavyImpact) => [
     at(0.04, a, { at: 'screen', layer: 'back', fit: 1.1 }),
     at(0.36, b, { at: 'boss', fit: 0.75 }),
-    ...(heavyImpact ? [flash(0.64)] : []),
     at(0.66, c, { shake: heavyImpact ? 6 : 5 }),
   ],
   // 7. Colossal Sky Drop: sky darkens on back, colossal mass drops from sky, crater impact lands.
   D07_COLOSSAL_DROP: (a, b, c, heavyImpact) => [
     at(0.06, a, { at: 'screen', layer: 'back', fit: 1.2 }),
     at(0.42, b, { at: 'sky', motion: 'drop', fit: 0.75 }),
-    ...(heavyImpact ? [flash(0.64)] : []),
     at(0.66, c, { at: 'floor', shake: heavyImpact ? 7 : 6 }),
   ],
   // 8. Fortress / Tactical Counter: defensive formation on hero back, snare/scan on boss, counter finisher.
   D08_FORTRESS_COUNTER: (a, b, c, heavyImpact) => [
     at(0.06, a, { at: 'hero', layer: 'back', fit: 1.1 }),
     at(0.38, b, { at: 'boss', fit: 0.8 }),
-    ...(heavyImpact ? [flash(0.64)] : []),
     at(0.66, c, { shake: heavyImpact ? 5 : 4 }),
   ],
   // 9. Speed-Blitz Barrage: speed aura on hero, twin criss-cross strikes, decisive blitz finish.
@@ -169,14 +159,12 @@ const DIRECTOR_BUILDERS: Record<UltiDirectorId, (a: Part, b: Part, c: Part, heav
     at(0.04, a, { at: 'hero', layer: 'back', fit: 1.1 }),
     at(0.36, b, { dx: -8, fit: 0.55 }),
     at(0.54, b, { dx: 8, flip: true, fit: 0.5 }),
-    ...(heavyImpact ? [flash(0.7)] : []),
     at(0.72, c, { shake: heavyImpact ? 6 : 5 }),
   ],
   // 10. Theatrical / Musical Finale: stage backdrop opens, curtain transition, grand finale burst.
   D10_THEATRICAL_FINALE: (a, b, c, heavyImpact) => [
     at(0.04, a, { at: 'screen', layer: 'back', fit: 1.4 }),
     at(0.48, b, { at: 'screen', fit: 0.65 }),
-    ...(heavyImpact ? [flash(0.66)] : []),
     at(0.68, c, { shake: heavyImpact ? 5 : 4 }),
   ],
 };
@@ -187,13 +175,11 @@ const STAGINGS: Record<StagingId, (a: Part, b: Part, c: Part, heavyImpact: boole
   K3: (a, b, c, heavy) => [
     at(0.05, a, { at: 'hero', dy: -20, layer: 'back', fit: 1.3 }),
     at(0.52, a, { travel: true, fit: 0.45 }),
-    ...(heavy ? [flash(0.68)] : []),
     at(0.7, b, { shake: 5 }),
     at(0.82, c),
   ],
   K4: (a, b, c, heavy) => [
     at(0.02, a, { at: 'hero', layer: 'back' }),
-    ...(heavy ? [flash(0.5)] : []),
     at(0.52, b, { at: 'hero', fit: 0.7 }),
     at(0.7, c, { shake: 4 }),
   ],
@@ -202,19 +188,16 @@ const STAGINGS: Record<StagingId, (a: Part, b: Part, c: Part, heavyImpact: boole
     at(0.04, a, { at: 'hero', layer: 'back', fit: 1.1 }),
     at(0.36, b, { dx: -8, fit: 0.55 }),
     at(0.54, b, { dx: 8, fit: 0.5, flip: true }),
-    ...(heavy ? [flash(0.7)] : []),
     at(0.72, c, { shake: 5 }),
   ],
   K7: (a, b, c, heavy) => [
     at(0.06, a, { at: 'floor', layer: 'back', fit: 1.2 }),
     at(0.42, b, { at: 'sky', motion: 'drop', fit: 0.75 }),
-    ...(heavy ? [flash(0.64)] : []),
     at(0.66, c, { at: 'floor', shake: 5 }),
   ],
   K8: (a, b, c) => [at(0.05, a, { at: 'floor', layer: 'back', fit: 1.2 }), at(0.42, b, { at: 'floor', dx: -16, fit: 0.7 }), at(0.68, c, { at: 'floor', shake: 5 })],
   K9: (a, b, c, heavy) => [
     at(0.02, a, { at: 'hero', layer: 'back', fit: 1.3 }),
-    ...(heavy ? [flash(0.55)] : []),
     at(0.56, b, { shake: 6, fit: 0.6 }),
     at(0.72, c),
   ],
@@ -236,7 +219,7 @@ export function stagingOfCast(id: UltiDirectorId | StagingId): StagingId {
 }
 
 /** Signature moves that fly out of the hero themselves (they read the hero-to-target distance), whatever the staging says. */
-const FLIES_FROM_HERO: ReadonlySet<string> = new Set(['groundSlam', 'quake', 'fireRing', 'flamethrower', 'healAoe', 'frostNova', 'iceSpikes', 'meleeThrust', 'magicMissile', 'thunderclap', 'kiBeam', 'fugaArrow', 'snapInferno', 'phoenixRebirth', 'blackFlameInk', 'bullseyeGale', 'butterflyBolts', 'constellationBow', 'crimsonStampede', 'dialBullet', 'diamondSkin', 'fountainFan', 'frozenHowl', 'heartVolley', 'iceCavalry', 'ironDustBlade', 'lotusFist', 'markedFist', 'parallelVolley', 'petalCrater', 'promiseArrow', 'quietShot', 'silverHand', 'solsticeRay', 'thornCharge', 'triplePop', 'twinRail', 'waterballBarrage', 'wedgeThunder', 'whiteWaveAvalanche', 'windHerald', 'windSheath', 'poundCannon', 'hollowPurple', 'sunHaloDragon', 'bungeeGum', 'butterflySting', 'finalFlash', 'fireDragonRoar', 'fireFist', 'flameTiger', 'flashingPenetrator', 'flyingRaijin', 'gaeBolg', 'gatsuga', 'getsuga', 'gigaDrill', 'godspeed', 'gomuGatling', 'inkBeasts', 'kamehameha', 'moonTiara', 'northernFrost', 'shunko', 'snapFlame', 'soundScore', 'thunderclapFlash']);
+const FLIES_FROM_HERO: ReadonlySet<string> = new Set(['groundSlam', 'quake', 'fireRing', 'flamethrower', 'healAoe', 'frostNova', 'iceSpikes', 'meleeThrust', 'magicMissile', 'thunderclap', 'kiBeam', 'fugaArrow', 'snapInferno', 'phoenixRebirth', 'blackFlameInk', 'bullseyeGale', 'butterflyBolts', 'constellationBow', 'crimsonStampede', 'dialBullet', 'fountainFan', 'frozenHowl', 'heartVolley', 'iceCavalry', 'ironDustBlade', 'markedFist', 'parallelVolley', 'petalCrater', 'promiseArrow', 'quietShot', 'silverHand', 'solsticeRay', 'thornCharge', 'triplePop', 'twinRail', 'waterballBarrage', 'wedgeThunder', 'whiteWaveAvalanche', 'windHerald', 'windSheath', 'poundCannon', 'hollowPurple', 'sunHaloDragon', 'bungeeGum', 'butterflySting', 'finalFlash', 'fireDragonRoar', 'fireFist', 'flameTiger', 'flashingPenetrator', 'flyingRaijin', 'gaeBolg', 'gatsuga', 'getsuga', 'gigaDrill', 'godspeed', 'gomuGatling', 'inkBeasts', 'kamehameha', 'moonTiara', 'northernFrost', 'shunko', 'snapFlame', 'soundScore', 'thunderclapFlash']);
 
 /** The payoff is the blow: only a beam or a thrown thing leaves the hero's hand, anything else opens on the boss. */
 const landed = (p: UltiPhase): UltiPhase =>
