@@ -399,6 +399,7 @@ function ExercisePageContent() {
         durationMs: Date.now() - startTimeRef.current,
         idempotencyKey: submitKey.keyFor(answers),
       });
+      clearDraftText(id, name);
       handleSavedSubmission(sub);
     } catch (err: any) {
       if (err instanceof BffRequestError && err.code === 'HERO_REQUIRED') {
@@ -664,6 +665,7 @@ function ExercisePageContent() {
                   questions={assignment.questions}
                   passage={assignment.passage || undefined}
                   onSubmit={handleQuizSubmit}
+                  onRestore={(elapsedMs) => { startTimeRef.current = Date.now() - elapsedMs; }}
                   isSubmitting={isSubmitting}
                   result={displayResult?.quizAnswers}
                   durationMs={displayResult?.durationMs}

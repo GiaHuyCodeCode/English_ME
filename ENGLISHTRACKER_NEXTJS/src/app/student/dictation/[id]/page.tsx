@@ -27,7 +27,7 @@ import {
   safeLocalStorageSet,
   seedIfEmpty,
 } from '@/lib/local-store';
-import { clearAssignmentDraft, markAssignmentDraft } from '@/lib/draft-store';
+import { clearAssignmentDraft, clearDraftText, markAssignmentDraft, readAnswerDraft, saveAnswerDraft } from '@/lib/draft-store';
 import { isAssignmentVisibleToStudent } from '@/lib/quest-map';
 import { cn, generateUUID } from '@/lib/utils';
 import { createSubmitKey } from '@/lib/submit-key';
@@ -66,6 +66,19 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 /** The first check of a sentence decides its score; later tries only finish the sentence. */
 type FirstTry = { text: string; accuracy: number; errors: string[] };
+
+/** Unfinished work kept over a reload: sentences were already marked, so starting over would be a free retake. */
+type DictationDraft = {
+  firstTries: (FirstTry | null)[];
+  attempts: number[];
+  replays: (number | null)[];
+  completed: number[];
+  index: number;
+  comprehension: Record<number, string> | null;
+  elapsedMs: number;
+};
+
+const draftContent = (sentences: DictationSentence[], questions: unknown) => [sentences.map((s) => [s.id, s.text]), questions ?? null];
 
 function averageScore(firstTries: (FirstTry | undefined)[], count: number): number {
   if (!count) return 0;
@@ -199,6 +212,18 @@ function DictationExercisePageContent() {
       if (parsed.length > 0) {
         setSentences(parsed);
         setAttemptsByIdx(Array(parsed.length).fill(0));
+        const draft = !isPractice && name
+          ? readAnswerDraft<DictationDraft>(assignmentId, name, draftContent(parsed, a.questions))
+          : null;
+        if (draft) {
+          setFirstTries(draft.firstTries.map((t) => t ?? undefined));
+          setAttemptsByIdx(draft.attempts);
+          setReplaysByIdx(draft.replays.map((n) => n ?? 0));
+          setCompletedIdx(new Set(draft.completed));
+          setCurrentIdx(draft.index);
+          setCompAnswers(draft.comprehension);
+          startTimeRef.current = Date.now() - draft.elapsedMs;
+        }
       }
     };
 
@@ -206,7 +231,21 @@ function DictationExercisePageContent() {
     return () => {
       active = false;
     };
-  }, [assignmentId]);
+  }, [assignmentId, isPractice]);
+
+  useEffect(() => {
+    if (isPractice || showDone || !studentName || !assignment || !sentences.length) return;
+    if (!firstTries.some(Boolean) && !compAnswers) return;
+    saveAnswerDraft(assignmentId, studentName, draftContent(sentences, assignment.questions), {
+      firstTries: firstTries.map((t) => t ?? null),
+      attempts: attemptsByIdx,
+      replays: replaysByIdx,
+      completed: Array.from(completedIdx),
+      index: currentIdx,
+      comprehension: compAnswers,
+      elapsedMs: Date.now() - startTimeRef.current,
+    } satisfies DictationDraft);
+  }, [assignmentId, assignment, isPractice, showDone, studentName, sentences, firstTries, attemptsByIdx, replaysByIdx, completedIdx, currentIdx, compAnswers]);
 
   const info = useMemo(() => readLessonInfo(assignment?.passage), [assignment]);
   // Lessons with comprehension questions start with a whole-passage listen; it needs the lesson's own audio file.
@@ -284,6 +323,8 @@ function DictationExercisePageContent() {
         idempotencyKey: submitKey.keyFor([results, compAnswers]),
       });
       submitKey.reset();
+      // Before the mounted check: work that was handed in must not come back, even if the page was left meanwhile.
+      if (studentName) clearDraftText(assignmentId, studentName);
       if (!isMounted.current) return;
       if (studentName) clearAssignmentDraft(assignmentId, studentName);
       setSavedSubmission(sub);
