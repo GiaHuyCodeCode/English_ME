@@ -10,26 +10,30 @@
 ## Product Demo
 
 <p align="center">
-  <img src="docs/media/me-english-trailer-v3.gif" alt="Mê English — Live Gameplay & Admin Launch Trailer" width="840" />
+  <img src="docs/media/me-english-trailer-v4.gif" alt="Mê English — Cinema Launch Trailer" width="820" />
 </p>
 
 <p align="center">
-  <a href="docs/media/me-english-trailer-v3.mp4">Watch full HD launch trailer (1440×900 · 30fps · MP4)</a>
+  <a href="docs/media/me-english-trailer-v4.mp4">Watch full HD launch trailer (1440×900 · 30fps · MP4)</a>
 </p>
 
 ## Screenshots
 
 ### Gameplay, Gacha & Real-Time Multiplayer
 
-| Boss Battle — Cinematic Ulti & IPA Feedback | Audition 3D Dance Stage |
+| Boss Battle — Cinematic Ulti & IPA Feedback | 3D Sky Plane at Streak 9–10 (`Road → Water → Sky`) |
 |---|---|
-| ![Boss Battle Cinematic Ulti](docs/media/07-boss-battle-ulti.png) | ![Audition 3D Dance](docs/media/08-audition-dance.png) |
+| ![Boss Battle Cinematic Ulti](docs/media/07-boss-battle-ulti.png) | ![3D Sky Plane Streak 10](docs/media/09-3d-racing.png) |
 
-| 3D WebGL Drift Racing (`Road → Water → Sky`) | Real-Time PvP Arena (`/ws/pvp`) |
+| Gacha Chest Opening → Hero Stage Reveal | Overall Chest (`46/150` Golden Legendary Cards) |
 |---|---|
-| ![3D Drift Racing](docs/media/09-3d-racing.png) | ![PvP Arena](docs/media/04-pvp-arena.png) |
+| ![Hero Stage Reveal](docs/media/13-gacha-hero-stage.png) | ![Overall Chest](docs/media/14-gacha-overall-chest.png) |
 
-| Gacha Altar (`Tế Đàn` · 150 Heroes & Pity Bar) | 3D Hero Collection & Form I–IV Evolution |
+| Audition 3D Dance Stage | Real-Time PvP Arena (`/ws/pvp`) |
+|---|---|
+| ![Audition 3D Dance](docs/media/08-audition-dance.png) | ![PvP Arena](docs/media/04-pvp-arena.png) |
+
+| Gacha Altar (`Tế Đàn` · Pity Bar & Chests) | 3D Hero Collection & Form I–IV Evolution |
 |---|---|
 | ![Gacha Altar](docs/media/05-rewards-collection.png) | ![Hero Evolution](docs/media/10-hero-evolution.png) |
 
