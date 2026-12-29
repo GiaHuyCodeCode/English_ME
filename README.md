@@ -10,26 +10,42 @@
 ## Product Demo
 
 <p align="center">
-  <img src="docs/media/me-english-demo.gif" alt="Mê English — Product Demo" width="840" />
+  <img src="docs/media/me-english-trailer-v3.gif" alt="Mê English — Live Gameplay & Admin Launch Trailer" width="840" />
 </p>
 
 <p align="center">
-  <a href="docs/media/me-english-demo.mp4">Watch full HD demo video (1440×900 · 30fps · MP4)</a>
+  <a href="docs/media/me-english-trailer-v3.mp4">Watch full HD launch trailer (1440×900 · 30fps · MP4)</a>
 </p>
 
 ## Screenshots
 
-| Student Hub | Interactive Flashcards |
-|---|---|
-| ![Student Hub](docs/media/01-student-hub.png) | ![Flashcard Practice](docs/media/02-flashcard-practice.png) |
+### Gameplay, Gacha & Real-Time Multiplayer
 
-| 5-Stage Spaced Repetition | Real-Time PvP Arena (WebSocket) |
+| Boss Battle — Cinematic Ulti & IPA Feedback | Audition 3D Dance Stage |
 |---|---|
-| ![Spaced Repetition](docs/media/03-spaced-repetition.png) | ![PvP Arena](docs/media/04-pvp-arena.png) |
+| ![Boss Battle Cinematic Ulti](docs/media/07-boss-battle-ulti.png) | ![Audition 3D Dance](docs/media/08-audition-dance.png) |
 
-| Rewards & Hero Collection | Architecture & Engineering Proof |
+| 3D WebGL Drift Racing (`Road → Water → Sky`) | Real-Time PvP Arena (`/ws/pvp`) |
 |---|---|
-| ![Rewards Collection](docs/media/05-rewards-collection.png) | ![Architecture and Metrics](docs/media/06-architecture-metrics.png) |
+| ![3D Drift Racing](docs/media/09-3d-racing.png) | ![PvP Arena](docs/media/04-pvp-arena.png) |
+
+| Gacha Altar (`Tế Đàn` · 150 Heroes & Pity Bar) | 3D Hero Collection & Form I–IV Evolution |
+|---|---|
+| ![Gacha Altar](docs/media/05-rewards-collection.png) | ![Hero Evolution](docs/media/10-hero-evolution.png) |
+
+### Core Learning & Teacher Admin Command Center
+
+| Student Hub & Daily Streaks | 5-Stage Spaced Repetition (`1–3–7–14–30 days`) |
+|---|---|
+| ![Student Hub](docs/media/01-student-hub.png) | ![Spaced Repetition](docs/media/03-spaced-repetition.png) |
+
+| Admin Analytics (6-Skill Radar & Class Listening Errors) | Admin Live Game Tuning (`Hero 3D 60 FPS` & `Cinematic`) |
+|---|---|
+| ![Admin Analytics](docs/media/11-admin-analytics.png) | ![Admin Battle Tuning](docs/media/12-admin-battle-tuning.png) |
+
+| Interactive Flashcards & Browser TTS | Architecture & Engineering Proof |
+|---|---|
+| ![Flashcard Practice](docs/media/02-flashcard-practice.png) | ![Architecture and Metrics](docs/media/06-architecture-metrics.png) |
 
 ---
 
