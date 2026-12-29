@@ -270,10 +270,10 @@ Vocabulary practice is a turn-based pixel battle: hero on the left, boss on the 
 Places where the code does not yet follow the rules above, or leftovers:
 
 - `11px` text in the battle toolbar (`DictationBlock`).
-- Screens still to be reworked are listed in `../doc/RA_SOAT_GIAO_DIEN_2026-12-23.md`.
+- Some legacy screens are scheduled for progressive refinement.
 - There is no user-selectable light/dark mode.
 - The superseded student block in `globals.css` can be removed after checking nothing depends on it.
-- `.impeccable/design.json` (sidecar) still describes the old Tower and Cobalt palette; regenerate it with `impeccable document`.
+- Any local design sidecar cache is intentionally gitignored.
 - `manifest.ts` and the PWA icons live in PR #52 and still carry the old name.
 - Some brown hex values remain inside cream cards (for example `#815332`, `#754925`).
 - `PRODUCT.md` asks for restrained gamification; this holds for the outer UI only, the battle frame is intentionally rich.
