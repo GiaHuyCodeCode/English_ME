@@ -21,9 +21,9 @@
 
 ### Gameplay, Gacha & Real-Time Multiplayer
 
-| Boss Battle — Cinematic Ulti & IPA Feedback | 3D Sky Plane at Streak 9–10 (`Road → Water → Sky`) |
+| Boss Battle — Cinematic Ulti & IPA Feedback | 3-in-1 Max-Level 3D Drift (`Kart · Boat · Sky Plane`) |
 |---|---|
-| ![Boss Battle Cinematic Ulti](docs/media/07-boss-battle-ulti.png) | ![3D Sky Plane Streak 10](docs/media/09-3d-racing.png) |
+| ![Boss Battle Cinematic Ulti](docs/media/07-boss-battle-ulti.png) | ![3-in-1 Max-Level 3D Drift](docs/media/09-3d-racing.png) |
 
 | Gacha Chest Opening → Hero Stage Reveal | Overall Chest (`46/150` Golden Legendary Cards) |
 |---|---|
