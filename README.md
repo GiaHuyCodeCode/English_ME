@@ -74,27 +74,45 @@ See [docs/architecture.md](docs/architecture.md) for the full design breakdown.
 | Layer | Technologies |
 |---|---|
 | **Backend** | Java 21, Spring Boot 3.3.6 (Web, Data JPA, Security, Validation, Actuator, WebSocket), JJWT, Maven |
-| **Frontend** | Next.js 14 (App Router), React 18, TypeScript 5, Tailwind CSS, Framer Motion, Recharts |
+| **Frontend** | Next.js 14 (App Router), React 18, TypeScript 5, Tailwind CSS, **Three.js / React Three Fiber**, Framer Motion, Recharts |
 | **Database** | PostgreSQL 16, Flyway versioned migrations (`db/migration` + language-specific `db/migration-en`) |
 | **AI & Audio** | Google Gemini API (writing & speaking feedback), browser-side TTS (`onnxruntime-web`, `phonemizer`), Web Speech API |
 | **Infrastructure** | Docker multi-stage builds (Java **AppCDS `app.jsa`** startup optimization, Next.js `standalone`), Docker Compose, Vercel |
 
 ---
 
-## Key Features
+## Key Features & System Capabilities
 
-- **Structured Learning Platform:** Role-based portals for teachers and students covering **8 exercise types** (vocabulary, multiple choice, vocabulary in context, sentence rewrite, dictation, shadowing, PDF grammar, and 5-stage spaced repetition `1–3–7–14–30 days`).
-- **Secure Layered Backend:** Spring Boot REST API with stateless **JWT authentication**, BCrypt credential hashing, role-based access control (`admin` & `student`), `open-in-view: false`, and `ddl-auto: validate`.
-- **Real-Time Multiplayer Games:** Low-latency WebSocket vocabulary duels and classroom game modes (`/ws/pvp`).
-- **Gemini AI Feedback:** Automated feedback for writing and speaking exercises with configurable API key fallback support.
-- **Multi-Language Stack Ready:** Isolated Docker/Flyway configuration supporting multiple language instances from one repository.
+### 1. Core Learning Engine & AI Feedback
+- **8 Structured Exercise Types:** Vocabulary, Multiple Choice, Vocabulary in Context, Sentence Rewrite, Dictation, Shadowing, Grammar (PDF), and Spaced Repetition.
+- **5-Stage Spaced Repetition (`1–3–7–14–30 days`):** Automatic scheduling of review decks by class cadence or individualized late-joiner catch-up tracks.
+- **Instant Grading & Diagnostics:** 80% Levenshtein fuzzy matching for recall exercises, exact word-by-word alignment for dictation, instant IPA phonetics, synonyms/collocations, personal mistake bank, and listening-error notebook.
+- **Google Gemini AI Feedback:** Automated feedback on student writing and speaking tasks with configurable OpenAI-compatible fallback keys (`AI_FALLBACK_*`).
+- **Browser-Side Neural TTS & Speech Recognition:** Synthesizes clean audio directly in the teacher's browser using **Kokoro-82M** (`onnxruntime-web` + `phonemizer`), paired with Web Speech API (`SpeechSynthesis` and session-guarded `SpeechRecognition`).
+
+### 2. Real-Time 3D Games, Gacha & Classroom Retention
+- **Cinematic Boss Battles (`Simple / Normal / Cinematic`):** Answering vocabulary charges **60 FPS 3D voxel heroes**, triggering anime ultimate cut-ins, shockwave VFX, and combo streaks.
+- **3D WebGL Transforming Racing (`Road → Water → Sky`):** Real-time 3D racing across 9 stage themes (`coast`, `forest`, `snow`) where vehicles transform from **Kart → Boat → Sky Plane** (`Streak 9+`) with drift boosts, golden shields, barrel rolls/loops/helix stunts, and wingtip smoke trails.
+- **Audition 3D Dance Stage:** Rhythm-based vocabulary battles featuring animated 3D hero dances under spotlight stages.
+- **Real-Time Multiplayer Arena (`/ws/pvp`):** Low-latency WebSocket rooms supporting **1v1 Duels**, **Audition** (up to 6 players), and **Racing** (up to 4 players) via random matchmaking or 4-letter room codes, plus offline solo practice against bots and **Ghost Runner** classmate pace tracking.
+- **Gacha Altar (`Tế Đàn`) & Form I–IV Evolution:** **150 collectible heroes** across 3 chest types (standard, guaranteed-new, themed), transparent pity bar (guaranteed Legendary at 10 pulls), `+60 MP` duplicate conversion, **Form `I → IV` progression** (`100 / 400 / 1,000 MP`), **20 weapon archetypes**, **14 elemental auras**, ghost blades, energy blades, and 12 companions.
+
+### 3. Teacher Admin Command Center (`/teacher/*`)
+- **Class Analytics & Error Heatmaps:** 6-skill average radar, weekly score trends, study-time & submission-hour distributions, common class mistakes, and listening-error breakdown (short words, omitted words, word endings, top 10 missed words).
+- **Content & Assignment Studio:** Builders for all 8 exercise types, YouTube & JSON batch lesson importers, PDF grammar uploads, and a dedicated writing grading dialog.
+- **Live Game Economy & Classroom Tuning:** Real-time admin controls for auto-advance pacing, automatic SRS publishing, per-student SRS tracks, global class arena gate & ghost opponent pace (`8–15s/word`), **Hero 3D / Cinematic battle tuning**, Gacha settings & test coin tools, and student PIN management.
+
+### 4. Security, Performance & Production Engineering
+- **Stateless Auth & RBAC:** Layered Spring Boot 3 REST & WebSocket API with **JWT stored in `HttpOnly` cookies**, BCrypt-hashed credentials (`admin` password + `student` PIN), teacher lock screen, `open-in-view: false`, and `ddl-auto: validate`.
+- **Multi-Language Stack Ready:** Flyway-versioned PostgreSQL 16 migrations (`db/migration` + language-specific `db/migration-en`) supporting isolated `en`, `zh`, and `ja` deployments from one repository.
+- **Production Packaging & Mobile PWA:** Multi-stage Java 21 Docker build with **AppCDS (`app.jsa`)** startup optimization, Next.js `standalone` container, responsive desktop & mobile PWA (`390px–430px`), and GitHub Actions CI.
 
 ---
 
 ## Repository Structure
 
 ```text
-English_ME/
+ME_English/
 ├── ENGLISHTRACKER_BACKEND/   # Java 21 + Spring Boot 3 REST & WebSocket API, Flyway, 550 tests
 ├── ENGLISHTRACKER_NEXTJS/    # Next.js 14 App Router UI & BFF proxy, 190 test files
 ├── docs/
