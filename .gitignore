@@ -7,14 +7,18 @@
 .DS_Store
 Thumbs.db
 .idea/
+.vscode/
 *.log
-!.agent/risk-gate/audit.log
 
-# Local agent worktrees
-.claude/worktrees/
+# Local AI workflow & tooling (kept on disk, not committed)
+.agent/
+.agents/
+.claude/
+.impeccable/
+ENGLISHTRACKER_NEXTJS/.impeccable/
+ENGLISHTRACKER_NEXTJS/skills-lock.json
 
 # Generated output and test screenshots
 graphify-out/
-.impeccable/verification/
 /shots/
 /result-*.png

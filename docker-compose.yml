@@ -1,5 +1,5 @@
 # One stack teaches one language. A second language is a second stack with its own env file and project name,
-# see doc/HUONG_DAN_SERVER_NGON_NGU.md.
+# see docs/vi/HUONG_DAN_SERVER_NGON_NGU.md.
 services:
   postgres:
     image: postgres:16-alpine

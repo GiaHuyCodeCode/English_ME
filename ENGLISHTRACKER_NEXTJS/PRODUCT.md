@@ -8,7 +8,7 @@ web
 
 ## Users
 
-- **Học viên (4 người mặc định):** Minh Uyên, Khả Nhi, Ngọc Huy, Dương Lâm. Sử dụng trên cả **máy tính (chính)** và **điện thoại (quan trọng ngang nhau)** để làm bài tập hàng ngày và ôn từ vựng.
+- **Học viên (lớp nhóm nhỏ 8–10 học sinh):** Sử dụng trên cả **máy tính (chính)** và **điện thoại (quan trọng ngang nhau)** để làm bài tập hàng ngày và ôn từ vựng. Các tài khoản mẫu trong môi trường dev được ẩn danh hoàn toàn.
 - **Giáo viên (1 tài khoản quản trị — Admin):** Sử dụng chủ yếu trên máy tính (và kiểm tra nhanh trên điện thoại) để tạo/sửa bài tập, theo dõi tiến độ từng học viên, xuất bản bài ôn tập Spaced Repetition (SR), và quản lý điểm số.
 
 ## Product Purpose
@@ -42,7 +42,7 @@ Khác với ứng dụng học đại trà kiểu game-hóa nặng tính giải 
 
 ## Evidence on Hand
 
-- Mã nguồn Next.js 14 App Router (`src/app/**`), BFF API routes (`src/app/api/**`), 100 unit tests đang pass (`src/tests/shadowing-logic.test.mjs`, `src/tests/speech-recognition-session.test.mjs`).
+- Mã nguồn Next.js 14 App Router (`src/app/**`), BFF API routes (`src/app/api/**`), và hệ thống test tự động trong `src/tests/` (190 test files trong `src/`).
 - Không dùng ảnh stock hoặc số liệu tiếp thị giả lập; mọi số liệu hiển thị đến từ dữ liệu thực trong store/backend hoặc trạng thái rỗng hướng dẫn người dùng.
 
 ## Product Principles
