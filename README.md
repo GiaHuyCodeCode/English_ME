@@ -7,6 +7,32 @@
 
 ---
 
+## Product Demo
+
+<p align="center">
+  <img src="docs/media/me-english-demo.gif" alt="Mê English — Product Demo" width="840" />
+</p>
+
+<p align="center">
+  <a href="docs/media/me-english-demo.mp4">Watch full HD demo video (1440×900 · 30fps · MP4)</a>
+</p>
+
+## Screenshots
+
+| Student Hub | Interactive Flashcards |
+|---|---|
+| ![Student Hub](docs/media/01-student-hub.png) | ![Flashcard Practice](docs/media/02-flashcard-practice.png) |
+
+| 5-Stage Spaced Repetition | Real-Time PvP Arena (WebSocket) |
+|---|---|
+| ![Spaced Repetition](docs/media/03-spaced-repetition.png) | ![PvP Arena](docs/media/04-pvp-arena.png) |
+
+| Rewards & Hero Collection | Architecture & Engineering Proof |
+|---|---|
+| ![Rewards Collection](docs/media/05-rewards-collection.png) | ![Architecture and Metrics](docs/media/06-architecture-metrics.png) |
+
+---
+
 ## Architecture
 
 ```mermaid
