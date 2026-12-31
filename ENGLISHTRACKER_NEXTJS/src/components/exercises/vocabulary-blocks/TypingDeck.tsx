@@ -228,11 +228,11 @@ export function TypingDeck({ card, state, value, inputRef, onChange, onAction, o
     <form className={styles.deck} data-typing-deck="" data-has-panel={panel ? '' : undefined} onSubmit={(event) => { event.preventDefault(); onAction(); }}>
       <div ref={promptRef} className={styles.prompt}>
        <div>
-        <div className={styles.head}>
-          <p className={styles.meaning}>{card.meaning}</p>
+        <div>
           <button type="button" className={styles.listen} aria-label="Nghe lại" title="Nghe lại (Ctrl)" aria-keyshortcuts="Control" {...keepFocus(onListen)}>
-            <Volume2 size={19} strokeWidth={2.1} aria-hidden="true" />
+            <Volume2 size={26} strokeWidth={2.25} aria-hidden="true" />
           </button>
+          <p className={styles.meaning}>{card.meaning}</p>
         </div>
         <p className={styles.sentence} lang={LANGUAGE.htmlLang}>
           {card.sentence.map((part, idx) => (

@@ -29,38 +29,43 @@
   text-wrap: balance;
 }
 
-.head {
-  position: relative;
-  padding-right: 52px;
+/* Holds the floated speaker button, so a short card never cuts it off. */
+.prompt>div {
+  display: flow-root;
 }
 
+/* Floated, so the words flow around it. The margin keeps it clear of the prompt's edges, which clip. */
 .listen {
-  position: absolute;
-  top: 0;
-  right: 0;
+  position: relative;
+  float: right;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid rgba(143, 122, 92, 0.36);
-  border-radius: 10px;
-  background: #f4ede0;
-  color: #2b2438;
-  box-shadow: 0 1px 2px rgba(43, 36, 56, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  width: 48px;
+  height: 48px;
+  margin: 2px 2px 6px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: #2b2438;
+  color: #ffd9a8;
+  box-shadow: inset 0 0 0 2px #f0c27f;
   cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+  transition: background-color 150ms ease, transform 150ms ease;
 }
 
-.listen:hover {
-  background: #ece1cc;
-  border-color: rgba(143, 122, 92, 0.62);
-  transform: translateY(-1px);
-  box-shadow: 0 2px 6px rgba(43, 36, 56, 0.11);
+/* A solid speaker with open sound waves. */
+.listen svg path:first-child {
+  fill: currentColor;
+}
+
+/* Not on touch screens, where hover stays on after a tap. */
+@media (hover: hover) {
+  .listen:hover {
+    background: #453c56;
+  }
 }
 
 .listen:active {
-  transform: translateY(0.5px);
-  box-shadow: 0 1px 1px rgba(43, 36, 56, 0.08);
+  transform: scale(0.94);
 }
 
 .sentence {
@@ -420,7 +425,6 @@
     transition: none;
   }
 
-  .listen:hover,
   .listen:active,
   .hint:hover,
   .hint:active {
@@ -429,12 +433,6 @@
 }
 
 @media (pointer: coarse) {
-  .listen::after {
-    content: '';
-    position: absolute;
-    inset: -2px;
-  }
-
   .hint::after {
     content: '';
     position: absolute;
@@ -536,21 +534,11 @@
     line-height: 27px;
   }
 
-  .head {
-    padding-right: 44px;
-  }
-
-  /* Compact 1:1 visual button with a full 44px touch target. */
   .listen {
-    width: 36px;
-    height: 36px;
-    border-radius: 9px;
-  }
-
-  .listen::after {
-    content: '';
-    position: absolute;
-    inset: -4px;
+    width: 46px;
+    height: 46px;
+    margin-left: 10px;
+    border-radius: 13px;
   }
 
   .sentence {
