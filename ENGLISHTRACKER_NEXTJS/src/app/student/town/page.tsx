@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { PlayerHero } from '@/components/gacha/PlayerHero';
 import { ArrowLeft, Headphones, Mic } from 'lucide-react';
 import { HeroGateGuard } from '@/components/onboarding/HeroGateGuard';
 import { Badge } from '@/components/ui/badge';
@@ -85,6 +86,10 @@ function Town() {
           );
         })}
       </div>
+
+      <Link href="/student/tui-me?tab=chest" className={buttonVariants({ variant: 'secondary', className: 'min-h-11 gap-2' })}>
+        <PlayerHero scale={0.6} /> Đổi nhân vật của bạn
+      </Link>
 
       {!lessons ? (
         <p role="status" className="text-sm text-[#c9c3d6]">Đang tải bài…</p>

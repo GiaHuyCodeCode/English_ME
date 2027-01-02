@@ -1,12 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ChevronsUp, Crosshair, Flame, Gift, Laugh, Orbit, Play, Smile, Sparkles, Square, Star, Zap, ZapOff } from 'lucide-react';
+import { ChevronsUp, Crosshair, UserCheck, Flame, Gift, Laugh, Orbit, Play, Smile, Sparkles, Square, Star, Zap, ZapOff } from 'lucide-react';
 import type { FaceEmotion } from '@/lib/hero-3d/accessories/face';
 import { heroUltiAt } from '@/components/exercises/vocabulary-blocks/hero-identity/ulti-evolution';
 import { HERO_CATALOG, type HeroCatalogEntry } from '@/lib/gacha/catalog';
 import { nextStarTarget, readyToUpgrade } from '@/lib/gacha/mastery';
-import { upgradeCard } from '@/lib/gacha/store';
+import { getPlayStyle, savePlayStyle, upgradeCard } from '@/lib/gacha/store';
 import { UpgradeCeremony } from './UpgradeCeremony';
 import type { GachaCard } from '@/lib/gacha/api';
 import { cn } from '@/lib/utils';
@@ -47,6 +47,8 @@ interface Props {
  */
 export function HeroCard({ card, onGift, className }: Props) {
   const [upgrading, setUpgrading] = useState(false);
+  const [avatarId, setAvatarId] = useState(() => getPlayStyle().avatarId);
+  const [avatarError, setAvatarError] = useState('');
   const [upgradeError, setUpgradeError] = useState('');
   const [ceremony, setCeremony] = useState<{ from: number; to: number } | null>(null);
   const [mode, setMode] = useState<'dance' | 'ulti' | 'cheer'>('dance');
@@ -116,6 +118,22 @@ export function HeroCard({ card, onGift, className }: Props) {
             <FormCrest star={shown} size={34} />
           </span>
         </div>
+
+        <button
+          type="button"
+          disabled={avatarId === card.heroId}
+          onClick={() => {
+            setAvatarId(card.heroId);
+            setAvatarError('');
+            void savePlayStyle({ ...getPlayStyle(), avatarId: card.heroId })
+              .catch(() => setAvatarError('Đã đổi trên máy này nhưng chưa lưu được lên máy chủ. Thử lại khi có mạng.'));
+          }}
+          className="inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-extrabold text-primary-foreground hover:bg-primary/90 disabled:cursor-default disabled:bg-white/10 disabled:text-white"
+        >
+          <UserCheck size={18} strokeWidth={2} aria-hidden="true" />
+          {avatarId === card.heroId ? 'Đang là nhân vật của bạn' : 'Chọn làm nhân vật của tôi'}
+        </button>
+        {avatarError && <p role="alert" className="text-xs text-[#ffb4ab]">{avatarError}</p>}
 
         <button
           type="button"
