@@ -53,7 +53,7 @@ nói" (trạm thứ 6)   cụm cần nói hôm nay    3 lượt thoại, ~3 phú
 └──────────────────────────────────────────┘
 ```
 
-- NPC nói xong thì nút Nói mới sáng. Bấm để mở micro, bấm lần nữa hoặc ngừng nói thì dừng; tối đa 12 giây **(đề xuất)**.
+- NPC nói xong thì nút Nói mới sáng. Bấm để mở micro, bấm lần nữa để dừng; tự dừng sau 12 giây **(đề xuất)**. Micro hiện có không tự dừng khi im lặng, nên bản thử giữ nguyên cách đó.
 - Khi micro mở: tiếng nền tắt, cảnh đứng yên, NPC nhìn học viên.
 - Gợi ý mở từng nấc: **ý tiếng Việt** (luôn hiện) → **cụm** → **đầu câu** → **nghe câu mẫu**. Sau khi nghe mẫu, chữ ẩn đi rồi mới được nói.
 
@@ -168,11 +168,12 @@ Mỗi học viên có một dòng cho mỗi cụm.
 - **Nói được khi đã xem cụm hoặc đầu câu:** giữ nấc, hẹn lại ngày mai.
 - **Phải nghe mẫu, bấm Đi tiếp:** lùi một nấc (thấp nhất là 0), hẹn lại ngày mai.
 - **Đúng ý nhưng không dùng cụm:** giữ nấc, hẹn lại ngày mai.
+- Một lượt thoại có một kết quả: lần nói cuối cùng trước khi sang lượt sau, tính theo nấc gợi ý cao nhất đã mở. Nói lại ở màn kết quả chỉ để luyện, không đổi sổ.
 - Mỗi cụm chỉ đổi nấc **một lần mỗi ngày**, theo lần nói đầu tiên trong ngày. Nói trước hạn không lên nấc.
 - **"Đã nói được"** hiện khi cụm đã được tự nói ở ít nhất 2 ngày khác nhau.
 - Ngày tính theo giờ Việt Nam, như phần còn lại của app.
 
-**Số vàng trên khu** là số cụm cần nói hôm nay: cụm đến hạn, cộng cụm chưa nói lần nào mà học viên đã học từ gốc. Cụm soạn thêm (*) không có từ gốc nên được tính ngay. Cả thị trấn hiện tối đa 12 cụm mỗi ngày, cụm quá hạn lâu nhất trước **(đề xuất)**.
+**Số vàng trên khu** là số cụm cần nói hôm nay: cụm đến hạn, cộng cụm chưa nói lần nào mà học viên đã học từ gốc (từ đó đã có trong lịch ôn của họ). Cụm soạn thêm (*) không có từ gốc nên được tính ngay. Cả thị trấn hiện tối đa 12 cụm mỗi ngày, cụm quá hạn lâu nhất trước **(đề xuất)**.
 
 Số này dựa trên mọi lượt của cụm. Với cụm nằm ở biến cố, hệ thống ưu tiên cho gặp biến cố có cụm đến hạn; không có thì luân phiên A và B.
 
@@ -183,7 +184,7 @@ Số này dựa trên mọi lượt của cụm. Với cụm nằm ở biến c�
 | Hero học viên | Hero và dạng đang đại diện cho học viên (`usePlayerHero`), cất vũ khí. Chưa có hero thì dùng hero mẫu như hiện nay |
 | Hero NPC | `dumpling_chef` và `estate_engineer`, dạng 1, cất vũ khí |
 | Vẽ hero | Bộ vẽ sẵn có (`drawHero3DToCanvas`) với tư thế truyền vào; không tạo thêm bộ vẽ WebGL thứ hai |
-| Micro | `useTalkRecorder`: thu âm, chuyển thành chữ, tự dừng. Bản thu không rời máy học viên, giống bài nói hiện nay |
+| Micro | `useTalkRecorder`: thu âm, chuyển thành chữ, dừng khi bấm hoặc hết giờ. Bản thu không rời máy học viên, giống bài nói hiện nay |
 | So chữ | Cùng mức dung sai 80% chữ cái với phần shadowing; số phải đúng |
 | Giọng NPC | Giọng Kokoro đang dùng khi soạn bài, tạo sẵn thành tệp mp3: `bm_george` cho đầu bếp, `am_michael` cho kỹ sư, `af_heart` đọc câu mẫu **(đề xuất)**. Tệp lỗi thì dùng giọng của trình duyệt |
 | Tắt tiếng | Theo nút tắt âm chung. Lời NPC vẫn phát vì là nội dung bài |
