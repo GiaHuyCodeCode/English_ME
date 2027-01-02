@@ -25,7 +25,8 @@ export function PlayStyleToggle({ className }: { className?: string }) {
 
   const confirm = (next: PlayStyle, battleMode: BattleMode) => {
     chooseBattleMode(battleMode);
-    void savePlayStyle(next).catch(() => {});
+    // The battle sheet does not know the student's character: keep it.
+    void savePlayStyle({ ...next, avatarId: getPlayStyle().avatarId }).catch(() => {});
     setOpen(false);
   };
 

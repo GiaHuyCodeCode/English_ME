@@ -70,6 +70,7 @@ export default function TuiMePage() {
     // A link from a result page ("hero X is ready to upgrade") lands on that hero's detail in the chest.
     const hero = params.get('hero');
     if (hero) { setTab('chest'); setFocusHero(hero); }
+    else if (params.get('tab') === 'chest') setTab('chest');
   }, []);
 
   // The layout around this page adds its own margins; paint the whole viewport navy so no strip shows.

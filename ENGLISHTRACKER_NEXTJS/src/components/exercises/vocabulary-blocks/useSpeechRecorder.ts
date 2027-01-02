@@ -130,10 +130,10 @@ export function useSpeechRecorder() {
     takes.current.splice(0).forEach((url) => URL.revokeObjectURL(url));
   }, [recording]);
 
-  const start = (onDone: (transcript: string, audioUrl?: string) => void) => {
+  const start = (onDone: (transcript: string, audioUrl?: string) => void, seconds = autoStopDuration) => {
     const ctx = getGlobalAudioContext(); // must be woken inside the tap
     if (ctx?.state === 'suspended') ctx.resume().catch(() => { });
-    void recording.start(autoStopDuration, (transcript, audioUrl) => {
+    void recording.start(seconds, (transcript, audioUrl) => {
       if (audioUrl) takes.current.push(audioUrl);
       onDone(transcript, audioUrl);
     });

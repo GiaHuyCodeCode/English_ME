@@ -80,6 +80,10 @@ export interface DictationSentence {
   stress?: string[];
   /** Pronunciation advice in Vietnamese. */
   tip?: string;
+  /** Town lessons: a picture (emoji) that calls up the idea without Vietnamese. */
+  cue?: string;
+  /** Town lessons: other ways of saying the sentence that are just as right. */
+  accept?: string[];
 }
 
 /** Lesson-wide details of a listening or speaking lesson, saved as JSON in `Assignment.passage`. */
@@ -90,6 +94,8 @@ export interface LessonInfo {
   topic?: string;
   objective?: string;
   plays?: number;
+  /** A town lesson: where its conversation happens. */
+  scene?: import('./town/scene').SceneId;
   shadowing?: { rates?: number[]; repeat?: number; pauseRatio?: number };
   vocabulary?: { word: string; ipa?: string; vi?: string; sentenceId?: string }[];
   patterns?: { pattern: string; vi?: string; examples?: string[] }[];
@@ -105,6 +111,8 @@ export interface DictationResult {
 
 export interface ShadowingResult {
   word: string;
+  /** Town lessons: said well with no writing on the screen. */
+  noText?: boolean;
   recognized: string;
   accuracy: number;
   attempts: number;

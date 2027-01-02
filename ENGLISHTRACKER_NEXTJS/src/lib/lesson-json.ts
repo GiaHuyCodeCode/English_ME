@@ -1,6 +1,7 @@
 import { isStoredAudio, wholeClip } from './lesson-audio';
 import { DEFAULT_PLAYS, lessonPlays, normalizeAnswer } from './listening-questions';
 import { FIXED_OPTIONS, readAnswer } from './quiz-json';
+import { isSceneId, isYou, SCENES, YOU } from './town/scene';
 import type { DictationSentence, LessonInfo, QuizQuestion } from './types';
 import { DEFAULT_LAST_SECONDS, extractVideoId, MAX_SENTENCE_SECONDS } from './youtube-script';
 
@@ -65,6 +66,8 @@ function parseSentence(raw: unknown, index: number, video: { on: boolean; id: st
       chunks: strings(raw.chunks),
       stress: strings(raw.stress),
       tip: str(raw.tip),
+      cue: str(raw.cue),
+      accept: strings(raw.accept),
     }),
     id: has(raw.id) ? (raw.id as string | number) : index + 1,
     text,
@@ -190,6 +193,16 @@ export function parseLessonJson(text: string): ParsedLesson {
     ids.add(String(s.id));
   }
 
+  const scene = isSceneId(json.scene) ? json.scene : undefined;
+  if (has(json.scene) && !scene) warnings.push(`"scene" chỉ nhận ${Object.keys(SCENES).map((k) => `"${k}"`).join(' hoặc ')}, nên bài không có cảnh.`);
+  if (scene && !sentences.some(isYou)) throw new Error(`Bài có "scene" cần ít nhất một câu có "speaker": "${YOU}" để học viên nói.`);
+  const plain = (w: string) => w.toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9'\s]/g, '');
+  sentences.forEach((s, i) => {
+    const words = new Set(plain(s.text).split(/\s+/));
+    const lost = (s.stress ?? []).flatMap((w) => w.split(/\s+/)).filter((w) => !words.has(plain(w)));
+    if (lost.length) warnings.push(`Câu ${i + 1}: từ cần nhấn ${lost.map((w) => `"${w}"`).join(', ')} không có trong câu.`);
+  });
+
   const plays = has(json.plays) ? Number(json.plays) : undefined;
   const validPlays = plays !== undefined && Number.isInteger(plays) && plays >= 0;
   if (plays !== undefined && !validPlays) warnings.push(`"plays" phải là số nguyên từ 0 (0 là không giới hạn), nên dùng ${DEFAULT_PLAYS}.`);
@@ -217,6 +230,7 @@ export function parseLessonJson(text: string): ParsedLesson {
       topic: str(json.topic),
       objective: str(json.objective),
       plays: validPlays ? plays : undefined,
+      scene,
       shadowing: parseShadowing(json.shadowing, warnings),
       vocabulary,
       patterns,
@@ -246,6 +260,7 @@ export function lessonToJson({ title, info, sentences, questions }: { title: str
       objective: info?.objective,
       video: videoId && `https://youtu.be/${videoId}`,
       plays,
+      scene: info?.scene,
       shadowing: info?.shadowing,
       sentences: sentences.map((s) => {
         const timed = Boolean(videoId) || isStoredAudio(s.audioUrl);
@@ -260,6 +275,8 @@ export function lessonToJson({ title, info, sentences, questions }: { title: str
           chunks: s.chunks,
           stress: s.stress,
           tip: s.tip,
+          cue: s.cue,
+          accept: s.accept,
           sayAs: s.sayAs,
           ...(!videoId && isStoredAudio(s.audioUrl) ? { audioUrl: s.audioUrl, voice: s.voice, clipKey: s.clipKey } : { voice: s.voice }),
         });

@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { Volume2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -52,13 +52,25 @@ export function MarkedLine({ ops }: { ops: DictationOp[] }) {
   );
 }
 
+export function MeaningToggle({ shown, onToggle }: { shown: boolean; onToggle: () => void }) {
+  return (
+    <Button variant="outline" size="sm" className="my-2 min-h-11" aria-pressed={shown} onClick={onToggle}>
+      {shown ? 'Ẩn nghĩa' : 'Xem nghĩa'}
+    </Button>
+  );
+}
+
 export function DictationSentenceReview({
   sentences,
   results,
+  hideMeaning = false,
 }: {
   sentences: DictationSentence[];
   results?: DictationResult[] | null;
+  /** Town lessons: the Vietnamese shows only after a tap. */
+  hideMeaning?: boolean;
 }) {
+  const [showMeaning, setShowMeaning] = useState(false);
   const { play, source } = useSentenceAudio();
   const answered = results?.some((r) => r.studentText);
 
@@ -75,6 +87,7 @@ export function DictationSentenceReview({
           {source === 'device' && <DeviceVoiceNotice />}
         </div>
       )}
+      {hideMeaning && <MeaningToggle shown={showMeaning} onToggle={() => setShowMeaning((v) => !v)} />}
       <ol className="divide-y divide-border">
         {sentences.map((s, i) => {
           const r = results?.find((x) => String(x.sentenceId) === String(s.id));
@@ -91,7 +104,7 @@ export function DictationSentenceReview({
                     ? <MarkedLine ops={alignDictation(s.text, typed).ops} />
                     : s.text}
                 </p>
-                <SentenceNotes sentence={s} />
+                <SentenceNotes sentence={s} noMeaning={hideMeaning && !showMeaning} />
                 {typed && Number(r?.replayCount) > 0 && (
                   <p className="text-xs text-muted-foreground">Nghe lại {r?.replayCount} lần</p>
                 )}

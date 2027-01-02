@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 2,
+  "title": "D Quán ăn 2: Món bị mang nhầm",
+  "topic": "Quán ăn",
+  "objective": "You ordered chicken rice, but noodle soup arrives. You are in a hurry.",
+  "scene": "restaurant",
+  "sentences": [
+    {
+      "id": "s1",
+      "speaker": "Đầu Bếp",
+      "text": "Here is your noodle soup!",
+      "vi": "Mì nước của bạn đây!",
+      "ipa": "/hɪr ɪz jʊr ˈnuːdəl suːp/",
+      "stress": [
+        "noodle",
+        "soup"
+      ]
+    },
+    {
+      "id": "s2",
+      "speaker": "Bạn",
+      "text": "I think you brought this by mistake. I ordered chicken rice.",
+      "vi": "Hình như bạn mang nhầm. Tôi gọi cơm gà.",
+      "ipa": "/aɪ θɪŋk juː brɔːt ðɪs baɪ mɪˈsteɪk aɪ ˈɔːrdərd ˈtʃɪkɪn raɪs/",
+      "stress": [
+        "brought",
+        "mistake",
+        "chicken",
+        "rice"
+      ],
+      "cue": "🍜❌ 🍗🍚✅",
+      "accept": [
+        "I think this is a mistake. I ordered chicken rice."
+      ]
+    },
+    {
+      "id": "s3",
+      "speaker": "Đầu Bếp",
+      "text": "Oh no, I'm sorry! Would you like to keep the noodles?",
+      "vi": "Ôi, xin lỗi! Bạn có muốn giữ món mì không?",
+      "ipa": "/oʊ noʊ aɪm ˈsɑːri wʊd juː laɪk tə kiːp ðə ˈnuːdəlz/",
+      "stress": [
+        "sorry",
+        "keep",
+        "noodles"
+      ]
+    },
+    {
+      "id": "s4",
+      "speaker": "Bạn",
+      "text": "No, thank you. I'd like chicken rice instead of noodles.",
+      "vi": "Không, cảm ơn. Tôi muốn cơm gà thay vì mì.",
+      "ipa": "/noʊ θæŋk juː aɪd laɪk ˈtʃɪkɪn raɪs ɪnˈsted əv ˈnuːdəlz/",
+      "stress": [
+        "no",
+        "chicken",
+        "rice",
+        "instead"
+      ],
+      "cue": "🍜 ➡️ 🍗🍚",
+      "accept": [
+        "No, thanks. I'd like chicken rice instead of noodles.",
+        "No, thank you. I want chicken rice instead of noodles."
+      ]
+    },
+    {
+      "id": "s5",
+      "speaker": "Đầu Bếp",
+      "text": "Of course. It will take twenty minutes.",
+      "vi": "Được ạ. Sẽ mất hai mươi phút.",
+      "ipa": "/əv kɔːrs ɪt wɪl teɪk ˈtwenti ˈmɪnɪts/",
+      "stress": [
+        "twenty",
+        "minutes"
+      ]
+    },
+    {
+      "id": "s6",
+      "speaker": "Bạn",
+      "text": "I'm in a hurry. Could you make it faster?",
+      "vi": "Tôi đang vội. Bạn làm nhanh hơn được không?",
+      "ipa": "/aɪm ɪn ə ˈhɜːri kʊd juː meɪk ɪt ˈfæstər/",
+      "stress": [
+        "hurry",
+        "faster"
+      ],
+      "cue": "⏰🏃",
+      "accept": [
+        "I'm in a hurry. Can you make it faster?"
+      ]
+    },
+    {
+      "id": "s7",
+      "speaker": "Đầu Bếp",
+      "text": "I'll ask the kitchen right now.",
+      "vi": "Tôi hỏi bếp ngay.",
+      "ipa": "/aɪl æsk ðə ˈkɪtʃɪn raɪt naʊ/",
+      "stress": [
+        "kitchen",
+        "now"
+      ]
+    }
+  ]
+}

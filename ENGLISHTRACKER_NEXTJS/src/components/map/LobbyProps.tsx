@@ -110,6 +110,23 @@ function QuickStudy() {
   );
 }
 
+/** Town signpost: two shop fronts under a pointing sign. */
+function Town() {
+  return (
+    <>
+      <ellipse cx="48" cy="83" rx="40" ry="4.5" fill="#000" opacity=".35" />
+      <rect x="10" y="42" width="34" height="40" fill="#d9a066" {...line} />
+      <path d="M6 44l21-18 21 18z" fill={CRIMSON} {...line} />
+      <rect x="20" y="62" width="12" height="20" rx="2" fill={WOOD_DARK} {...line} />
+      <rect x="50" y="30" width="34" height="52" fill="#3d4d7a" {...line} />
+      <rect x="47" y="24" width="40" height="8" rx="2" fill={NAVY} {...line} />
+      <path d="M56 40h8v8h-8zM70 40h8v8h-8zM56 56h8v8h-8zM70 56h8v8h-8z" fill={GOLD_LIGHT} {...line} strokeWidth={1.4} />
+      <path d="M46 82V8" stroke={WOOD_LIGHT} strokeWidth="4" strokeLinecap="round" />
+      <path d="M46 9h22l7 6-7 6H46z" fill={TEAL} {...line} />
+    </>
+  );
+}
+
 /** Arena gate: a stone arch with crossed swords above a dark doorway. */
 function Arena() {
   return (
@@ -139,6 +156,7 @@ const ART: Record<string, () => ReactElement> = {
   leaderboard: Leaderboard,
   lessons: Lessons,
   quickstudy: QuickStudy,
+  town: Town,
   vocabulary: Arena,
 };
 

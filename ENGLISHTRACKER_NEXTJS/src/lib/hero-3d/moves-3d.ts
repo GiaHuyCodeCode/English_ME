@@ -29,6 +29,8 @@ export interface Pose3DContext {
   blink?: boolean;
   /** Optional explicit emotion override for preview/gallery (otherwise driven automatically by combat act). */
   emotion?: FaceEmotion;
+  /** A talking mouth, 0 shut to 1 open. */
+  mouthOpen?: number;
   /** Every other hit of a flurry: punch with the other hand. */
   alt?: boolean;
   /** Off the floor for this swing: the legs hang instead of standing. */
@@ -196,7 +198,9 @@ function poseHero3D(rig: Hero3DSkeleton, ctx: Pose3DContext): void {
 
   // Reset face & combat VFX visibility cleanly on every reused rig (Mouthless Idle by default)
   resetFaceRig(rig.head, rig.eyesGroup, tier);
-  if (ctx.emotion) {
+  if (ctx.mouthOpen !== undefined) {
+    applyFaceEmotion(rig.head, rig.eyesGroup, 'joy', { laughOpen: ctx.mouthOpen, laughWide: 0.8, laughHappyEyes: false, tier });
+  } else if (ctx.emotion) {
     applyFaceEmotion(rig.head, rig.eyesGroup, ctx.emotion, { blink: ctx.blink, tier });
   } else if (ctx.blink && isIdleFront && !ctx.boss && !ctx.hurt && !ctx.cheer && !ctx.gather && !ctx.duel) {
     rig.eyesGroup.scale.y = 0.08;

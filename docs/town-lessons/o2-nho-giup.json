@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 2,
+  "title": "D Văn phòng 2: Nhờ đồng nghiệp giúp",
+  "topic": "Văn phòng",
+  "objective": "You are stuck on your code. Ask your busy teammate for help.",
+  "scene": "office",
+  "sentences": [
+    {
+      "id": "s1",
+      "speaker": "Kỹ Sư",
+      "text": "Hey! What's up?",
+      "vi": "Ê! Có gì không?",
+      "ipa": "/heɪ wʌts ʌp/",
+      "stress": [
+        "up"
+      ]
+    },
+    {
+      "id": "s2",
+      "speaker": "Bạn",
+      "text": "Could you take a look at my code?",
+      "vi": "Bạn xem giúp đoạn code của tôi được không?",
+      "ipa": "/kʊd juː teɪk ə lʊk ət maɪ koʊd/",
+      "stress": [
+        "look",
+        "code"
+      ],
+      "cue": "👀💻🙏",
+      "accept": [
+        "Can you take a look at my code?"
+      ]
+    },
+    {
+      "id": "s3",
+      "speaker": "Kỹ Sư",
+      "text": "Sure. What's the problem?",
+      "vi": "Được. Bị gì vậy?",
+      "ipa": "/ʃʊr wʌts ðə ˈprɑːbləm/",
+      "stress": [
+        "problem"
+      ]
+    },
+    {
+      "id": "s4",
+      "speaker": "Bạn",
+      "text": "I've been stuck here for two hours.",
+      "vi": "Tôi kẹt ở đây hai tiếng rồi.",
+      "ipa": "/aɪv bɪn stʌk hɪr fər tuː ˈaʊərz/",
+      "stress": [
+        "stuck",
+        "two",
+        "hours"
+      ],
+      "cue": "💻🧱 2️⃣⏰",
+      "accept": [
+        "I have been stuck here for two hours.",
+        "I've been stuck on this for two hours."
+      ]
+    },
+    {
+      "id": "s5",
+      "speaker": "Kỹ Sư",
+      "text": "Oh, sorry. I have a meeting in five minutes.",
+      "vi": "Ôi, xin lỗi. Năm phút nữa tôi họp.",
+      "ipa": "/oʊ ˈsɑːri aɪ hæv ə ˈmiːtɪŋ ɪn faɪv ˈmɪnɪts/",
+      "stress": [
+        "meeting",
+        "five",
+        "minutes"
+      ]
+    },
+    {
+      "id": "s6",
+      "speaker": "Bạn",
+      "text": "No problem. I'll follow up with you after the meeting.",
+      "vi": "Không sao. Họp xong tôi hỏi lại bạn nhé.",
+      "ipa": "/noʊ ˈprɑːbləm aɪl ˈfɑːloʊ ʌp wɪð juː ˈæftər ðə ˈmiːtɪŋ/",
+      "stress": [
+        "follow",
+        "up",
+        "after",
+        "meeting"
+      ],
+      "cue": "👥✅ ➡️ 💬",
+      "accept": [
+        "No problem. I will follow up with you after the meeting."
+      ]
+    },
+    {
+      "id": "s7",
+      "speaker": "Kỹ Sư",
+      "text": "Sounds good. Send me the error log first.",
+      "vi": "Được đó. Gửi tôi nhật ký lỗi trước nhé.",
+      "ipa": "/saʊndz ɡʊd send miː ðə ˈerər lɔːɡ fɜːrst/",
+      "stress": [
+        "send",
+        "error",
+        "log"
+      ]
+    }
+  ]
+}

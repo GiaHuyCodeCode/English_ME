@@ -470,6 +470,8 @@ export interface DrawHero3DOptions {
   blink?: boolean;
   /** Optional explicit face emotion override for interactive preview/gallery. */
   emotion?: FaceEmotion;
+  /** A talking mouth, 0 shut to 1 open, with the eyes kept open. */
+  mouthOpen?: number;
   /** Every other hit of a flurry: punch with the other hand. */
   /** Off the floor for this swing. */
   air?: boolean;
@@ -656,6 +658,7 @@ function render3DDirect(
     livingJoints: opts.livingJoints,
     blink: opts.blink,
     emotion: opts.emotion,
+    mouthOpen: opts.mouthOpen,
     alt: opts.alt,
     air: opts.air,
     hurt: opts.hurtFrame ? { style: hurtStyleOf((WARRIOR_WEAPON as Record<string, string>)[opts.warriorId]), frame: opts.hurtFrame } : undefined,

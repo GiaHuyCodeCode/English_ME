@@ -38,6 +38,8 @@ export interface SentenceShadowingResult {
   accuracy: number;
   attempts: number;
   userAudioUrl?: string;
+  /** Town lessons: said well with no writing on the screen. */
+  noText?: boolean;
 }
 
 interface Props {

@@ -4,7 +4,7 @@ import { ServerWakeLoader } from '@/components/brand/ServerWakeLoader';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, Crown, Dumbbell, FolderOpen, LogOut, PackageOpen, ScrollText, Swords, Trophy, X, Zap } from 'lucide-react';
+import { CheckCircle2, Crown, Dumbbell, FolderOpen, LogOut, PackageOpen, ScrollText, Swords, Store, Trophy, X, Zap } from 'lucide-react';
 import { StudentCharacterPicker } from '@/components/auth/StudentCharacterPicker';
 import { PixelCharacter } from '@/components/pixel/PixelCharacter';
 import { ClassRanking } from '@/components/ranking/ClassRanking';
@@ -49,7 +49,8 @@ import { warmOfflinePractice } from '@/lib/offline-warm';
 import { warmSoloAssets } from '@/lib/pvp/solo-assets';
 import { useScrollLock } from '@/lib/use-scroll-lock';
 import styles from './QuestLobby.module.css';
-import { LANGUAGE } from '@/lib/language';
+import { IS_ENGLISH, LANGUAGE } from '@/lib/language';
+import { townLessons } from '@/lib/town/lessons';
 
 const stations = {
   practice: { label: 'Luyện tập', icon: Dumbbell },
@@ -57,10 +58,14 @@ const stations = {
   leaderboard: { label: 'Tiến độ & xếp hạng', icon: Trophy },
   lessons: { label: 'Thư viện bài học', icon: FolderOpen },
   quickstudy: { label: 'Học nhanh', icon: Zap },
+  town: { label: 'Thị trấn', icon: Store },
 } as const;
 
 type Station = keyof typeof stations;
-const stationIds = Object.keys(stations) as Station[];
+// The town speaks English, so only the English server has its station.
+const stationIds = (Object.keys(stations) as Station[]).filter((id) => id !== 'town' || IS_ENGLISH);
+/** Stations that open a page of their own instead of a panel. */
+const PAGES: Partial<Record<Station, string>> = { lessons: '/student/lessons', town: '/student/town' };
 const LOBBY_SPAWN = { x: 50, y: 92, facing: 'up' as SpriteDirection };
 
 export function QuestLobby() {
@@ -268,9 +273,9 @@ export function QuestLobby() {
 
   const handleStationClick = useCallback(
     (id: Station, element: HTMLButtonElement) => {
-      if (heroGateBlocked && (id === 'missions' || id === 'quickstudy' || id === 'lessons')) {
+      if (heroGateBlocked && (id === 'missions' || id === 'quickstudy' || PAGES[id])) {
         setGateNotice('Bạn cần mở đủ 4/4 rương khởi đầu tại Túi Mê trước khi mở khu vực bài tập. Đang chuyển tới Túi Mê…');
-        router.push(buildHeroGateRedirect(id === 'lessons' ? '/student/lessons' : '/'));
+        router.push(buildHeroGateRedirect(PAGES[id] ?? '/'));
         return;
       }
 
@@ -304,8 +309,9 @@ export function QuestLobby() {
         setWalkerDir(target.facing);
         setWalkerStep(0);
         setWalkingTo(null);
-        if (id === 'lessons') {
-          router.push('/student/lessons');
+        const page = PAGES[id];
+        if (page) {
+          router.push(page);
           return;
         }
         setActive(id);
@@ -333,7 +339,8 @@ export function QuestLobby() {
           setWalkerDir(target.facing);
           setWalkerStep(0);
           setWalkingTo(null);
-          if (id === 'lessons') router.push('/student/lessons');
+          const page = PAGES[id];
+          if (page) router.push(page);
           else setActive(id);
           playStepSfx();
           walkRafRef.current = 0;
@@ -430,6 +437,7 @@ export function QuestLobby() {
       : 'Kết quả học & bảng vàng',
     lessons: 'Các thể loại tự luyện, tài liệu & kho từ vựng',
     quickstudy: 'Chọn bài → Flashcard → Trắc nghiệm',
+    town: 'Tập nghe và nói theo tình huống',
   };
 
   const stationCount: Record<Station, number> = {
@@ -438,6 +446,7 @@ export function QuestLobby() {
     leaderboard: 0,
     lessons: 0,
     quickstudy: 0,
+    town: schedule ? Object.values(townLessons(schedule.visible, schedule.submittedIds)).flat().filter((l) => !l.done).length : 0,
   };
 
   const retry = (message: string) => (
@@ -646,8 +655,8 @@ export function QuestLobby() {
                 type="button"
                 data-tour={tourId}
                 className={`${styles.station} ${styles[id]}`}
-                aria-expanded={id === 'lessons' ? undefined : active === id}
-                aria-controls={id === 'lessons' ? undefined : 'lobby-details'}
+                aria-expanded={PAGES[id] ? undefined : active === id}
+                aria-controls={PAGES[id] ? undefined : 'lobby-details'}
                 data-moving={isMovingHere}
                 onClick={(event) => handleStationClick(id, event.currentTarget)}
               >

@@ -1,4 +1,5 @@
 import { battleHighlight } from './battle-presentation';
+import { keepKeyboardTap } from '@/lib/keep-keyboard-tap';
 import { SIMPLE_ADVANCE_MS, exchangeHoldFor, useBattleMode } from './battle-mode';
 import { BOSS_FALL_MS } from './boss-art';
 import { cinematicFor } from './cinematic-scripts';
@@ -7,7 +8,7 @@ import { scriptMs, type CinematicScript } from './cinematic-director';
 import { BattleModeNotice } from './BattleModeSwitch';
 import { DictationTopHud, type DictationHudStats } from './DictationTopHud';
 import { SimpleFrame } from './SimpleFrame';
-import { useState, useEffect, useRef, useMemo, useCallback, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback, type ReactNode } from 'react';
 import { VocabCard, Submission, getClassRaid, getGhostPaceConfig, getVocabularyCards } from '@/lib/local-store';
 import { CheckCircle2, ArrowRight, RotateCcw } from 'lucide-react';
 import { audioManager } from '@/lib/audio';
@@ -476,34 +477,8 @@ export function DictationBlock({
     return () => cancelAnimationFrame(frame);
   }, [typing, currentIdx, alignCockpit]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  /**
-   * Props for a button that must not close the on-screen keyboard (Gợi ý, Kiểm tra). On iOS a tap on a button
-   * blurs the input and the keyboard drops; cancelling the touch's default keeps the focus where it is, and the
-   * action runs straight from the touch instead of from the (now suppressed) click.
-   */
   const tapStart = useRef<{ x: number; y: number } | null>(null);
-  const keepKeyboardTap = (action: () => void) => ({
-    onTouchStart: (event: ReactTouchEvent<HTMLButtonElement>) => {
-      const touch = event.touches[0];
-      tapStart.current = touch && document.activeElement === inputRef.current ? { x: touch.clientX, y: touch.clientY } : null;
-    },
-    onTouchEnd: (event: ReactTouchEvent<HTMLButtonElement>) => {
-      const start = tapStart.current;
-      tapStart.current = null;
-      const touch = event.changedTouches[0];
-      if (!start || !touch || event.currentTarget.disabled || document.activeElement !== inputRef.current) return;
-      if (Math.abs(touch.clientX - start.x) > 10 || Math.abs(touch.clientY - start.y) > 10) return;
-      event.preventDefault();
-      action();
-    },
-    onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => {
-      if (document.activeElement === inputRef.current) event.preventDefault();
-    },
-    onMouseDown: (event: ReactMouseEvent<HTMLButtonElement>) => {
-      if (document.activeElement === inputRef.current) event.preventDefault();
-    },
-    onClick: action,
-  });
+  const keepKeyboard = (action: () => void) => keepKeyboardTap(inputRef, tapStart, action);
 
   const [hasCorrectedLocally, setHasCorrectedLocally] = useState<Record<string, boolean>>({});
   const [isWordWrongFirstTime, setIsWordWrongFirstTime] = useState<Record<string, boolean>>({});
@@ -1636,7 +1611,7 @@ export function DictationBlock({
         onAction={act}
         onHint={askHint}
         onListen={replayWord}
-        keepFocus={keepKeyboardTap}
+        keepFocus={keepKeyboard}
         onFocus={updateKeyboardOpen}
         onBlur={() => setKeyboardOpen(false)}
         onChange={(value) => {

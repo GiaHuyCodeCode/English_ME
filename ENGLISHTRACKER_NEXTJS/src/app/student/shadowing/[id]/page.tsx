@@ -31,6 +31,9 @@ import { YoutubeEmbed } from '@/components/exercises/YoutubeEmbed';
 import { ReviewSplit } from '@/components/review/ReviewSplit';
 import { LessonWords } from '@/components/review/LessonWords';
 import { ShadowingReview } from '@/components/review/ShadowingReview';
+import { SceneTalkBlock } from '@/components/town/SceneTalkBlock';
+import { isYou, sceneOf } from '@/lib/town/scene';
+import { startRound } from '@/lib/town/rounds';
 import { RaceTrackLeaderboard } from '@/components/ui/RaceTrackLeaderboard';
 import { PracticeNotice } from '@/components/ui/PracticeNotice';
 import { Button } from '@/components/ui/button';
@@ -85,7 +88,7 @@ function ResultScreen({
           {bestScore !== undefined && bestScore > overallScore && ` Lần này ${overallScore} điểm, điểm cao nhất ${bestScore} vẫn được giữ.`}
         </p>
       </div>
-      <ShadowingReview sentences={sentences} resultFor={(s) => results.find((r) => String(r.sentenceId) === String(s.id))} />
+      <ShadowingReview sentences={info.scene ? sentences.filter(isYou) : sentences} hideMeaning={Boolean(info.scene)} resultFor={(s) => results.find((r) => String(r.sentenceId) === String(s.id))} />
       <LessonWords info={info} />
     </ReviewSplit>
   );
@@ -121,6 +124,7 @@ function ShadowingExercisePageContent() {
   const [unsaved, setUnsaved] = useState<Attempt | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const savingRef = useRef(false);
+  const previousRef = useRef<SentenceShadowingResult[]>([]);
   const info = useMemo(() => readLessonInfo(assignment?.passage), [assignment]);
 
   useEffect(() => {
@@ -172,6 +176,7 @@ function ShadowingExercisePageContent() {
               recognized: r.recognized,
               accuracy: r.accuracy,
               attempts: r.attempts,
+              noText: r.noText,
               userAudioUrl: undefined,
             }))
           );
@@ -228,6 +233,7 @@ function ShadowingExercisePageContent() {
   };
 
   const handleRetry = useCallback(() => {
+    previousRef.current = finalResults;
     setShowDone(false);
     setFinalResults([]);
     setSubmitError(null);
@@ -235,7 +241,7 @@ function ShadowingExercisePageContent() {
     setShowLeaderboardModal(false);
     setAttemptKey((k) => k + 1);
     startTimeRef.current = Date.now();
-  }, []);
+  }, [finalResults]);
 
   if (notFound) {
     return (
@@ -287,7 +293,7 @@ function ShadowingExercisePageContent() {
           </div>
         )}
         {isPractice && !showDone && <PracticeNotice />}
-        {!showDone && info.objective && <p className="text-sm text-secondary-foreground">Mục tiêu: {info.objective}</p>}
+        {!showDone && info.objective && !info.scene && <p className="text-sm text-secondary-foreground">Mục tiêu: {info.objective}</p>}
         {sentences[0]?.videoId && <YoutubeEmbed videoId={sentences[0].videoId} />}
         {showDone ? (
           <ResultScreen
@@ -298,6 +304,22 @@ function ShadowingExercisePageContent() {
             leaderboard={leaderboard}
             currentStudentName={studentName}
             onOpenLeaderboard={isPractice ? undefined : () => setShowLeaderboardModal(true)}
+          />
+        ) : info.scene && sentences.some(isYou) ? (
+          <SceneTalkBlock
+            key={`talk-${dictationId}-${attemptKey}`}
+            assignmentId={dictationId}
+            sentences={sentences}
+            scene={info.scene}
+            objective={info.objective}
+            startAt={startRound(previousRef.current)}
+            onComplete={handleComplete}
+            isPractice={isPractice}
+            onDraftInteraction={() => {
+              if (!isPractice && studentName && !showDone) {
+                markAssignmentDraft(dictationId, studentName);
+              }
+            }}
           />
         ) : sentences.length > 0 ? (
           <SentenceShadowingBlock

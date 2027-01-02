@@ -20,6 +20,8 @@ test('with nothing chosen the play style is Normal with Random heroes', async ()
 test('play style survives a serialize/parse round trip and rejects junk', () => {
   const fixed = { mode: 'CINEMATIC', hero: 'FIXED', fixedHeroId: 'azure_blade' };
   assert.deepEqual(parsePlayStyle(serializePlayStyle(fixed)), fixed);
+  const mine = { mode: 'NORMAL', hero: 'RANDOM', avatarId: 'dumpling_chef' };
+  assert.deepEqual(parsePlayStyle(serializePlayStyle(mine)), mine);
   assert.deepEqual(parsePlayStyle('{"mode":"NORMAL","hero":"FIXED"}'), { mode: 'NORMAL', hero: 'RANDOM' });
   assert.equal(parsePlayStyle('nope'), null);
   assert.equal(parsePlayStyle(null), null);
