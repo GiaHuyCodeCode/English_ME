@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 2,
+  "title": "D Văn phòng 1: Gặp bug siêu khó",
+  "topic": "Văn phòng",
+  "objective": "A bug keeps coming back. Your teammate wants to help.",
+  "scene": "office",
+  "sentences": [
+    {
+      "id": "s1",
+      "speaker": "Kỹ Sư",
+      "text": "You look stressed. What's going on?",
+      "vi": "Trông bạn căng thẳng. Có chuyện gì vậy?",
+      "ipa": "/juː lʊk strest wʌts ˈɡoʊɪŋ ɑːn/",
+      "stress": [
+        "stressed",
+        "going"
+      ]
+    },
+    {
+      "id": "s2",
+      "speaker": "Bạn",
+      "text": "I can't figure out this bug.",
+      "vi": "Tôi chưa tìm ra bug này là gì.",
+      "ipa": "/aɪ kænt ˈfɪɡjər aʊt ðɪs bʌɡ/",
+      "stress": [
+        "can't",
+        "figure",
+        "out",
+        "bug"
+      ],
+      "cue": "🐛❓🤯",
+      "accept": [
+        "I cannot figure out this bug."
+      ]
+    },
+    {
+      "id": "s3",
+      "speaker": "Kỹ Sư",
+      "text": "Did it happen before?",
+      "vi": "Trước đây có bị chưa?",
+      "ipa": "/dɪd ɪt ˈhæpən bɪˈfɔːr/",
+      "stress": [
+        "happen",
+        "before"
+      ]
+    },
+    {
+      "id": "s4",
+      "speaker": "Bạn",
+      "text": "Yes, it's a recurring problem.",
+      "vi": "Có, lỗi này cứ lặp đi lặp lại.",
+      "ipa": "/jes ɪts ə rɪˈkɜːrɪŋ ˈprɑːbləm/",
+      "stress": [
+        "recurring",
+        "problem"
+      ],
+      "cue": "🐛🔁",
+      "accept": [
+        "Yes, it is a recurring problem."
+      ]
+    },
+    {
+      "id": "s5",
+      "speaker": "Kỹ Sư",
+      "text": "Should we just restart the server?",
+      "vi": "Hay cứ khởi động lại máy chủ?",
+      "ipa": "/ʃʊd wiː dʒʌst ˌriːˈstɑːrt ðə ˈsɜːrvər/",
+      "stress": [
+        "restart",
+        "server"
+      ]
+    },
+    {
+      "id": "s6",
+      "speaker": "Bạn",
+      "text": "Let's determine the cause first.",
+      "vi": "Xác định nguyên nhân trước đã.",
+      "ipa": "/lets dɪˈtɜːrmɪn ðə kɔːz fɜːrst/",
+      "stress": [
+        "determine",
+        "cause",
+        "first"
+      ],
+      "cue": "🔍🐛 1️⃣",
+      "accept": [
+        "Let's find the cause first."
+      ]
+    },
+    {
+      "id": "s7",
+      "speaker": "Kỹ Sư",
+      "text": "Good idea. Let's check the log.",
+      "vi": "Ý hay. Xem nhật ký lỗi đi.",
+      "ipa": "/ɡʊd aɪˈdiːə lets tʃek ðə lɔːɡ/",
+      "stress": [
+        "check",
+        "log"
+      ]
+    }
+  ]
+}

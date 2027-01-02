@@ -44,12 +44,15 @@ test('loudness is scaled to the loudest part', () => {
   assert.deepEqual(loudness(new Float32Array(0), 3), [0, 0, 0]);
 });
 
-test('a voice is told apart from a steady noisy room', () => {
+test('a voice is told apart from the noise of the room', () => {
   const feed = (levels) => { const hears = createVoiceDetector(); return levels.map(hears).indexOf(true); };
-  const room = Array(40).fill(0.5);
-  assert.equal(feed(room), -1);
-  assert.equal(feed([...Array(5).fill(0), ...room, 0.9, 0.5, 0.9]), -1); // a single knock is not speech
-  assert.ok(feed([...room, ...Array(10).fill(0.85)]) > 40);
-  assert.ok(feed([...Array(30).fill(0.05), ...Array(10).fill(0.6)]) > 30);
-  assert.ok(feed(Array(40).fill(1)) > 0); // speaking from the first moment
+  const times = (n, v) => Array(n).fill(v);
+  assert.equal(feed(times(200, 0.66)), -1);
+  // What a browser gave for a noisy room: loud at first, then quieter as its noise filter settles.
+  const settling = [1, 0.96, 0.97, 0.89, 0.88, 0.87, 0.92, 0.91, 0.91, 0.82, 0.81, 0.82, 0.82, 0.78, 0.78, 0.77, 0.74, 0.73, 0.74, 0.71, 0.66, 0.63, 0.67, 0.66, 0.72, 0.68, 0.64, 0.66, 0.62, 0.69];
+  assert.equal(feed([0, ...settling.flatMap((v) => times(6, v))]), -1);
+  assert.equal(feed([...times(60, 0.5), 0.9, 0.5, 0.9]), -1); // a single knock is not speech
+  assert.ok(feed([...times(60, 0.5), ...times(10, 0.85)]) >= 60);
+  assert.ok(feed([...times(60, 0.05), ...times(10, 0.6)]) >= 60);
+  assert.ok(feed([...times(60, 1), ...times(10, 0.02), ...times(10, 1)]) >= 70); // speaking from the first moment: caught after a pause
 });

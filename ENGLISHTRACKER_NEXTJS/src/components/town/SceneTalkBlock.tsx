@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, Mic, RotateCcw, Send, Square, Volume2 } from 'lucide-react';
+import { ArrowRight, Lightbulb, Mic, RotateCcw, Send, Square, Volume2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { MarkedLine } from '@/components/exercises/DictationSentenceReview';
@@ -303,6 +303,11 @@ export function SceneTalkBlock({ sentences, scene, objective, assignmentId, star
       )}
 
       <div className="flex flex-wrap gap-2">
+        {stage === 'listen' && round === 3 && level < 2 && (
+          <Button variant="secondary" className="min-h-11 flex-1" onClick={() => { maxHint.current = level + 1; setSilent((s) => s + 0.001); }}>
+            <Lightbulb className="h-4 w-4" aria-hidden="true" /> Gợi ý
+          </Button>
+        )}
         {(stage !== 'listen' || round === 1 || level === 2) && (
           <Button variant="secondary" className="min-h-11 flex-1" onClick={() => replay(sentence, stage === 'listen' ? () => listen(sentence, round) : !you ? () => next(idx, round) : undefined)}>
             <Volume2 className="h-4 w-4" aria-hidden="true" /> {you ? 'Nghe mẫu' : 'Nghe lại'}

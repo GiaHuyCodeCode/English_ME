@@ -40,20 +40,22 @@ export function startRound(previous?: { noText?: boolean }[]): Round {
 }
 
 /**
- * Tells when the learner starts to speak from the microphone level (0 to 1), so that the noise of the room alone
- * neither stops the round 3 hints nor counts as a quick answer. The first moments set the level of the room.
+ * Tells when the learner starts to speak from the microphone level (0 to 1): a rise above the quietest moment of the
+ * last two seconds. A noisy room alone is no voice, not even while the browser's noise filter is still settling.
  */
 export function createVoiceDetector(): (level: number) => boolean {
-  const room: number[] = [];
+  const recent: number[] = [];
+  let settling = 30;
   let loud = 0;
   return (level) => {
-    if (level <= 0) return false; // the microphone is not open yet
-    if (room.length < 18) {
-      room.push(level);
+    if (level <= 0 && !recent.length) return false; // the microphone is not open yet
+    if (settling > 0) {
+      settling--;
       return false;
     }
-    const floor = [...room].sort((a, b) => a - b)[9];
-    loud = level > Math.max(0.35, Math.min(floor, 0.6) + 0.2) ? loud + 1 : 0;
+    recent.push(level);
+    if (recent.length > 120) recent.shift();
+    loud = level > Math.max(0.35, Math.min(...recent) + 0.2) ? loud + 1 : 0;
     return loud >= 6;
   };
 }

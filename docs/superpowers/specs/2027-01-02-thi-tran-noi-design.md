@@ -292,3 +292,11 @@ Giao 6 bài cho lớp trong một tuần. Làm tiếp 4 khu nếu **(đề xuấ
 ## 9. Người làm tự quyết
 
 Vị trí trạm mới ở sảnh, tên tệp, chia thành phần, chi tiết cử chỉ, cách vẽ hàng cột độ to.
+
+## 10. Bổ sung sau khi chạy thử
+
+- Chế độ Nghe ở bài có cảnh không tự nhảy câu: câu đúng ở lại (từ nhấn IN HOA, phiên âm) cho đến khi học viên bấm "Câu tiếp".
+- Vòng 3 có thêm nút "Gợi ý", phòng khi máy không nhận ra học viên đang im lặng.
+- Giọng học viên được nhận là mức âm vọt lên so với lúc lặng gần nhất, để tiếng ồn trong phòng không chặn gợi ý.
+- Câu đạt nhưng dưới 100% vẫn hiện từ máy nghe khác câu mẫu.
+- Bảng "Nhấn câu" mở sẵn ở vòng 1, gập ở vòng 2 và 3.

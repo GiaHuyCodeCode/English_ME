@@ -520,8 +520,8 @@ function DictationExercisePageContent() {
         {scene && !showDone && currentSentence && (
           <SceneStage
             scene={scene}
-            speaker={isSpeaking || feedback ? (isYou(currentSentence) ? 'you' : 'npc') : null}
-            mood={feedback === 'wrong' ? 'scratch' : feedback === 'correct' ? 'nod' : 'talk'}
+            speaker={isSpeaking || feedback || completedIdx.has(currentIdx) ? (isYou(currentSentence) ? 'you' : 'npc') : null}
+            mood={feedback === 'wrong' ? 'scratch' : feedback === 'correct' ? 'nod' : isSpeaking ? 'talk' : 'idle'}
             bubble={completedIdx.has(currentIdx) ? <SceneLine sentence={currentSentence} /> : undefined}
           />
         )}

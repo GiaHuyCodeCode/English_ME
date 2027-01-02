@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 2,
+  "title": "D Văn phòng 3: Báo tiến độ buổi sáng",
+  "topic": "Văn phòng",
+  "objective": "It is the morning meeting. Tell your teammate how your task is going.",
+  "scene": "office",
+  "sentences": [
+    {
+      "id": "s1",
+      "speaker": "Kỹ Sư",
+      "text": "Good morning! How is your task going?",
+      "vi": "Chào buổi sáng! Việc của bạn tới đâu rồi?",
+      "ipa": "/ɡʊd ˈmɔːrnɪŋ haʊ ɪz jʊr tæsk ˈɡoʊɪŋ/",
+      "stress": [
+        "task",
+        "going"
+      ]
+    },
+    {
+      "id": "s2",
+      "speaker": "Bạn",
+      "text": "Good morning! I'm on track.",
+      "vi": "Chào buổi sáng! Tôi vẫn đúng tiến độ.",
+      "ipa": "/ɡʊd ˈmɔːrnɪŋ aɪm ɑːn træk/",
+      "stress": [
+        "on",
+        "track"
+      ],
+      "cue": "📈👍",
+      "accept": [
+        "Good morning! I am on track."
+      ]
+    },
+    {
+      "id": "s3",
+      "speaker": "Kỹ Sư",
+      "text": "Great. What will you do today?",
+      "vi": "Tốt. Hôm nay bạn làm gì?",
+      "ipa": "/ɡreɪt wʌt wɪl juː duː təˈdeɪ/",
+      "stress": [
+        "do",
+        "today"
+      ]
+    },
+    {
+      "id": "s4",
+      "speaker": "Bạn",
+      "text": "I'll set up a meeting with the client.",
+      "vi": "Tôi sẽ sắp xếp một buổi họp với khách.",
+      "ipa": "/aɪl set ʌp ə ˈmiːtɪŋ wɪð ðə ˈklaɪənt/",
+      "stress": [
+        "set",
+        "up",
+        "meeting",
+        "client"
+      ],
+      "cue": "📅👥🤝",
+      "accept": [
+        "I will set up a meeting with the client."
+      ]
+    },
+    {
+      "id": "s5",
+      "speaker": "Kỹ Sư",
+      "text": "Wait. One test failed last night.",
+      "vi": "Khoan. Tối qua có một bài kiểm thử bị lỗi.",
+      "ipa": "/weɪt wʌn test feɪld læst naɪt/",
+      "stress": [
+        "test",
+        "failed"
+      ]
+    },
+    {
+      "id": "s6",
+      "speaker": "Bạn",
+      "text": "I'm a bit behind, but I'll catch up.",
+      "vi": "Tôi hơi trễ một chút, nhưng sẽ theo kịp.",
+      "ipa": "/aɪm ə bɪt bɪˈhaɪnd bʌt aɪl kætʃ ʌp/",
+      "stress": [
+        "behind",
+        "catch",
+        "up"
+      ],
+      "cue": "🐢 ➡️ 🏃",
+      "accept": [
+        "I am a bit behind, but I will catch up."
+      ]
+    },
+    {
+      "id": "s7",
+      "speaker": "Kỹ Sư",
+      "text": "Thanks for telling me.",
+      "vi": "Cảm ơn đã báo tôi.",
+      "ipa": "/θæŋks fər ˈtelɪŋ miː/",
+      "stress": [
+        "thanks",
+        "telling"
+      ]
+    }
+  ]
+}

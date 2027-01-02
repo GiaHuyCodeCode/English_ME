@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 2,
+  "title": "D Quán ăn 3: Hủy đặt bàn",
+  "topic": "Quán ăn",
+  "objective": "You booked a table for tonight. Now you have to cancel it.",
+  "scene": "restaurant",
+  "sentences": [
+    {
+      "id": "s1",
+      "speaker": "Đầu Bếp",
+      "text": "Good evening! How can I help you?",
+      "vi": "Chào buổi tối! Tôi giúp gì được?",
+      "ipa": "/ɡʊd ˈiːvnɪŋ haʊ kən aɪ help juː/",
+      "stress": [
+        "evening",
+        "help"
+      ]
+    },
+    {
+      "id": "s2",
+      "speaker": "Bạn",
+      "text": "I'd like to cancel my booking for tonight.",
+      "vi": "Tôi muốn hủy bàn đã đặt tối nay.",
+      "ipa": "/aɪd laɪk tə ˈkænsəl maɪ ˈbʊkɪŋ fər təˈnaɪt/",
+      "stress": [
+        "cancel",
+        "booking",
+        "tonight"
+      ],
+      "cue": "📅🌙❌",
+      "accept": [
+        "I want to cancel my booking for tonight."
+      ]
+    },
+    {
+      "id": "s3",
+      "speaker": "Đầu Bếp",
+      "text": "May I ask why?",
+      "vi": "Cho tôi hỏi lý do được không?",
+      "ipa": "/meɪ aɪ æsk waɪ/",
+      "stress": [
+        "why"
+      ]
+    },
+    {
+      "id": "s4",
+      "speaker": "Bạn",
+      "text": "Something came up at work.",
+      "vi": "Chỗ làm có việc đột xuất.",
+      "ipa": "/ˈsʌmθɪŋ keɪm ʌp ət wɜːrk/",
+      "stress": [
+        "came",
+        "up",
+        "work"
+      ],
+      "cue": "💼❗",
+      "accept": [
+        "Something has come up at work."
+      ]
+    },
+    {
+      "id": "s5",
+      "speaker": "Đầu Bếp",
+      "text": "I see. It's quite late to cancel, you know.",
+      "vi": "Tôi hiểu. Nhưng hủy giờ này hơi trễ.",
+      "ipa": "/aɪ siː ɪts kwaɪt leɪt tə ˈkænsəl juː noʊ/",
+      "stress": [
+        "late",
+        "cancel"
+      ]
+    },
+    {
+      "id": "s6",
+      "speaker": "Bạn",
+      "text": "Do I have to pay a cancellation fee?",
+      "vi": "Tôi có phải trả phí hủy không?",
+      "ipa": "/duː aɪ hæv tə peɪ ə ˌkænsəˈleɪʃən fiː/",
+      "stress": [
+        "pay",
+        "cancellation",
+        "fee"
+      ],
+      "cue": "💵❓",
+      "accept": [
+        "Is there a cancellation fee?"
+      ]
+    },
+    {
+      "id": "s7",
+      "speaker": "Đầu Bếp",
+      "text": "Not this time. See you soon!",
+      "vi": "Lần này thì không. Hẹn gặp lại!",
+      "ipa": "/nɑːt ðɪs taɪm siː juː suːn/",
+      "stress": [
+        "not",
+        "soon"
+      ]
+    }
+  ]
+}
