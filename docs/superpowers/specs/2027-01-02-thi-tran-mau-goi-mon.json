@@ -2,15 +2,15 @@
   "schemaVersion": 2,
   "title": "D Quán ăn 1: Gọi món và hỏi món",
   "topic": "Quán ăn",
-  "objective": "Hỏi món làm từ gì, báo dị ứng và nhờ gợi ý món khác.",
+  "objective": "You are at a restaurant. You can't eat peanuts.",
   "scene": "restaurant",
   "sentences": [
-    { "id": "s1", "speaker": "Đầu Bếp", "text": "Hi! Are you ready to order?", "vi": "Chào bạn! Bạn gọi món chưa?", "ipa": "/haɪ ɑːr juː ˈredi tə ˈɔːrdər/", "stress": ["ready", "order"] },
-    { "id": "s2", "speaker": "Bạn", "text": "What is this soup made of?", "vi": "Súp này làm từ gì vậy?", "ipa": "/wʌt ɪz ðɪs suːp meɪd əv/", "stress": ["soup", "made"], "tip": "Nối made of thành /ˈmeɪdəv/." },
-    { "id": "s3", "speaker": "Đầu Bếp", "text": "It's made of chicken and peanuts.", "vi": "Làm từ gà và đậu phộng.", "ipa": "/ɪts meɪd əv ˈtʃɪkɪn ən ˈpiːnʌts/", "stress": ["chicken", "peanuts"] },
-    { "id": "s4", "speaker": "Bạn", "text": "I'm allergic to peanuts. Can I have the salad instead?", "vi": "Tôi dị ứng đậu phộng. Cho tôi salad thay được không?", "ipa": "/aɪm əˈlɜːrdʒɪk tə ˈpiːnʌts kən aɪ hæv ðə ˈsæləd ɪnˈsted/", "chunks": ["I'm allergic to peanuts.", "Can I have the salad instead?"], "stress": ["allergic", "peanuts", "salad", "instead"], "tip": "allergic nhấn âm thứ hai: ə-LER-gic." },
-    { "id": "s5", "speaker": "Đầu Bếp", "text": "I'm so sorry. We're out of salad today.", "vi": "Rất xin lỗi. Hôm nay hết salad rồi.", "ipa": "/aɪm soʊ ˈsɑːri wɪr aʊt əv ˈsæləd təˈdeɪ/", "stress": ["sorry", "out", "salad"] },
-    { "id": "s6", "speaker": "Bạn", "text": "What do you recommend without peanuts?", "vi": "Bạn gợi ý món nào không có đậu phộng?", "ipa": "/wʌt də juː ˌrekəˈmend wɪˈðaʊt ˈpiːnʌts/", "stress": ["recommend", "without", "peanuts"] },
-    { "id": "s7", "speaker": "Đầu Bếp", "text": "The grilled fish is great. Coming right up!", "vi": "Cá nướng ngon lắm. Có ngay!", "ipa": "/ðə ɡrɪld fɪʃ ɪz ɡreɪt ˈkʌmɪŋ raɪt ʌp/", "stress": ["fish", "great", "up"] }
+    {"id": "s1", "speaker": "Đầu Bếp", "text": "Hi! Are you ready to order?", "vi": "Chào bạn! Bạn gọi món chưa?", "ipa": "/haɪ ɑːr juː ˈredi tə ˈɔːrdər/", "stress": ["ready", "order"]},
+    {"id": "s2", "speaker": "Bạn", "text": "What is this soup made of?", "vi": "Súp này làm từ gì vậy?", "ipa": "/wʌt ɪz ðɪs suːp meɪd əv/", "stress": ["soup", "made"], "tip": "Nối made of thành /ˈmeɪdəv/.", "cue": "🍲❓", "accept": ["What's in this soup?"]},
+    {"id": "s3", "speaker": "Đầu Bếp", "text": "It's made of chicken and peanuts.", "vi": "Làm từ gà và đậu phộng.", "ipa": "/ɪts meɪd əv ˈtʃɪkɪn ən ˈpiːnʌts/", "stress": ["chicken", "peanuts"]},
+    {"id": "s4", "speaker": "Bạn", "text": "I'm allergic to peanuts. Can I have the salad instead?", "vi": "Tôi dị ứng đậu phộng. Cho tôi salad thay được không?", "ipa": "/aɪm əˈlɜːrdʒɪk tə ˈpiːnʌts kən aɪ hæv ðə ˈsæləd ɪnˈsted/", "chunks": ["I'm allergic to peanuts.", "Can I have the salad instead?"], "stress": ["allergic", "peanuts", "salad", "instead"], "tip": "allergic nhấn âm thứ hai: ə-LER-gic.", "cue": "🥜🚫 → 🥗❓", "accept": ["I'm allergic to peanuts. Could I have the salad instead?"]},
+    {"id": "s5", "speaker": "Đầu Bếp", "text": "I'm so sorry. We're out of salad today.", "vi": "Rất xin lỗi. Hôm nay hết salad rồi.", "ipa": "/aɪm soʊ ˈsɑːri wɪr aʊt əv ˈsæləd təˈdeɪ/", "stress": ["sorry", "out", "salad"]},
+    {"id": "s6", "speaker": "Bạn", "text": "What do you recommend without peanuts?", "vi": "Bạn gợi ý món nào không có đậu phộng?", "ipa": "/wʌt də juː ˌrekəˈmend wɪˈðaʊt ˈpiːnʌts/", "stress": ["recommend", "without", "peanuts"], "cue": "🥜🚫 👉🍽️❓", "accept": ["What do you recommend with no peanuts?"]},
+    {"id": "s7", "speaker": "Đầu Bếp", "text": "The grilled fish is great. Coming right up!", "vi": "Cá nướng ngon lắm. Có ngay!", "ipa": "/ðə ɡrɪld fɪʃ ɪz ɡreɪt ˈkʌmɪŋ raɪt ʌp/", "stress": ["fish", "great", "up"]}
   ]
 }

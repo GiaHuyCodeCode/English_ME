@@ -1,20 +1,30 @@
 # Thị trấn: bản thiết kế bản thử (Quán ăn và Văn phòng)
 
-Bản 3, ngày 02/01/2027. Hình minh họa cảnh: [Thị trấn Mê English](https://claude.ai/artifact/EwwD1eTa4fzxsFVxpUAF3T).
+Bản 4, ngày 02/01/2027. Hình minh họa cảnh: [Thị trấn Mê English](https://claude.ai/artifact/EwwD1eTa4fzxsFVxpUAF3T).
 
 **Đổi so với bản 1:** theo yêu cầu của thầy, tình huống là bài nghe chép và shadowing đang có, mở trong cảnh có hero. Bỏ: tự nói tự do với NPC rẽ nhánh, bậc thang gợi ý, sổ tiến độ nói riêng, xu riêng, công tắc bật từng học viên.
 
 **Bản 3, thầy chốt:** không dùng dịch vụ ngoài; từ cần nhấn và phiên âm lấy từ JSON thầy soạn; từ cần nhấn hiện IN HOA cả từ.
 
+**Bản 4, thầy chốt:** học viên nghĩ thẳng bằng tiếng Anh, không dịch từ tiếng Việt. Bỏ gợi ý tiếng Việt trong lúc nghe và nói.
+
 Mục ghi **(đề xuất)** là em tự quyết, thầy sửa được.
 
 ## 1. Mục đích
 
-Học viên nghe và nói những câu dùng cụm đã học, trong một tình huống thật, với hero làm người đối thoại. Nghe để câu vào tai, nói để câu ra miệng, rồi bỏ dần câu mẫu để tự nhớ.
+Học viên thấy tình huống, nghe câu hỏi và **bật ra câu tiếng Anh ngay**, thay vì nghĩ tiếng Việt, dịch trong đầu rồi mới nói.
 
-**Đạt khi:** học viên nói được câu của mình ngay sau khi NPC hỏi, đúng cụm, đúng nhấn, và sau đó nói được mà không nhìn câu mẫu.
+**Đạt khi:** ở vòng cuối, học viên chỉ nhìn cảnh và nghe NPC mà vẫn trả lời được bằng cụm đã học, trong khoảng 3 giây.
 
-**Không làm trong bản thử:** 4 khu còn lại (bản đồ ghi "Sắp mở"), đi lại tự do, hội thoại rẽ nhánh, AI đóng NPC, đổi 24 từ thành 24 cụm (dự án riêng sau).
+**Bốn nguyên tắc**
+1. **Không có tiếng Việt khi đang nghe và nói.** Nghĩa nằm ở cảnh, hình gợi ý và cử chỉ hero. Nút, thông báo của app vẫn là tiếng Việt.
+2. **Hình đi thẳng với câu tiếng Anh.** Học viên thấy 🥜🚫 cùng *I'm allergic to peanuts* ngay từ đầu.
+3. **Bỏ dần chữ.** Cả câu → chỉ từ cần nhấn → không chữ.
+4. **Trả lời nhanh, nói cả cụm.** Ít thời gian thì khó kịp dịch.
+
+Nghĩa tiếng Việt chỉ có ở màn xem lại sau khi xong, phía sau nút "Xem nghĩa".
+
+**Không làm trong bản thử:** 4 khu còn lại (bản đồ ghi "Sắp mở"), đi lại tự do, hội thoại rẽ nhánh, AI đóng NPC, đổi 24 từ thành 24 cụm (dự án riêng sau, cũng phải gợi ý bằng hình và tiếng Anh thay vì nghĩa tiếng Việt).
 
 **Coi là hỏng nếu:** bài nghe chép và shadowing cũ thay đổi cách chạy hoặc cách tính điểm; cảnh làm điện thoại chậm khiến tiếng hay micro bị giật.
 
@@ -39,7 +49,7 @@ Mỗi tình huống là một cuộc hội thoại 7 câu giữa NPC và "Bạn"
 
 - Hero nào có câu thì hero đó mấp máy miệng và cử động; hero kia lắng nghe.
 - Học viên gõ lại **mọi câu**, cả của NPC lẫn câu của mình. Nhờ vậy khi sang chế độ nói, họ đã quen câu mình sẽ nói.
-- Gõ đúng thì câu hiện thành bong bóng thoại của hero.
+- Gõ đúng thì câu hiện thành bong bóng thoại của hero, kèm hình gợi ý. Không hiện nghĩa tiếng Việt như bài nghe chép thường.
 - Nghe lại, tốc độ, gợi ý, tính điểm theo lần gõ đầu, tự nộp, bản nháp, bảng xếp hạng: giữ nguyên như bài nghe chép.
 
 ### Nói: NPC nói xong thì đến lượt học viên
@@ -51,7 +61,7 @@ Mỗi tình huống là một cuộc hội thoại 7 câu giữa NPC và "Bạn"
 │   (đến lượt bạn)     of chicken and      │
 │                      peanuts."           │
 ├──────────────────────────────────────────┤
-│ Bạn bị dị ứng đậu phộng, xin đổi salad   │
+│ 🥜🚫  →  🥗❓                             │
 │ I'm ALLERGIC to PEANUTS.                 │
 │ /aɪm əˈlɜːrdʒɪk tə ˈpiːnʌts/             │
 │ Can I have the SALAD INSTEAD?            │
@@ -62,7 +72,7 @@ Mỗi tình huống là một cuộc hội thoại 7 câu giữa NPC và "Bạn"
 **Từ cần nhấn** hiện IN HOA toàn từ và in đậm (để không lẫn với *I* vốn luôn viết hoa). Áp dụng cho mọi bài đã có từ cần nhấn, cả màn xem lại. Chỉ đổi cách hiện: câu lưu, câu chấm và giọng đọc vẫn là chữ thường. Ở chế độ Nghe, chữ hoa và phiên âm chỉ hiện sau khi gõ đúng, để không lộ đáp án.
 
 1. Bấm "Bắt đầu" một lần để cho phép micro và âm thanh.
-2. NPC nói. Micro đóng trong lúc này.
+2. Màn mở đầu giới thiệu vai bằng một câu tiếng Anh dễ và hình, ví dụ: *You are at a restaurant. You can't eat peanuts.* Sau đó NPC nói. Micro đóng trong lúc này.
 3. NPC nói xong, micro **tự mở**, thanh thời gian chạy. Thời gian = độ dài câu mẫu × 1,3 cộng 2 giây, ít nhất 4, nhiều nhất 12 giây **(đề xuất)**. Nói xong sớm thì bấm Dừng.
 4. Hiện kết quả (mục 3). Học viên nghe mẫu, nghe lại mình, nói lại, hoặc đi tiếp.
 5. NPC nói câu kế tiếp.
@@ -72,7 +82,22 @@ Mỗi tình huống là một cuộc hội thoại 7 câu giữa NPC và "Bạn"
 - Trình duyệt không cho tự mở micro thì nút Nói sáng lên để bấm. Cần thử trên iPhone thật.
 - Nhân vật đứng yên khi micro mở để không làm chậm việc thu âm.
 
-**Ẩn câu mẫu.** Lần đầu hiện câu mẫu. Câu nào đã đạt 80% thì lần sau mặc định chỉ hiện ý tiếng Việt, có nút "Hiện câu mẫu". Đây là bước giữ mục tiêu "tự nói được bằng cụm đã học"; không đổi cách tính điểm **(đề xuất)**. Kết quả ghi câu nào đã nói mà không nhìn mẫu.
+### Ba vòng nói
+
+Lần đầu làm bài, học viên đi qua cả ba vòng với cùng cuộc hội thoại. Mỗi vòng có 3 câu của "Bạn", cả ba vòng khoảng 5 phút.
+
+| Vòng | Học viên thấy | Việc trong đầu |
+|---|---|---|
+| **1. Nói theo** | Hình + cả câu, từ nhấn IN HOA, phiên âm. Nghe mẫu trước rồi nói | Gắn hình với câu tiếng Anh |
+| **2. Từ nhấn** | Hình + chỉ các từ IN HOA: `ALLERGIC … PEANUTS … SALAD INSTEAD` | Tự dựng câu từ từ khóa tiếng Anh |
+| **3. Phản xạ** | Chỉ cảnh, hình và giọng NPC. Không có chữ | Nghe xong là nói |
+
+- **Bí ở vòng 3:** im 4 giây thì hiện từ nhấn đầu tiên, thêm 3 giây thì hiện mọi từ nhấn, sau đó có nút nghe mẫu. Gợi ý luôn là tiếng Anh. Thời gian nói tính lại từ lúc học viên bắt đầu.
+- **Lời NPC** hiện chữ ở vòng 1. Vòng 2 và 3 chỉ nghe, có nút "Nghe lại".
+- **Tốc độ phản xạ:** app đo từ lúc NPC nói xong đến khi học viên cất tiếng, ví dụ "Bạn trả lời sau 2,1 giây, lần trước 4,8 giây". Chỉ so với chính mình, không tính vào điểm. Nói nhanh là dấu hiệu tốt, không phải bằng chứng chắc chắn là không dịch.
+- **Nói khác câu mẫu mà vẫn đúng:** thầy có thể ghi thêm các câu chấp nhận (`accept`) cho mỗi câu. Máy chấm theo câu khớp nhất, để học viên không bị ép thuộc lòng đúng một câu.
+- **Điểm** của mỗi câu là lần khớp cao nhất trong ba vòng. Kết quả ghi riêng số câu nói được ở vòng 3, thầy cũng thấy số này.
+- Làm lại bài thì bắt đầu từ vòng 2; đã đạt vòng 3 thì vào thẳng vòng 3 **(đề xuất)**.
 
 ## 3. Chấm nói, miễn phí
 
@@ -114,7 +139,9 @@ Chấm oan hơn một phần ba số từ thì học viên sẽ mất tin vào a
 
 ## 4. Nội dung (thầy duyệt)
 
-Cụm **đậm** có trong thẻ TOEIC của thầy, * là soạn thêm. Bản thử gồm 6 bài, 18 cụm. Từ cần nhấn (`stress`), phiên âm (`ipa`) và nghĩa (`vi`) nằm trong JSON của bài. Mẫu đủ 7 câu: [2027-01-02-thi-tran-mau-goi-mon.json](2027-01-02-thi-tran-mau-goi-mon.json). Các trường này form hiện tại đã đọc được; chỉ `scene` là mới.
+Cụm **đậm** có trong thẻ TOEIC của thầy, * là soạn thêm. Bản thử gồm 6 bài, 18 cụm. Từ cần nhấn (`stress`), phiên âm (`ipa`) và nghĩa (`vi`) nằm trong JSON của bài. Mẫu đủ 7 câu: [2027-01-02-thi-tran-mau-goi-mon.json](2027-01-02-thi-tran-mau-goi-mon.json). Các trường này form hiện tại đã đọc được. Mới có `scene` cho cả bài, `cue` (hình gợi ý bằng emoji) và `accept` (không bắt buộc) cho từng câu. `objective` viết bằng tiếng Anh dễ vì là lời mở đầu.
+
+Cột Nghĩa dưới đây để thầy duyệt; học viên chỉ thấy ở màn xem lại.
 
 ### Quán ăn, NPC Đầu Bếp Chân Đen
 
@@ -192,6 +219,19 @@ Cụm **đậm** có trong thẻ TOEIC của thầy, * là soạn thêm. Bản t
 | 6 | Bạn | I'm a bit behind, but I'll catch up. | Tôi hơi trễ một chút, nhưng sẽ theo kịp. |
 | 7 | NPC | Thanks for telling me. | Cảm ơn đã báo tôi. |
 
+### Hình gợi ý cho câu của "Bạn"
+
+| Bài | Câu 2 | Câu 4 | Câu 6 |
+|---|---|---|---|
+| R1 | 🍲❓ | 🥜🚫 → 🥗❓ | 🥜🚫 👉🍽️❓ |
+| R2 | 🍜❌ 🍗🍚✅ | 🍜 ➡️ 🍗🍚 | ⏰🏃 |
+| R3 | 📅🌙❌ | 💼❗ | 💵❓ |
+| O1 | 🐛❓🤯 | 🐛🔁 | 🔍🐛 1️⃣ |
+| O2 | 👀💻🙏 | 💻🧱 2️⃣⏰ | 👥✅ ➡️ 💬 |
+| O3 | 📈👍 | 📅👥🤝 | 🐢 ➡️ 🏃 |
+
+Hình chỉ nhắc ý, không đủ để đoán ra câu. Vì vậy vòng 1 luôn dạy hình cùng với câu. Trong lúc thử, hình nào học viên hay hiểu sai thì đổi.
+
 Các biến cố B của bản 1 (hết cơm gà, dời lịch, sếp hỏi…) để dành làm 6 bài tiếp theo.
 
 ## 5. Khớp với hệ thống hiện tại
@@ -201,6 +241,7 @@ Các biến cố B của bản 1 (hết cơm gà, dời lịch, sếp hỏi…) 
 | Việc | Cách làm |
 |---|---|
 | Soạn bài | Dán JSON vào form bài nghe như hiện nay, thêm một dòng `"scene": "restaurant"` hoặc `"office"`. Khu quyết định NPC; câu có `"speaker": "Bạn"` là câu của học viên, mọi câu khác là của NPC. Bài có cảnh mà không có câu nào của "Bạn" thì form báo lỗi |
+| Hình gợi ý, câu chấp nhận | `cue`, `accept` trong JSON, lưu cùng câu như `stress`. Thiếu `cue` thì vòng 3 chỉ dựa vào cảnh và lời NPC |
 | Từ nhấn, phiên âm | Lấy từ JSON. Từ trong `stress` không có trong câu thì form báo để thầy sửa. Thiếu phiên âm thì dùng từ điển sẵn có; thiếu từ nhấn thì ẩn phần nhấn câu |
 | Giọng | Nút "Tạo giọng đọc" đang có, mỗi người nói một giọng |
 | Bài nói | Ô "Tạo bài Shadowing" đang có sẽ sinh bài nói và mang theo cảnh |
@@ -230,7 +271,7 @@ Bài không có `scene` chạy đúng như cũ. Cảnh bị lỗi tải thì bà
 ## 7. Thứ tự làm
 
 1. **Cảnh và chế độ Nghe:** trường `scene`, hai khu, hero nói và lắng nghe.
-2. **Chế độ Nói:** lượt thoại, tự mở micro, chấm đúng câu mẫu, ẩn câu mẫu.
+2. **Chế độ Nói:** lượt thoại, tự mở micro, chấm đúng câu mẫu, ba vòng nói, đo phản xạ.
 3. **Trạm và bản đồ Thị trấn.**
 4. **Từ đọc sai kèm phiên âm, và so độ to để luyện nhấn câu.**
 
@@ -238,9 +279,11 @@ Chữ IN HOA làm cùng phần 1 vì dùng chung cho cả hai chế độ.
 
 ## 8. Chạy thử và kiểm thử
 
-Giao 6 bài cho lớp trong một tuần. Làm tiếp 4 khu nếu **(đề xuất)**: mỗi bài dưới 6 phút mỗi chế độ; ít nhất 60% câu đạt 80% ở lần nói tốt nhất; học viên nói lại được ít nhất một nửa số câu khi ẩn mẫu.
+Giao 6 bài cho lớp trong một tuần. Làm tiếp 4 khu nếu **(đề xuất)**: mỗi bài dưới 6 phút mỗi chế độ; ít nhất 60% câu đạt 80% ở lần nói tốt nhất; học viên nói được ít nhất một nửa số câu ở vòng 3; thời gian phản xạ vòng 3 giảm qua các lần làm.
 
 - **Không ảnh hưởng cũ:** chạy trọn bộ kiểm thử; bài nghe chép, shadowing không có cảnh giữ nguyên hành vi.
+- **Không lộ tiếng Việt:** không có nghĩa, mẹo hay lời nhắc tiếng Việt nào của bài hiện ra trong hai chế độ; chỉ có ở màn xem lại.
+- **Ba vòng:** đúng chữ ở từng vòng; gợi ý theo thời gian im lặng; câu chấp nhận; đo phản xạ khi có tiếng ồn.
 - **Dữ liệu cảnh:** nhập, lưu, sửa, tạo bài shadowing vẫn giữ cảnh; khu hoặc hero không tồn tại thì báo thầy.
 - **Lượt nói:** micro không mở khi NPC đang nói; chỉ chấm câu của "Bạn"; từ chối micro; trình duyệt không tự mở; im lặng.
 - **Nhấn câu:** chữ hoa không làm đổi điểm hay câu nộp; không lộ đáp án ở chế độ Nghe; từ có dấu nháy, từ lặp lại; trình duyệt không thu được tiếng thì ẩn phần so độ to.
