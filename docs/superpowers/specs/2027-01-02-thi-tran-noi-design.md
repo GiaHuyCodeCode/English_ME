@@ -300,3 +300,10 @@ Vị trí trạm mới ở sảnh, tên tệp, chia thành phần, chi tiết c�
 - Giọng học viên được nhận là mức âm vọt lên so với lúc lặng gần nhất, để tiếng ồn trong phòng không chặn gợi ý.
 - Câu đạt nhưng dưới 100% vẫn hiện từ máy nghe khác câu mẫu.
 - Bảng "Nhấn câu" mở sẵn ở vòng 1, gập ở vòng 2 và 3.
+
+### Bài nghe trên điện thoại (bàn phím mở)
+
+- Bài nghe có cảnh không dùng thẻ "Bàn giải mã âm thanh": loa, tốc độ, sơ đồ nằm trên một hàng; ô gõ và nút kiểm tra nằm cùng hàng.
+- Trên điện thoại, cả màn ghim vào phần nhìn thấy phía trên bàn phím (như khung chiến đấu), trang không cuộn.
+- Đáp án và gợi ý hiện trên tường của cảnh, phía trên đầu nhân vật, để cảnh không bị thu nhỏ.
+- Ô gõ chỉ chuyển sang chỉ đọc khi xong câu (không khoá), để bàn phím không tự đóng; Enter lần nữa sang câu tiếp.

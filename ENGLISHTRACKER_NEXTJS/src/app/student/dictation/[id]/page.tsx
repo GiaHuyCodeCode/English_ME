@@ -49,9 +49,7 @@ import { gradeComprehension, lessonPlays, usableQuestions } from '@/lib/listenin
 import { ReviewSplit } from '@/components/review/ReviewSplit';
 import { RetryMistakesLink } from '@/components/review/RetryMistakesLink';
 import { LessonWords } from '@/components/review/LessonWords';
-import { SceneStage } from '@/components/town/SceneStage';
-import { SceneLine } from '@/components/town/SceneLine';
-import { isYou, sceneOf } from '@/lib/town/scene';
+import { SceneDictation } from '@/components/town/SceneDictation';
 import { DictationSentenceReview } from '@/components/exercises/DictationSentenceReview';
 import { AudioBlockedNotice, DeviceVoiceNotice } from '@/components/exercises/DeviceVoiceNotice';
 import { KeyboardShortcutGuide } from '@/components/ui/KeyboardShortcutGuide';
@@ -423,6 +421,13 @@ function DictationExercisePageContent() {
     return next;
   };
 
+  const type = (value: string) => {
+    if (feedback === 'correct') return;
+    setInput(value);
+    if (feedback === 'wrong') setFeedback(null);
+    if (!isPractice && studentName && !showDone && value.trim()) markAssignmentDraft(assignmentId, studentName);
+  };
+
   const handleRetry = () => {
     setFeedback(null);
     setInput('');
@@ -476,6 +481,31 @@ function DictationExercisePageContent() {
       .map((s) => s.studentName),
   ).size;
 
+  const finishControls = (
+                <div className="space-y-3">
+                  <AutoSubmitCountdownBanner
+                    secondsLeft={secondsLeft}
+                    isActive={isAutoSubmitActive}
+                    isSubmitting={isSubmitting}
+                    onSubmitNow={submitNow}
+                    onCancel={cancelAutoSubmit}
+                  />
+                  {!isAutoSubmitActive && (
+                    <Button
+                      type="button"
+                      size="lg"
+                      className="w-full min-h-[44px]"
+                      disabled={isSubmitting}
+                      loading={isSubmitting}
+                      onClick={() => { void handleSubmitAll(); }}
+                    >
+                      <CheckCircle2 className="h-4 w-4" />
+                      {isPractice ? 'Xem kết quả' : 'Hoàn thành & Nộp bài'}
+                    </Button>
+                  )}
+                </div>
+  );
+
   if (notFound) {
     return (
       <div className="max-w-lg mx-auto py-12">
@@ -517,16 +547,8 @@ function DictationExercisePageContent() {
       <div className="space-y-5">
         {isPractice && !showDone && <PracticeNotice />}
         {!showDone && info.objective && <p className="text-sm text-secondary-foreground">{scene ? '' : 'Mục tiêu: '}{info.objective}</p>}
-        {scene && !showDone && currentSentence && (
-          <SceneStage
-            scene={scene}
-            speaker={isSpeaking || feedback || completedIdx.has(currentIdx) ? (isYou(currentSentence) ? 'you' : 'npc') : null}
-            mood={feedback === 'wrong' ? 'scratch' : feedback === 'correct' ? 'nod' : isSpeaking ? 'talk' : 'idle'}
-            bubble={completedIdx.has(currentIdx) ? <SceneLine sentence={currentSentence} /> : undefined}
-          />
-        )}
         {sentences[0]?.videoId && <YoutubeEmbed videoId={sentences[0].videoId} />}
-        {!showDone && !needsComp && (
+        {!showDone && !needsComp && !scene && (
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span className="tabular-nums">
               Câu {currentIdx + 1} / {sentences.length} · Đã xong {completedIdx.size}/{sentences.length}
@@ -567,6 +589,42 @@ function DictationExercisePageContent() {
         <>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* Main Bench */}
+            {scene && currentSentence ? (
+              <div className="lg:col-span-9">
+                <SceneDictation
+                  scene={scene}
+                  sentence={currentSentence}
+                  index={currentIdx}
+                  total={sentences.length}
+                  doneCount={completedIdx.size}
+                  input={input}
+                  feedback={feedback}
+                  hint={hint}
+                  completed={completedIdx.has(currentIdx)}
+                  speaking={isSpeaking}
+                  speed={speed}
+                  inputRef={inputRef}
+                  placeholder={`Nhập câu ${LANGUAGE.name}...`}
+                  onInput={type}
+                  onCheck={handleCheck}
+                  onRetry={handleRetry}
+                  onNext={() => { setInput(''); setCurrentIdx(nextUndone(currentIdx, completedIdx)); }}
+                  onReplay={replayCurrent}
+                  onPlayAll={hasWholeAudio ? () => playWhole(sentences, speed) : undefined}
+                  onSpeed={setSpeed}
+                  onMap={() => { inputRef.current?.blur(); setIsMobileMapOpen(true); }}
+                  onBack={() => router.push('/')}
+                  notice={(audioBlocked || audioSource === 'device' || submitError) && (
+                    <div className="shrink-0 text-xs">
+                      {submitError && <p role="alert" className="font-semibold text-destructive">{submitError}</p>}
+                      {audioBlocked && <AudioBlockedNotice video={Boolean(currentSentence.videoId)} button="nút loa" />}
+                      {audioSource === 'device' && <DeviceVoiceNotice />}
+                    </div>
+                  )}
+                  footer={isAllSentencesDone && finishControls}
+                />
+              </div>
+            ) : (
             <Card padding="lg" className="lg:col-span-9 space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-base font-bold text-foreground">Bàn giải mã âm thanh</h2>
@@ -631,16 +689,7 @@ function DictationExercisePageContent() {
                   ref={inputRef}
                   type="text"
                   value={input}
-                  onChange={(e) => {
-                    if (feedback !== 'correct') {
-                      const val = e.target.value;
-                      setInput(val);
-                      if (feedback === 'wrong') setFeedback(null);
-                      if (!isPractice && studentName && !showDone && val.trim()) {
-                        markAssignmentDraft(assignmentId, studentName);
-                      }
-                    }
-                  }}
+                  onChange={(e) => type(e.target.value)}
                   disabled={feedback === 'correct' || completedIdx.has(currentIdx)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !isComposing(e) && input.trim() && feedback !== 'correct' && !completedIdx.has(currentIdx)) {
@@ -702,18 +751,13 @@ function DictationExercisePageContent() {
                     <CheckCircle2 className="h-4 w-4" />
                     Đã hoàn thành câu này
                   </div>
-                  {scene && completedIdx.size < sentences.length && (
-                    <Button autoFocus className="min-h-11 w-full" onClick={() => { setInput(''); setCurrentIdx(nextUndone(currentIdx, completedIdx)); }}>
-                      Câu tiếp
-                    </Button>
-                  )}
-                  {currentSentence?.text && !scene && (
+                  {currentSentence?.text && (
                     <div className="p-3.5 rounded-md bg-rail border border-border space-y-1">
                       <p className="text-xs font-medium text-muted-foreground">Câu chuẩn</p>
                       <p className="text-sm font-medium text-foreground">{currentSentence.text}</p>
                     </div>
                   )}
-                  {currentSentence?.translation && !scene && (
+                  {currentSentence?.translation && (
                     <div className="p-3.5 rounded-md bg-rail border border-border space-y-1">
                       <p className="text-xs font-medium text-muted-foreground">Nghĩa tiếng Việt</p>
                       <p className="text-sm text-foreground">{currentSentence.translation}</p>
@@ -722,30 +766,7 @@ function DictationExercisePageContent() {
                 </div>
               )}
 
-              {isAllSentencesDone && (
-                <div className="space-y-3">
-                  <AutoSubmitCountdownBanner
-                    secondsLeft={secondsLeft}
-                    isActive={isAutoSubmitActive}
-                    isSubmitting={isSubmitting}
-                    onSubmitNow={submitNow}
-                    onCancel={cancelAutoSubmit}
-                  />
-                  {!isAutoSubmitActive && (
-                    <Button
-                      type="button"
-                      size="lg"
-                      className="w-full min-h-[44px]"
-                      disabled={isSubmitting}
-                      loading={isSubmitting}
-                      onClick={() => { void handleSubmitAll(); }}
-                    >
-                      <CheckCircle2 className="h-4 w-4" />
-                      {isPractice ? 'Xem kết quả' : 'Hoàn thành & Nộp bài'}
-                    </Button>
-                  )}
-                </div>
-              )}
+              {isAllSentencesDone && finishControls}
 
               <KeyboardShortcutGuide
                 shortcuts={[
@@ -754,6 +775,7 @@ function DictationExercisePageContent() {
                 ]}
               />
             </Card>
+            )}
 
             {/* Desktop Sentence Rail */}
             <Card className="hidden lg:block lg:col-span-3 lg:sticky lg:top-6 space-y-4">
