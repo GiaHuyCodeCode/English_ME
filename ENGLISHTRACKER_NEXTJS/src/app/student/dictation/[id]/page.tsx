@@ -49,6 +49,9 @@ import { gradeComprehension, lessonPlays, usableQuestions } from '@/lib/listenin
 import { ReviewSplit } from '@/components/review/ReviewSplit';
 import { RetryMistakesLink } from '@/components/review/RetryMistakesLink';
 import { LessonWords } from '@/components/review/LessonWords';
+import { SceneStage } from '@/components/town/SceneStage';
+import { SceneLine } from '@/components/town/SceneLine';
+import { isYou, sceneOf } from '@/lib/town/scene';
 import { DictationSentenceReview } from '@/components/exercises/DictationSentenceReview';
 import { AudioBlockedNotice, DeviceVoiceNotice } from '@/components/exercises/DeviceVoiceNotice';
 import { KeyboardShortcutGuide } from '@/components/ui/KeyboardShortcutGuide';
@@ -133,7 +136,7 @@ function ResultScreen({
         </p>
       </div>
       {retry}
-      <DictationSentenceReview sentences={sentences} results={results} />
+      <DictationSentenceReview sentences={sentences} results={results} hideMeaning={Boolean(info.scene)} />
       <LessonWords info={info} />
     </ReviewSplit>
   );
@@ -254,6 +257,7 @@ function DictationExercisePageContent() {
   }, [assignmentId, assignment, isPractice, showDone, studentName, sentences, firstTries, attemptsByIdx, replaysByIdx, completedIdx, currentIdx, compAnswers]);
 
   const info = useMemo(() => readLessonInfo(assignment?.passage), [assignment]);
+  const scene = info.scene;
   // Lessons with comprehension questions start with a whole-passage listen; it needs the lesson's own audio file.
   const questions = useMemo(() => usableQuestions(assignment?.questions), [assignment]);
   const needsComp = questions.length > 0 && compAnswers === null && !showDone && canPlayWhole(sentences);
@@ -509,7 +513,15 @@ function DictationExercisePageContent() {
     >
       <div className="space-y-5">
         {isPractice && !showDone && <PracticeNotice />}
-        {!showDone && info.objective && <p className="text-sm text-secondary-foreground">Mục tiêu: {info.objective}</p>}
+        {!showDone && info.objective && <p className="text-sm text-secondary-foreground">{scene ? '' : 'Mục tiêu: '}{info.objective}</p>}
+        {scene && !showDone && currentSentence && (
+          <SceneStage
+            scene={scene}
+            speaker={isSpeaking || feedback ? (isYou(currentSentence) ? 'you' : 'npc') : null}
+            mood={feedback === 'wrong' ? 'scratch' : feedback === 'correct' ? 'nod' : 'talk'}
+            bubble={completedIdx.has(currentIdx) ? <SceneLine sentence={currentSentence} /> : undefined}
+          />
+        )}
         {sentences[0]?.videoId && <YoutubeEmbed videoId={sentences[0].videoId} />}
         {!showDone && !needsComp && (
           <div className="flex items-center justify-between text-xs text-muted-foreground">
@@ -687,13 +699,13 @@ function DictationExercisePageContent() {
                     <CheckCircle2 className="h-4 w-4" />
                     Đã hoàn thành câu này
                   </div>
-                  {currentSentence?.text && (
+                  {currentSentence?.text && !scene && (
                     <div className="p-3.5 rounded-md bg-rail border border-border space-y-1">
                       <p className="text-xs font-medium text-muted-foreground">Câu chuẩn</p>
                       <p className="text-sm font-medium text-foreground">{currentSentence.text}</p>
                     </div>
                   )}
-                  {currentSentence?.translation && (
+                  {currentSentence?.translation && !scene && (
                     <div className="p-3.5 rounded-md bg-rail border border-border space-y-1">
                       <p className="text-xs font-medium text-muted-foreground">Nghĩa tiếng Việt</p>
                       <p className="text-sm text-foreground">{currentSentence.translation}</p>

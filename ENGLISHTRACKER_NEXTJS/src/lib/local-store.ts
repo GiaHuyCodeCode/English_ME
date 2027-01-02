@@ -1072,7 +1072,7 @@ export async function submitSentenceShadowing(payload: {
   assignmentId: string;
   assignmentTitle: string;
   studentName: string;
-  results: { sentenceId: string | number; recognized: string; accuracy: number; attempts: number }[];
+  results: { sentenceId: string | number; recognized: string; accuracy: number; attempts: number; noText?: boolean }[];
   durationMs?: number;
   /** Send the same key again when a save is retried, so a lost reply does not make a second submission. */
   idempotencyKey?: string;
@@ -1088,6 +1088,7 @@ export async function submitSentenceShadowing(payload: {
         recognized: r.recognized,
         accuracy: r.accuracy,
         attempts: r.attempts,
+        ...(r.noText ? { noText: true } : {}),
       })),
       durationMs: payload.durationMs || 0,
     }),
