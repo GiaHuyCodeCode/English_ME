@@ -1,8 +1,10 @@
 # Thị trấn: bản thiết kế bản thử (Quán ăn và Văn phòng)
 
-Bản 2, ngày 02/01/2027. Hình minh họa cảnh: [Thị trấn Mê English](https://claude.ai/artifact/EwwD1eTa4fzxsFVxpUAF3T).
+Bản 3, ngày 02/01/2027. Hình minh họa cảnh: [Thị trấn Mê English](https://claude.ai/artifact/EwwD1eTa4fzxsFVxpUAF3T).
 
 **Đổi so với bản 1:** theo yêu cầu của thầy, tình huống là bài nghe chép và shadowing đang có, mở trong cảnh có hero. Bỏ: tự nói tự do với NPC rẽ nhánh, bậc thang gợi ý, sổ tiến độ nói riêng, xu riêng, công tắc bật từng học viên.
+
+**Bản 3, thầy chốt:** không dùng dịch vụ ngoài; từ cần nhấn và phiên âm lấy từ JSON thầy soạn; từ cần nhấn hiện IN HOA cả từ.
 
 Mục ghi **(đề xuất)** là em tự quyết, thầy sửa được.
 
@@ -50,18 +52,19 @@ Mỗi tình huống là một cuộc hội thoại 7 câu giữa NPC và "Bạn"
 │                      peanuts."           │
 ├──────────────────────────────────────────┤
 │ Bạn bị dị ứng đậu phộng, xin đổi salad   │
-│ I'm al·LER·gic to PEAnuts. | Can I have  │
-│ the SALad inSTEAD?                       │
+│ I'm ALLERGIC to PEANUTS.                 │
+│ /aɪm əˈlɜːrdʒɪk tə ˈpiːnʌts/             │
+│ Can I have the SALAD INSTEAD?            │
 │ ▓▓▓▓▓▓░░░░ 🎤 đang nghe bạn   [ Dừng ]   │
 └──────────────────────────────────────────┘
 ```
 
-(Trên màn hình thật, từ cần nhấn được in đậm, không viết hoa.)
+**Từ cần nhấn** hiện IN HOA toàn từ và in đậm (để không lẫn với *I* vốn luôn viết hoa). Áp dụng cho mọi bài đã có từ cần nhấn, cả màn xem lại. Chỉ đổi cách hiện: câu lưu, câu chấm và giọng đọc vẫn là chữ thường. Ở chế độ Nghe, chữ hoa và phiên âm chỉ hiện sau khi gõ đúng, để không lộ đáp án.
 
 1. Bấm "Bắt đầu" một lần để cho phép micro và âm thanh.
 2. NPC nói. Micro đóng trong lúc này.
 3. NPC nói xong, micro **tự mở**, thanh thời gian chạy. Thời gian = độ dài câu mẫu × 1,3 cộng 2 giây, ít nhất 4, nhiều nhất 12 giây **(đề xuất)**. Nói xong sớm thì bấm Dừng.
-4. Hiện kết quả ba phần (mục 3). Học viên nghe mẫu, nghe lại mình, nói lại, hoặc đi tiếp.
+4. Hiện kết quả (mục 3). Học viên nghe mẫu, nghe lại mình, nói lại, hoặc đi tiếp.
 5. NPC nói câu kế tiếp.
 
 - Chỉ câu của "Bạn" được thu và chấm. Câu của NPC chỉ nghe.
@@ -71,41 +74,47 @@ Mỗi tình huống là một cuộc hội thoại 7 câu giữa NPC và "Bạn"
 
 **Ẩn câu mẫu.** Lần đầu hiện câu mẫu. Câu nào đã đạt 80% thì lần sau mặc định chỉ hiện ý tiếng Việt, có nút "Hiện câu mẫu". Đây là bước giữ mục tiêu "tự nói được bằng cụm đã học"; không đổi cách tính điểm **(đề xuất)**. Kết quả ghi câu nào đã nói mà không nhìn mẫu.
 
-## 3. Chấm nói
+## 3. Chấm nói, miễn phí
 
-| Yếu tố | Hiện có? | Cách chấm |
+| Yếu tố | Máy làm gì | Có điểm? |
 |---|---|---|
-| **Đúng câu mẫu** | Có | So từng từ máy nghe được với câu mẫu, đạt từ 80% |
-| **Phát âm** | Chưa | Cần dịch vụ chấm phát âm: điểm từng từ, chỉ ra từ đọc sai |
-| **Nhấn câu** | Chưa. Bài học đã có chỗ ghi từ cần nhấn, nhưng chỉ để xem | Cùng dịch vụ đó: điểm ngữ điệu cho cả câu, gồm nhấn, lên xuống giọng, tốc độ và nhịp; báo giọng đều đều, ngắt sai chỗ |
+| **Đúng câu mẫu** | So từng từ nghe được với câu mẫu, như hiện nay. Đạt từ 80% | Có, tính vào bài và xếp hạng |
+| **Phát âm** | Từ nào máy nghe ra từ khác thì tô đỏ, hiện "Máy nghe thành: *…*", phiên âm thầy soạn và nút nghe riêng câu mẫu | Không có điểm riêng; đã nằm trong đúng câu |
+| **Nhấn câu** | Vẽ độ to của câu mẫu và của học viên thành hai hàng cột, phát lần lượt để nghe so. Học viên bấm vào từng từ IN HOA mình đã nhấn được | Tự đánh giá, ghi "3/4 từ nhấn", không tính vào điểm |
 
-Nhận giọng của trình duyệt chỉ trả về chữ, lại hay tự sửa chữ cho đúng, nên không thể dùng để chấm phát âm.
+```text
+I'm ALLERGIC to PEANUTS.           Đúng câu 86
+        └ máy nghe thành "a logic"  /əˈlɜːrdʒɪk/
+Mẫu    ▂▃▇▅▂▂▇▆▃      [ ▶ Nghe mẫu rồi nghe bạn ]
+Bạn    ▄▄▅▄▄▄▅▄▄
+Bạn đã nhấn:  [✓ ALLERGIC]  [  PEANUTS ]
+```
 
-### Chọn dịch vụ (thầy quyết)
+### Vì sao máy chưa chấm điểm nhấn câu
 
-| Cách | Được | Mất |
-|---|---|---|
-| **A. Azure Speech (đề xuất)** | Làm riêng cho việc này: chấm theo câu mẫu, từng từ, cả nhấn và ngữ điệu | Cần tài khoản và khóa Azure; giọng nói gửi tới Microsoft để chấm; có thể tốn phí |
-| B. Gemini đang dùng | Không thêm tài khoản | Lời nhận xét chung, điểm không ổn định giữa các lần; 10 lượt/ngày, không đủ cho từng câu |
-| C. Tự ước lượng trên máy | Miễn phí, giọng không rời máy | Chỉ đoán được to nhỏ, dài ngắn. Không chấm được phát âm, dễ báo sai |
+Em đã thử cho máy tự chấm ngay trên thiết bị, với 18 câu của "Bạn", giọng Kokoro đọc đúng, đọc đều đều và nhấn sai chỗ:
 
-- Azure ghi rằng phần ngữ điệu chỉ có cho giọng Mỹ (en-US). Vì vậy câu của "Bạn" dùng giọng mẫu Mỹ.
-- Ngữ điệu là điểm **cả câu**. Azure không trả về "từ này nhấn sai". App hiện điểm ngữ điệu cạnh các từ cần nhấn đã ghi sẵn để học viên tự đối chiếu.
-- Gói miễn phí có 5 giờ âm thanh mỗi tháng. Ước tính 10 học viên × 6 bài × 3 câu × 3 lần × 6 giây là khoảng 55 phút. Chưa xác nhận được gói này có gồm phần ngữ điệu hay không và giá nếu vượt; phải kiểm tra trong tài khoản Azure trước khi làm phần này.
-- Máy chủ giới hạn số lần chấm mỗi học viên mỗi ngày và tổng mỗi tháng.
+| Đo được | Kết quả |
+|---|---|
+| Tìm vị trí từng từ trong bản thu bằng cách so với câu mẫu | Lệch giữa chừng 0,02 giây, nhưng 1/10 trường hợp lệch trên 0,13 giây |
+| Thời gian tính | Khoảng 0,05 giây mỗi câu trên máy thử, chưa đo trên điện thoại |
+| Từ nhấn **đúng** mà máy báo "chưa nhấn" | 32/86 (37%), có thêm tiếng ồn |
+| Từ nhấn **sai** mà máy bắt được | 51/86 (59%) |
+| Nếu biết chính xác vị trí từng từ | Báo oan còn 10/86 (12%), bắt được 74/86 (86%) |
 
-### Điểm
+Chấm oan hơn một phần ba số từ thì học viên sẽ mất tin vào app, nên bản thử không hiện điểm nhấn do máy chấm. Đây là giọng máy, không phải giọng học viên Việt, nên số thật có thể khác. Chỗ vướng là tìm vị trí từ ngắn, có thể cải thiện sau.
 
-- Điểm bài, xếp hạng và mốc 80% vẫn tính theo **đúng câu mẫu**, để công bằng với shadowing cũ và khi dịch vụ chấm bị lỗi.
-- Phát âm và nhấn câu là hai điểm riêng cạnh đó, kèm một lời khuyên ngắn **(đề xuất)**. Ví dụ: `Đúng câu 92 · Phát âm 78 · Nhấn câu 64. Đọc lại: peanuts`.
-- Hết lượt, lỗi dịch vụ hoặc chưa có khóa: vẫn có điểm đúng câu, hai điểm kia ghi "Chưa chấm được". Không bao giờ hiện số đoán.
-- Bài shadowing cũ cũng dùng được hai điểm này, nhưng chỉ bật cho bài Thị trấn trong bản thử.
+**Khi nào bật máy chấm:** thầy nghe và chấm tay khoảng 40 câu của học viên (có xin phép); máy phải báo oan không quá 10% và bắt được ít nhất 70% số từ nhấn sai. Đây là việc riêng, sau bản thử.
 
-**Quyền riêng tư.** Hiện bản thu không rời máy. Nếu dùng Azure, mỗi câu được gửi qua máy chủ của app tới Azure để chấm; app không lưu bản thu. Học viên được báo trước và đồng ý một lần; từ chối thì vẫn học, chỉ không có hai điểm mới.
+### Giới hạn và quyền riêng tư
+
+- Nhận giọng của trình duyệt đôi khi tự sửa chữ cho đúng. Vì vậy không có từ đỏ chưa chắc là phát âm chuẩn; màn hình ghi "máy nghe được" chứ không ghi "phát âm đúng".
+- App không thêm dịch vụ, khóa hay chi phí nào. Bản thu để nghe lại và phần vẽ độ to nằm trên máy học viên.
+- Nhận giọng là của trình duyệt như bài shadowing đang dùng. Chrome thường gửi tiếng tới máy chủ Google để đổi thành chữ. Muốn bỏ cả việc này phải tải một bộ nhận giọng nặng về máy học viên, không hợp với điện thoại.
 
 ## 4. Nội dung (thầy duyệt)
 
-Cụm **đậm** có trong thẻ TOEIC của thầy, * là soạn thêm. Bản thử gồm 6 bài, 18 cụm. Từ cần nhấn, IPA và cụm hơi được soạn cùng bài, thầy xem trước khi giao.
+Cụm **đậm** có trong thẻ TOEIC của thầy, * là soạn thêm. Bản thử gồm 6 bài, 18 cụm. Từ cần nhấn (`stress`), phiên âm (`ipa`) và nghĩa (`vi`) nằm trong JSON của bài. Mẫu đủ 7 câu: [2027-01-02-thi-tran-mau-goi-mon.json](2027-01-02-thi-tran-mau-goi-mon.json). Các trường này form hiện tại đã đọc được; chỉ `scene` là mới.
 
 ### Quán ăn, NPC Đầu Bếp Chân Đen
 
@@ -191,7 +200,8 @@ Các biến cố B của bản 1 (hết cơm gà, dời lịch, sếp hỏi…) 
 
 | Việc | Cách làm |
 |---|---|
-| Soạn bài | Dán JSON vào form bài nghe như hiện nay, thêm `"scene": { "area": "restaurant", "npc": "dumpling_chef", "you": "Bạn" }`. Form có ô chọn khu để không phải gõ tay |
+| Soạn bài | Dán JSON vào form bài nghe như hiện nay, thêm một dòng `"scene": "restaurant"` hoặc `"office"`. Khu quyết định NPC; câu có `"speaker": "Bạn"` là câu của học viên, mọi câu khác là của NPC. Bài có cảnh mà không có câu nào của "Bạn" thì form báo lỗi |
+| Từ nhấn, phiên âm | Lấy từ JSON. Từ trong `stress` không có trong câu thì form báo để thầy sửa. Thiếu phiên âm thì dùng từ điển sẵn có; thiếu từ nhấn thì ẩn phần nhấn câu |
 | Giọng | Nút "Tạo giọng đọc" đang có, mỗi người nói một giọng |
 | Bài nói | Ô "Tạo bài Shadowing" đang có sẽ sinh bài nói và mang theo cảnh |
 | Lưu cảnh | Nằm trong phần thông tin bài (`LessonInfo` trong `passage`). **Không thêm bảng, không migration.** Sửa bài không được làm mất cảnh |
@@ -215,25 +225,27 @@ Bài không có `scene` chạy đúng như cũ. Cảnh bị lỗi tải thì bà
 |---|---|---|
 | **A. Thêm "cảnh" vào bài nghe chép và shadowing (chọn)** | Thầy không phải học công cụ mới; thầy tự thêm tình huống; ít mã mới | Hội thoại đi một đường, không rẽ nhánh |
 | B. Trang Thị trấn riêng có hai chế độ giống vậy | Tự do về giao diện | Chép lại chấm điểm, nộp bài, xếp hạng; hai nơi dễ lệch nhau |
-| C. Hội thoại tự do (bản 1) | Gần đời thật nhất | Không có câu mẫu nên khó chấm phát âm và nhấn câu; thầy đã chọn hướng khác |
+| C. Hội thoại tự do (bản 1) | Gần đời thật nhất | Không có câu mẫu để so phát âm và nhấn câu; thầy đã chọn hướng khác |
 
 ## 7. Thứ tự làm
 
 1. **Cảnh và chế độ Nghe:** trường `scene`, hai khu, hero nói và lắng nghe.
 2. **Chế độ Nói:** lượt thoại, tự mở micro, chấm đúng câu mẫu, ẩn câu mẫu.
 3. **Trạm và bản đồ Thị trấn.**
-4. **Chấm phát âm và nhấn câu**, sau khi có khóa và thầy đồng ý việc gửi giọng. Phần 1–3 không phải chờ phần này.
+4. **Từ đọc sai kèm phiên âm, và so độ to để luyện nhấn câu.**
+
+Chữ IN HOA làm cùng phần 1 vì dùng chung cho cả hai chế độ.
 
 ## 8. Chạy thử và kiểm thử
 
-Giao 6 bài cho lớp trong một tuần. Làm tiếp 4 khu nếu **(đề xuất)**: mỗi bài dưới 6 phút mỗi chế độ; ít nhất 60% câu đạt 80% ở lần nói tốt nhất; học viên nói lại được ít nhất một nửa số câu khi ẩn mẫu. Với phần 4, thầy chấm tay 20 câu rồi so với máy trước khi cho lớp xem điểm.
+Giao 6 bài cho lớp trong một tuần. Làm tiếp 4 khu nếu **(đề xuất)**: mỗi bài dưới 6 phút mỗi chế độ; ít nhất 60% câu đạt 80% ở lần nói tốt nhất; học viên nói lại được ít nhất một nửa số câu khi ẩn mẫu.
 
 - **Không ảnh hưởng cũ:** chạy trọn bộ kiểm thử; bài nghe chép, shadowing không có cảnh giữ nguyên hành vi.
 - **Dữ liệu cảnh:** nhập, lưu, sửa, tạo bài shadowing vẫn giữ cảnh; khu hoặc hero không tồn tại thì báo thầy.
 - **Lượt nói:** micro không mở khi NPC đang nói; chỉ chấm câu của "Bạn"; từ chối micro; trình duyệt không tự mở; im lặng.
-- **Chấm phát âm:** lỗi, hết lượt, chưa có khóa, học viên từ chối gửi giọng.
+- **Nhấn câu:** chữ hoa không làm đổi điểm hay câu nộp; không lộ đáp án ở chế độ Nghe; từ có dấu nháy, từ lặp lại; trình duyệt không thu được tiếng thì ẩn phần so độ to.
 - **Màn hình thật:** 360, 390, 1440px; đo trên một iPhone và một Android thật.
 
 ## 9. Người làm tự quyết
 
-Vị trí trạm mới ở sảnh, tên tệp, chia thành phần, chi tiết cử chỉ, cách chuyển bản thu sang định dạng dịch vụ chấm cần.
+Vị trí trạm mới ở sảnh, tên tệp, chia thành phần, chi tiết cử chỉ, cách vẽ hàng cột độ to.
