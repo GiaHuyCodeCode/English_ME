@@ -28,7 +28,7 @@ import {
 } from './combat-engine';
 import { exchangeEnterAction, heroSequenceTailMs } from './exchange-skip';
 import { ultiEffectSpans, ultiEffectsFloor } from './ulti-tail';
-import { activeWarrior, drawLineup, permanentStar, rerollLineup, visualForm } from '@/lib/gacha/battle-heroes';
+import { activeWarrior, drawLineup, permanentStar, rerollLineup, stageAwakened, visualForm } from '@/lib/gacha/battle-heroes';
 import { recordMasteryWord, resetMastery } from '@/lib/gacha/mastery-buffer';
 import { useBattleHeroes } from '@/lib/gacha/useBattleHeroes';
 import { advanceStar, initialStarState } from '@/lib/hero-progress';
@@ -119,6 +119,9 @@ export function TestBlock({
   >(() => drawLineup(heroSetup));
   const [starState, setStarState] = useState(() => initialStarState(fixedStar));
   const displayForm = visualForm(heroSetup, transformState, starState, matchWarriors);
+  const awakened = stageAwakened(heroSetup, transformState, starState);
+  // Every hero that has left the stage this match, so Random mode brings the others in before one comes back.
+  const usedHeroesRef = useRef<string[]>([]);
   // Before the first answer, a late-arriving chest (or a changed play style) re-draws the lineup.
   const ownedChestRef = useRef(!heroSetup.emptyChest);
   useEffect(() => {
@@ -127,6 +130,7 @@ export function TestBlock({
     if (answeredCountRef.current === 0 || chestJustArrived) {
       setMatchWarriors(drawLineup(heroSetup));
       setStarState(initialStarState(fixedStar));
+      usedHeroesRef.current = [];
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [heroSetup]);
@@ -136,7 +140,9 @@ export function TestBlock({
     const prev = shownFormRef.current;
     shownFormRef.current = transformState.form;
     if (transformState.form < prev) {
-      setMatchWarriors((m) => rerollLineup(heroSetup, m, transformState.form, m[prev]));
+      usedHeroesRef.current.push(matchWarriors[prev]);
+      const used = usedHeroesRef.current as MatchWarriors[number][];
+      setMatchWarriors((m) => rerollLineup(heroSetup, m, transformState.form, m[prev], Math.random, used));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [transformState.form]);
@@ -169,6 +175,7 @@ export function TestBlock({
     setTransformState(INITIAL_HERO_TRANSFORM_STATE);
     setMatchWarriors(drawLineup(heroSetup));
     setStarState(initialStarState(fixedStar));
+    usedHeroesRef.current = [];
     resetMastery();
     setBossOrder(rollRound1BossOrder());
     setActiveCombat(null);
@@ -236,8 +243,9 @@ export function TestBlock({
         const nextTransform = isFinalQuestion ? { ...advancedTransform, form: transformState.form } : advancedTransform;
         // The next warrior is only decided the moment the streak milestone is hit.
         const switchingWarrior = milestoneUlti && !isFinalQuestion;
+        if (switchingWarrior) usedHeroesRef.current.push(matchWarriors[transformState.form]);
         const formWarriors = switchingWarrior
-          ? rerollLineup(heroSetup, matchWarriors, nextTransform.form, matchWarriors[transformState.form])
+          ? rerollLineup(heroSetup, matchWarriors, nextTransform.form, matchWarriors[transformState.form], Math.random, usedHeroesRef.current as MatchWarriors[number][])
           : matchWarriors;
         if (formWarriors !== matchWarriors) setMatchWarriors(formWarriors);
         setTransformState(nextTransform);
@@ -510,7 +518,7 @@ export function TestBlock({
             seals={seals}
             streak={streak}
             heroForm={displayForm}
-            awakened={starState.awakened}
+            awakened={awakened}
             warriorId={matchWarriors[transformState.form]}
             auraColor={auraColor}
             combo={streak >= 3 && revealed && correctChoice}

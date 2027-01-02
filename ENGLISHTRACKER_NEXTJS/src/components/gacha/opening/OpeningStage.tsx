@@ -12,7 +12,8 @@ import { HERO_PALETTE } from '@/components/exercises/vocabulary-blocks/hero-pale
 import { heroRamp } from '@/components/exercises/vocabulary-blocks/pixel-fx-layer';
 import { createPixelFxClient, type PixelFxClient } from '@/components/exercises/vocabulary-blocks/pixel-fx-client';
 import { PFX } from '@/components/exercises/vocabulary-blocks/pixel-fx-catalog';
-import { HeroSprite, preloadHeroSprite } from '../HeroSprite';
+import { preloadHeroSprite } from '../HeroSprite';
+import { HeroStage3D } from '../HeroStage3D';
 import { PixelChest, CHEST_LOOK } from '../PixelChest';
 import { MAX_ZOOM, StageSet, Tunnel } from './Scenes';
 import { HeroBackdrop } from './HeroBackdrop';
@@ -512,7 +513,10 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
       {showHero && (
         <div className={styles.heroSlot}>
           <div className={kind === 'flip' ? styles.flip : ''}>
-            <HeroSprite heroId={result.heroId} form={form} scale={place.scale} className={styles.hero} label={hero.name} eager />
+            {/* The box keeps the sprite's 64 x 48 frame; the wider 3D canvas hangs round it so its feet stand on the same line. */}
+            <div className={styles.dancer} style={{ width: 64 * place.scale, height: 48 * place.scale }}>
+              <HeroStage3D heroId={result.heroId} form={form} mode="dance" floor={main} label={`${hero.name} đang nhảy`} />
+            </div>
           </div>
         </div>
       )}

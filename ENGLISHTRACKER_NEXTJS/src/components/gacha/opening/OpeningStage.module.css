@@ -40,6 +40,8 @@
 /* ---- the hero on the podium (placed by hero-placement.ts; the frame has 9% of empty space under the feet) ---- */
 .heroSlot { position: absolute; left: 50%; top: var(--hero-foot, 55%); translate: -50% -91%; display: grid; justify-items: center; pointer-events: none; }
 .hero { image-rendering: pixelated; filter: drop-shadow(0 8px 0 rgba(0,0,0,.35)) drop-shadow(0 0 24px color-mix(in srgb, var(--hot) 55%, transparent)); display: block; }
+.dancer { position: relative; }
+.dancer > canvas { position: absolute; max-width: none; width: 139.5%; left: -19.8%; top: -14.4%; height: auto; }
 .flip { animation: drop 1.2s cubic-bezier(.3,1.4,.4,1) both; }
 
 /* ---- items revealed one by one on the board ---- */

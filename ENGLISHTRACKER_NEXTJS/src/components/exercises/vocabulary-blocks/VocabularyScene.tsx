@@ -842,16 +842,17 @@ export default function VocabularyScene({
   // Streak 20: the awakening scene plays once when it starts.
   const wasAwakened = useRef(false);
   useEffect(() => {
-    const was = wasAwakened.current;
-    wasAwakened.current = awakened;
-    if (!awakened || was || !shown.warriorId || shown.form < 4) return;
+    if (!awakened) { wasAwakened.current = false; return; }
+    // Wait for the incoming hero: the outgoing one is still firing its farewell ultimate.
+    if (wasAwakened.current || promoting || !shown.warriorId || shown.form < 4) return;
+    wasAwakened.current = true;
     const stage = evolutionStage(shown.warriorId, 5);
     if (!stage) return;
     audioManager.playTransform();
     setTransformFx({ id: Date.now(), name: stage.name, title: '', color: stage.c1, form: shown.form, evo: { stage, tier: 5 } });
     if (transformTimer.current) clearTimeout(transformTimer.current);
     transformTimer.current = setTimeout(() => setTransformFx(null), EVOLUTION_MS[5]);
-  }, [awakened, shown.form, shown.warriorId]);
+  }, [awakened, promoting, shown.form, shown.warriorId]);
 
   useEffect(() => () => {
     if (exchangeEndTimer.current) clearTimeout(exchangeEndTimer.current);
@@ -2437,6 +2438,10 @@ export default function VocabularyScene({
             )}
           </div>
           <span className={styles.hudDivider} aria-hidden="true" />
+          {/* With the keyboard up the page's own progress line is covered, so the count rides in the HUD. */}
+          {seals.length > 0 && (
+            <span className={styles.hudCount} aria-label={`Đã hoàn thành ${handled}/${seals.length} từ`}>{handled}/{seals.length}</span>
+          )}
           <div className={styles.hudSideBoss}>
             {isGhostMode && ghostOpponent ? (
               <div

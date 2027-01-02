@@ -14,18 +14,21 @@ import type { Star, StarState } from '../hero-progress';
 export interface BattleHeroSetup {
   hero: 'RANDOM' | 'FIXED';
   fixedHeroId?: WarriorArchetypeId;
-  chest: OwnedHero[];
+  chest: (OwnedHero & { mp: number })[];
   /** True when the student owns no hero at all (e.g. a teacher preview): the old random lineup is used. */
   emptyChest: boolean;
 }
 
-/** What a chest holds, as text: the same heroes at the same stars give the same string whatever the array identity. */
-export function chestSignature(cards: readonly Pick<GachaCard, 'heroId' | 'star'>[]): string {
-  return cards.map((c) => `${c.heroId}:${c.star}`).sort().join('|');
+/** Below this Mastery a hero counts as new, and Random mode brings it in first. */
+export const NEW_HERO_MP = 30;
+
+/** What a chest holds, as text: the same heroes at the same stars (and the same new-or-not mark) give the same string whatever the array identity. */
+export function chestSignature(cards: readonly Pick<GachaCard, 'heroId' | 'star' | 'mp'>[]): string {
+  return cards.map((c) => `${c.heroId}:${c.star}${c.mp < NEW_HERO_MP ? ':new' : ''}`).sort().join('|');
 }
 
 export function resolveBattleHeroes(style: PlayStyle, cards: readonly GachaCard[]): BattleHeroSetup {
-  const chest = cards.map((c) => ({ id: c.heroId as WarriorArchetypeId, star: c.star }));
+  const chest = cards.map((c) => ({ id: c.heroId as WarriorArchetypeId, star: c.star, mp: c.mp }));
   const fixed = style.hero === 'FIXED' && style.fixedHeroId
     ? chest.find((h) => h.id === style.fixedHeroId)
     : undefined;
@@ -56,22 +59,32 @@ function randomPool(setup: BattleHeroSetup): WarriorArchetypeId[] {
   return setup.emptyChest ? WARRIOR_ROSTER.map((w) => w.id) : setup.chest.map((h) => h.id);
 }
 
+/** The new heroes among these (under {@link NEW_HERO_MP}), or all of them when none is new. */
+function newFirst(setup: BattleHeroSetup, ids: readonly WarriorArchetypeId[]): readonly WarriorArchetypeId[] {
+  const fresh = ids.filter((id) => setup.chest.some((h) => h.id === id && h.mp < NEW_HERO_MP));
+  return fresh.length ? fresh : ids;
+}
+
 /**
  * The five heroes of a new match: all the chosen hero, or a fully random lineup (legendaries included, in any slot).
- * Never drawn outside the chest; with fewer than five heroes the lineup repeats them.
+ * New heroes come first. Never drawn outside the chest; with fewer than five heroes the lineup repeats them.
  */
 export function drawLineup(setup: BattleHeroSetup, rng: () => number = Math.random): MatchWarriors {
   if (setup.hero === 'FIXED' && setup.fixedHeroId && !setup.emptyChest) {
     const id = setup.fixedHeroId;
     return [id, id, id, id, id];
   }
-  const order = shuffled(randomPool(setup), rng);
+  const mixed = shuffled(randomPool(setup), rng);
+  const fresh = newFirst(setup, mixed);
+  const order = [...fresh, ...mixed.filter((id) => !fresh.includes(id))];
   return Array.from({ length: 5 }, (_, i) => order[i % order.length]) as unknown as MatchWarriors;
 }
 
 /**
- * Picks the hero that takes over a slot in Random mode: anyone in the pool (legendaries too, at any streak), a hero not
- * already in the lineup first, never the one leaving. A new hero comes in at every milestone and every wrong answer.
+ * Picks the hero that takes over a slot in Random mode: anyone in the pool (legendaries too, at any streak), never the
+ * one leaving. {@code used} lists every hero that has already left the stage this match, once per appearance: nobody
+ * comes back before the others have had as many turns, and among those the new heroes go first. A new hero comes in at
+ * every milestone and every wrong answer.
  */
 export function rerollLineup(
   setup: BattleHeroSetup,
@@ -79,12 +92,15 @@ export function rerollLineup(
   form: HeroForm,
   leaving?: WarriorArchetypeId,
   rng: () => number = Math.random,
+  used: readonly WarriorArchetypeId[] = current,
 ): MatchWarriors {
   if (setup.hero === 'FIXED' && !setup.emptyChest) return current;
-  let pool = randomPool(setup);
-  const fresh = pool.filter((id) => !current.includes(id) && id !== leaving);
-  const other = pool.filter((id) => id !== leaving);
-  pool = fresh.length ? fresh : other.length ? other : pool;
+  const all = randomPool(setup);
+  const others = all.filter((id) => id !== leaving && id !== current[form]);
+  const candidates = others.length ? others : all;
+  const turns = (id: WarriorArchetypeId) => used.filter((u) => u === id).length;
+  const fewest = Math.min(...candidates.map(turns));
+  const pool = newFirst(setup, candidates.filter((id) => turns(id) === fewest));
   const pick = pool[Math.floor(rng() * pool.length)];
   const next = [...current] as WarriorArchetypeId[];
   next[form] = pick;
@@ -92,19 +108,25 @@ export function rerollLineup(
 }
 
 /**
- * The form the hero is drawn with. Hero chỉ định: its in-match star (★n is Form n). Random: the streak level
- * (slot 0-4 is ★1, ★2, ★3, ★4, ★4), or the hero's permanent star when that is higher.
+ * The form the hero is drawn with. Hero chỉ định: its in-match star (★n is Form n). Random: the streak level alone
+ * (slot 0-4 is ★1, ★2, ★3, ★4, ★4 awakened), so every milestone is one level up and every wrong answer one level down.
  */
 export function visualForm(
   setup: BattleHeroSetup,
   transform: HeroTransformState,
   stars: StarState,
-  lineup: MatchWarriors,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  lineup?: MatchWarriors,
 ): HeroForm {
   if (setup.emptyChest) return transform.form;
   if (setup.hero === 'FIXED') return stars.star as HeroForm;
-  const level = Math.min(4, transform.form + 1);
-  return Math.max(level, permanentStar(setup, lineup[transform.form])) as HeroForm;
+  return Math.min(4, transform.form + 1) as HeroForm;
+}
+
+/** Whether the hero on stage is awakened, the level above ★4. In Random mode that is the top streak slot. */
+export function stageAwakened(setup: BattleHeroSetup, transform: HeroTransformState, stars: StarState): boolean {
+  if (setup.emptyChest || setup.hero === 'FIXED') return stars.awakened;
+  return transform.form === 4;
 }
 
 /**
