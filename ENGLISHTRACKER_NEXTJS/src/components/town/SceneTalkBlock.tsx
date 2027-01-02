@@ -11,7 +11,7 @@ import type { SentenceShadowingResult } from '@/components/exercises/vocabulary-
 import { useSentenceAudio } from '@/hooks/useSentenceAudio';
 import { alignDictation } from '@/lib/dictation-scoring';
 import { sentenceClip } from '@/lib/lesson-audio';
-import { hintLevel, keyWords, micSeconds, PASS, scoreBest, type Round } from '@/lib/town/rounds';
+import { createVoiceDetector, hintLevel, keyWords, micSeconds, PASS, scoreBest, type Round } from '@/lib/town/rounds';
 import { isYou, type SceneId } from '@/lib/town/scene';
 import type { DictationSentence } from '@/lib/types';
 import { SceneLine } from './SceneLine';
@@ -21,8 +21,6 @@ import { StressCheck } from './StressCheck';
 const ROUNDS: Record<Round, string> = { 1: 'Nói theo', 2: 'Từ nhấn', 3: 'Phản xạ' };
 /** The longest wait in round 3 before every hint has shown. */
 const HINT_WAIT = 7;
-/** A waveform bar above this is a voice, not the room. */
-const VOICE_LEVEL = 0.35;
 
 type Stage = 'intro' | 'npc' | 'sample' | 'listen' | 'result' | 'roundEnd';
 type Heard = { text: string; accuracy: number; target: string; audioUrl?: string; reaction?: number; before?: number };
@@ -47,6 +45,7 @@ export function SceneTalkBlock({ sentences, scene, objective, assignmentId, star
   const [best, setBest] = useState<Record<string, Best>>({});
   const [silent, setSilent] = useState(0);
   const [micProblem, setMicProblem] = useState('');
+  const [limit, setLimit] = useState(0);
   const { play, stop: stopSample, blocked } = useSentenceAudio();
   const { isSupported, isRecording, waveformBars, start, stop, cancel } = useSpeechRecorder();
 
@@ -56,6 +55,7 @@ export function SceneTalkBlock({ sentences, scene, objective, assignmentId, star
   const turn = useRef(0);
   const opened = useRef(0);
   const spoke = useRef<number | null>(null);
+  const hears = useRef(createVoiceDetector());
   const maxHint = useRef(0);
   const sampled = useRef(false);
   const sent = useRef(false);
@@ -72,6 +72,7 @@ export function SceneTalkBlock({ sentences, scene, objective, assignmentId, star
     setHeard(null);
     setSilent(0);
     spoke.current = null;
+    hears.current = createVoiceDetector();
     if (!isSupported) {
       setMicProblem('Trình duyệt này không nhận được giọng nói. Hãy dùng Chrome, Edge hoặc Safari. Bạn vẫn nghe và đi tiếp được.');
       setStage('result');
@@ -81,6 +82,7 @@ export function SceneTalkBlock({ sentences, scene, objective, assignmentId, star
     const clip = sentenceClip(s);
     const length = micSeconds(clip ? clip.end - clip.start : null, s.text.split(/\s+/).length) + (r === 3 ? HINT_WAIT : 0);
     opened.current = Date.now();
+    setLimit(length);
     setStage('listen');
     onDraftInteraction?.();
     start((text, audioUrl) => {
@@ -169,7 +171,7 @@ export function SceneTalkBlock({ sentences, scene, objective, assignmentId, star
   }, [stage, round]);
 
   useEffect(() => {
-    if (stage === 'listen' && !spoke.current && Math.max(...waveformBars) > VOICE_LEVEL) spoke.current = Date.now();
+    if (stage === 'listen' && !spoke.current && hears.current(Math.max(...waveformBars))) spoke.current = Date.now();
   }, [stage, waveformBars]);
 
   const replay = (s: DictationSentence, then?: () => void) => {
@@ -268,9 +270,16 @@ export function SceneTalkBlock({ sentences, scene, objective, assignmentId, star
       {blocked && <p role="alert" className="text-sm text-warning">Trình duyệt chặn âm thanh. Bấm “Nghe lại”.</p>}
 
       {stage === 'listen' && (
-        <Button variant="destructive" size="lg" className="h-14 w-full" onClick={stop} disabled={!isRecording}>
-          <WaveformBars bars={waveformBars} /> <span>Đang nghe bạn nói…</span> <Square className="h-4 w-4" aria-hidden="true" /> Dừng
-        </Button>
+        <div className="space-y-1">
+          {/* How much of the speaking time is left. */}
+          <div className="h-1.5 overflow-hidden rounded-full bg-rail" role="timer" aria-label={`Bạn có ${limit} giây để nói`}>
+            <div key={`${idx}-${round}-${opened.current}`} className="h-full origin-left bg-success" style={{ animation: `town-time ${limit}s linear forwards` }} />
+          </div>
+          <style>{'@keyframes town-time { to { transform: scaleX(0) } }'}</style>
+          <Button variant="destructive" size="lg" className="h-14 w-full" onClick={stop} disabled={!isRecording}>
+            <WaveformBars bars={waveformBars} /> <span>Đang nghe bạn nói…</span> <Square className="h-4 w-4" aria-hidden="true" /> Dừng
+          </Button>
+        </div>
       )}
 
       {stage === 'result' && you && heard && (
@@ -278,7 +287,7 @@ export function SceneTalkBlock({ sentences, scene, objective, assignmentId, star
           <p role="status" className={`text-sm font-semibold ${passed ? 'text-success' : 'text-warning'}`}>
             {passed ? 'Đạt' : heard.text ? 'Chưa khớp, thử lại nhé' : 'Chưa nghe được gì, thử lại nhé'} · đúng câu {heard.accuracy}%
           </p>
-          {heard.text && !passed && (
+          {heard.text && heard.accuracy < 100 && (
             <p lang="en" className="break-words text-sm text-foreground">
               <span lang="vi" className="text-muted-foreground">Máy nghe được: </span>
               <MarkedLine ops={alignDictation(heard.target, heard.text).ops} />
@@ -289,7 +298,7 @@ export function SceneTalkBlock({ sentences, scene, objective, assignmentId, star
               Bạn trả lời sau {seconds(heard.reaction)} giây{heard.before !== undefined ? `, lần trước ${seconds(heard.before)} giây` : ''}.
             </p>
           )}
-          <StressCheck sentence={sentence} userAudioUrl={heard.audioUrl} />
+          <StressCheck sentence={sentence} userAudioUrl={heard.audioUrl} onPlaySample={(then) => replay(sentence, then)} open={round === 1} />
         </Card>
       )}
 
@@ -304,7 +313,7 @@ export function SceneTalkBlock({ sentences, scene, objective, assignmentId, star
             <Mic className="h-4 w-4" aria-hidden="true" /> {stage === 'result' ? 'Nói lại' : 'Nói'}
           </Button>
         )}
-        <Button className="min-h-11 flex-1" onClick={() => next(idx, round)}>
+        <Button variant={stage === 'listen' ? 'outline' : 'primary'} className="min-h-11 flex-1" onClick={() => next(idx, round)}>
           Đi tiếp <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Button>
       </div>

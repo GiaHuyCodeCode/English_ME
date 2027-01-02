@@ -38,3 +38,22 @@ export function startRound(previous?: { noText?: boolean }[]): Round {
   if (!previous?.length) return 1;
   return previous.every((r) => r.noText) ? 3 : 2;
 }
+
+/**
+ * Tells when the learner starts to speak from the microphone level (0 to 1), so that the noise of the room alone
+ * neither stops the round 3 hints nor counts as a quick answer. The first moments set the level of the room.
+ */
+export function createVoiceDetector(): (level: number) => boolean {
+  const room: number[] = [];
+  let loud = 0;
+  return (level) => {
+    if (level <= 0) return false; // the microphone is not open yet
+    if (room.length < 18) {
+      room.push(level);
+      return false;
+    }
+    const floor = [...room].sort((a, b) => a - b)[9];
+    loud = level > Math.max(0.35, Math.min(floor, 0.6) + 0.2) ? loud + 1 : 0;
+    return loud >= 6;
+  };
+}

@@ -399,15 +399,8 @@ function DictationExercisePageContent() {
         setFeedback(null);
         setInput('');
 
-        if (newCompleted.size < sentences.length) {
-          let nextIdx = currentIdx + 1;
-          while (nextIdx < sentences.length && newCompleted.has(nextIdx)) nextIdx++;
-          if (nextIdx >= sentences.length) {
-            nextIdx = 0;
-            while (nextIdx < sentences.length && newCompleted.has(nextIdx)) nextIdx++;
-          }
-          setCurrentIdx(nextIdx);
-        }
+        // In a scene the line stays up, with its stressed words and phonetics, until the learner goes on.
+        if (!scene && newCompleted.size < sentences.length) setCurrentIdx(nextUndone(currentIdx, newCompleted));
       }, 950);
     } else {
       playDamageSfx();
@@ -418,6 +411,16 @@ function DictationExercisePageContent() {
         return u;
       });
     }
+  };
+
+  const nextUndone = (from: number, done: Set<number>) => {
+    let next = from + 1;
+    while (next < sentences.length && done.has(next)) next++;
+    if (next >= sentences.length) {
+      next = 0;
+      while (next < sentences.length && done.has(next)) next++;
+    }
+    return next;
   };
 
   const handleRetry = () => {
@@ -699,6 +702,11 @@ function DictationExercisePageContent() {
                     <CheckCircle2 className="h-4 w-4" />
                     Đã hoàn thành câu này
                   </div>
+                  {scene && completedIdx.size < sentences.length && (
+                    <Button autoFocus className="min-h-11 w-full" onClick={() => { setInput(''); setCurrentIdx(nextUndone(currentIdx, completedIdx)); }}>
+                      Câu tiếp
+                    </Button>
+                  )}
                   {currentSentence?.text && !scene && (
                     <div className="p-3.5 rounded-md bg-rail border border-border space-y-1">
                       <p className="text-xs font-medium text-muted-foreground">Câu chuẩn</p>

@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import { Check, Volume2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useSentenceAudio } from '@/hooks/useSentenceAudio';
 import { sentenceClip } from '@/lib/lesson-audio';
 import { loudness } from '@/lib/town/loudness';
 import { keyWords } from '@/lib/town/rounds';
@@ -42,9 +41,14 @@ function Bars({ label, values, tone }: { label: string; values: number[]; tone: 
 }
 
 /** Stress practice with no score from the machine: compare by ear and by loudness, then tick what you stressed. */
-export function StressCheck({ sentence, userAudioUrl }: { sentence: DictationSentence; userAudioUrl?: string }) {
+export function StressCheck({ sentence, userAudioUrl, onPlaySample, open }: {
+  open?: boolean;
+  sentence: DictationSentence;
+  userAudioUrl?: string;
+  /** The screen's own player: a second one would cut its sound when this box goes away. */
+  onPlaySample: (then?: () => void) => void;
+}) {
   const words = keyWords(sentence);
-  const { play } = useSentenceAudio();
   const [model, setModel] = useState<number[] | null>(null);
   const [mine, setMine] = useState<number[] | null>(null);
   const [ticked, setTicked] = useState<Set<number>>(new Set());
@@ -63,15 +67,15 @@ export function StressCheck({ sentence, userAudioUrl }: { sentence: DictationSen
 
   if (!words.length) return null;
   return (
-    <section className="space-y-2 rounded-md border border-border bg-rail p-3" aria-label="Luyện nhấn câu">
-      <p className="text-xs font-semibold text-muted-foreground">Nhấn câu: nghe so rồi tự đánh dấu, không tính điểm</p>
+    <details open={open} className="space-y-2 rounded-md border border-border bg-rail px-3 pb-3 [&:not([open])]:pb-0">
+      <summary className="min-h-11 cursor-pointer py-3 text-xs font-semibold text-muted-foreground">Nhấn câu: nghe so rồi tự đánh dấu, không tính điểm</summary>
       {model && <Bars label="Mẫu" values={model} tone="bg-primary/70" />}
       {mine && <Bars label="Bạn" values={mine} tone="bg-success/70" />}
       <Button
         variant="outline"
         size="sm"
         className="min-h-11"
-        onClick={() => play(sentence, 1, (reason) => { if (reason === 'ended' && userAudioUrl) void new Audio(userAudioUrl).play(); })}
+        onClick={() => onPlaySample(userAudioUrl ? () => void new Audio(userAudioUrl).play() : undefined)}
       >
         <Volume2 className="h-4 w-4" aria-hidden="true" /> {userAudioUrl ? 'Nghe mẫu rồi nghe bạn' : 'Nghe mẫu'}
       </Button>
@@ -91,6 +95,6 @@ export function StressCheck({ sentence, userAudioUrl }: { sentence: DictationSen
         ))}
         <span className="text-xs text-muted-foreground" role="status">{ticked.size}/{words.length} từ nhấn</span>
       </div>
-    </section>
+    </details>
   );
 }

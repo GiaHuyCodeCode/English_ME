@@ -81,8 +81,9 @@
   --info-x: 18%;
   --missions-x: 50%;
   --king-x: 82%;
-  --lessons-x: 28%;
-  --quickstudy-x: 72%;
+  --lessons-x: 18%;
+  --town-x: 50%;
+  --quickstudy-x: 82%;
   --station-y: 29%;
   --vocabulary-y: 66%;
   --prop: clamp(92px, 14vw, 140px);
@@ -162,6 +163,7 @@
 .leaderboard { --station-x: var(--king-x); }
 .lessons { --station-x: var(--lessons-x); --row-y: var(--vocabulary-y); }
 .quickstudy { --station-x: var(--quickstudy-x); --row-y: var(--vocabulary-y); }
+.town { --station-x: var(--town-x); --row-y: var(--vocabulary-y); }
 
 .prop {
   display: grid;
@@ -290,8 +292,9 @@
   .kingLine svg { flex: none; }
   .kingLine span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .avatar span { max-width: 44vw; }
-  .map { --info-x: 25%; --missions-x: 75%; --king-x: 50%; --lessons-x: 25%; --quickstudy-x: 75%; --station-y: 19%; --vocabulary-y: 43%; --prop: 92px; }
-  .leaderboard { --row-y: 66%; }
+  .map { --info-x: 25%; --missions-x: 75%; --king-x: 50%; --lessons-x: 25%; --town-x: 75%; --quickstudy-x: 75%; --station-y: 19%; --vocabulary-y: 43%; --prop: 92px; }
+  .leaderboard { --row-y: 66%; --station-x: 25%; }
+  .town { --row-y: 66%; }
   .room { height: 640px; }
   .wall { height: 12%; }
   .rug { inset: 12% 30% 0; }
