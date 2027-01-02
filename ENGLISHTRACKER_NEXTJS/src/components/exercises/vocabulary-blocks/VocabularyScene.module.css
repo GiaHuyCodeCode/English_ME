@@ -62,6 +62,11 @@
   background: rgb(30 27 46 / 0.2);
 }
 
+.hudCount { display: none; color: #f1f5f9; font: 700 11px/1 var(--font-mono, monospace); font-variant-numeric: tabular-nums; white-space: nowrap; }
+:global(.light) .hudCount { color: #1e1b2e; }
+.scene[data-keyboard-open] .hudCount { display: block; }
+.scene[data-keyboard-open] .hudDivider { display: none; }
+
 .arena {
   --boss-color: #38bdf8;
   --boss-dark: #1b2442;

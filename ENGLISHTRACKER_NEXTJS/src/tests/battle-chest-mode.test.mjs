@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import {
-  addMasteryWord, drawLineup, permanentStar, rerollLineup, resolveBattleHeroes, resolveMasteryWordsForSession, visualForm,
+  addMasteryWord, drawLineup, permanentStar, rerollLineup, resolveBattleHeroes, resolveMasteryWordsForSession, visualForm, stageAwakened,
 } from '../lib/gacha/battle-heroes.ts';
 import { advanceStar, initialStarState } from '../lib/hero-progress.ts';
 import { INITIAL_HERO_TRANSFORM_STATE, LEGENDARY_WARRIORS, WARRIOR_ROSTER } from '../components/exercises/vocabulary-blocks/combat-engine.ts';
@@ -26,14 +26,54 @@ test('Random mode lineups only ever contain chest heroes', () => {
   }
 });
 
-test('Random mode lifts the hero to the streak level, never below its own star', () => {
+test('Random mode: each streak step is one level up, each wrong answer one level down, whatever the permanent star', () => {
   const chest = cards([regular[0], 1], [regular[1], 3]);
   const setup = resolveBattleHeroes({ mode: 'NORMAL', hero: 'RANDOM' }, chest);
-  const shown = (id) => [0, 1, 2, 3, 4].map((form) =>
-    visualForm(setup, { ...INITIAL_HERO_TRANSFORM_STATE, form }, initialStarState(1), Array(5).fill(id)));
-  assert.deepEqual(shown(regular[0]), [1, 2, 3, 4, 4]);
-  assert.deepEqual(shown(regular[1]), [3, 3, 3, 4, 4]);
+  const level = (id, form) => {
+    const transform = { ...INITIAL_HERO_TRANSFORM_STATE, form };
+    const drawn = visualForm(setup, transform, initialStarState(1), Array(5).fill(id));
+    return stageAwakened(setup, transform, initialStarState(1)) ? drawn + 1 : drawn;
+  };
+  for (const id of [regular[0], regular[1]]) {
+    assert.deepEqual([0, 1, 2, 3, 4].map((form) => level(id, form)), [1, 2, 3, 4, 5]);
+  }
   assert.equal(permanentStar(setup, regular[1]), 3);
+});
+
+test('Random mode: heroes under 30 MP are drawn first', () => {
+  const chest = regular.slice(0, 8).map((heroId, i) => ({ heroId, star: 1, mp: i < 3 ? 29 : 30 }));
+  const setup = resolveBattleHeroes({ mode: 'NORMAL', hero: 'RANDOM' }, chest);
+  const fresh = regular.slice(0, 3);
+  for (let seed = 1; seed < 30; seed++) {
+    assert.deepEqual([...drawLineup(setup, seeded(seed))].slice(0, 3).sort(), [...fresh].sort());
+  }
+});
+
+test('Random mode: no hero repeats until all have fought, new heroes (under 30 MP) first', () => {
+  const chest = regular.slice(0, 8).map((heroId, i) => ({ heroId, star: 1, mp: i < 3 ? 0 : 100 }));
+  const setup = resolveBattleHeroes({ mode: 'NORMAL', hero: 'RANDOM' }, chest);
+  for (let seed = 1; seed < 30; seed++) {
+    const rng = seeded(seed);
+    let line = drawLineup(setup, rng);
+    let form = 0;
+    const used = [];
+    const fought = [line[0]];
+    for (let i = 1; i < 16; i++) {
+      const leaving = line[form];
+      used.push(leaving);
+      form = i % 5;
+      line = rerollLineup(setup, line, form, leaving, rng, used);
+      fought.push(line[form]);
+    }
+    assert.deepEqual(fought.slice(0, 3).sort(), regular.slice(0, 3).sort(), 'the three new heroes come first');
+    assert.equal(new Set(fought.slice(0, 8)).size, 8, 'no repeat in the first round');
+    assert.equal(new Set(fought.slice(8, 16)).size, 8, 'no repeat in the second round');
+  }
+});
+
+test('a hero reaching 30 MP changes the chest signature, so the priority is not stale', async () => {
+  const { chestSignature } = await import('../lib/gacha/battle-heroes.ts');
+  assert.notEqual(chestSignature([{ heroId: 'a', star: 1, mp: 29 }]), chestSignature([{ heroId: 'a', star: 1, mp: 30 }]));
 });
 
 test('Fixed mode: one hero fills every slot and the form follows the in-match star', () => {
